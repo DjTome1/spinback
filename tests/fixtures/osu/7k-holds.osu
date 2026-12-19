@@ -1,0 +1,31 @@
+osu file format v14
+
+[General]
+AudioFilename: song.ogg
+Mode: 3
+
+[Metadata]
+Title:Seven
+Artist:Keys
+Creator:handmade
+Version:7K Hard
+BeatmapID:0
+BeatmapSetID:-1
+
+[Difficulty]
+CircleSize:7
+OverallDifficulty:7
+
+[TimingPoints]
+0,400,4,1,0,100,1,0
+
+[HitObjects]
+36,192,0,1,0,0:0:0:0:
+109,192,0,1,0,0:0:0:0:
+182,192,0,1,0,0:0:0:0:
+256,192,400,128,0,1200:0:0:0:0:
+329,192,400,1,0,0:0:0:0:
+402,192,800,128,0,800:0:0:0:0:
+475,192,800,1,0,0:0:0:0:
+511,192,1200,1,0,0:0:0:0:
+0,192,1200,1,0,0:0:0:0:

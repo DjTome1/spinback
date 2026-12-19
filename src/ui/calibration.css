@@ -1,0 +1,187 @@
+/* --- M11: calibration (offsets summary, tap statistics, timing check) --- */
+.calib-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+}
+.calib-summary b {
+  color: var(--accent-2);
+}
+.calib-reset {
+  margin-left: auto;
+}
+
+.tap-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0.4rem 0 0.8rem;
+}
+.tap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.8rem;
+  margin: 0;
+}
+.tap-stats dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.tap-stats dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.tap-stats dd small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.tap-stats .early {
+  color: #6fb7ff;
+}
+.tap-stats .ontime {
+  color: #7dff9a;
+}
+.tap-stats .late {
+  color: #ffb36b;
+}
+
+.tap-scatter {
+  max-width: 720px;
+}
+.tap-strip {
+  position: relative;
+  height: 2.6rem;
+  border-radius: 8px;
+  background: rgba(255, 90, 110, 0.12);
+  overflow: hidden;
+}
+.tap-strip i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.tap-strip .band.good {
+  background: rgba(255, 211, 107, 0.16);
+}
+.tap-strip .band.great {
+  background: rgba(125, 255, 154, 0.18);
+}
+.tap-strip .band.perfect {
+  background: rgba(95, 243, 255, 0.24);
+}
+.tap-strip .zero {
+  left: 50%;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.tap-strip .tap {
+  top: 25%;
+  bottom: 25%;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff;
+}
+.tap-strip .tap.last {
+  top: 8%;
+  bottom: 8%;
+  background: #ffd34a;
+  box-shadow: 0 0 8px #ffd34a;
+}
+.tap-strip .mean {
+  width: 0;
+  border-left: 2px dashed var(--accent);
+}
+.tap-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+}
+
+.timing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0.6rem 0;
+}
+.timing-controls input[type='number'] {
+  width: 5rem;
+}
+.timing-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.6rem;
+  margin: 0.6rem 0;
+}
+.beat-light {
+  display: flex;
+  gap: 0.5rem;
+}
+.beat-light i {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+}
+.beat-light i.accent {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.beat-light i.on {
+  background: var(--accent-2);
+  box-shadow: 0 0 18px var(--accent-2);
+}
+.beat-light i.accent.on {
+  background: var(--accent);
+  box-shadow: 0 0 18px var(--accent);
+}
+.last-tap {
+  min-width: 9rem;
+  font-size: 1.1rem;
+}
+.last-tap b {
+  font-size: 1.5rem;
+}
+.last-tap.perfect b {
+  color: #9ff7ff;
+}
+.last-tap.great b {
+  color: #7dff9a;
+}
+.last-tap.good b {
+  color: #ffd36b;
+}
+.last-tap.miss b {
+  color: #ff5d6d;
+}
+.offset-tuner {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.offset-tuner span {
+  color: var(--muted);
+  margin-right: 0.3rem;
+}
+.offset-tuner b {
+  min-width: 4.5rem;
+  text-align: center;
+}
+.offset-tuner button {
+  padding: 0.15rem 0.5rem;
+}
+.timing-track {
+  height: 360px;
+}

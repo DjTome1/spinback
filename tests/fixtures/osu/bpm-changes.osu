@@ -1,0 +1,29 @@
+osu file format v14
+
+[General]
+AudioFilename: audio.mp3
+Mode: 3
+
+[Metadata]
+Title:Tempo
+Artist:Changes
+Creator:handmade
+Version:4K BPM
+BeatmapSetID:333
+
+[Difficulty]
+CircleSize:4
+
+[TimingPoints]
+0,500,4,1,0,100,1,0
+2000,400,4,1,0,100,1,0
+1000,-50,4,1,0,100,0,1
+3600,600,3,1,0,100,1,0
+
+[HitObjects]
+64,192,0,1,0,0:0:0:0:
+64,192,250,1,0,0:0:0:0:
+64,192,2000,1,0,0:0:0:0:
+64,192,2400,1,0,0:0:0:0:
+64,192,3600,1,0,0:0:0:0:
+64,192,4200,1,0,0:0:0:0:

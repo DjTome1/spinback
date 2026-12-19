@@ -1,0 +1,166 @@
+# Spinback
+
+[English](README.md) · **Italiano**
+
+Spinback è un gioco musicale per Windows. Prende le tue mappe di **osu!mania**, le converte a
+**3 corsie** e te le fa giocare col **giradischi di DJ Hero per PS3**: pulsanti, scratch (col suono) e
+crossfader. Non hai il giradischi? Si gioca anche con la tastiera.
+
+![La pista durante una canzone: tre corsie, gli scratch e la corsia verde spostata dal crossfader](docs/gameplay.png)
+
+## Perché esiste
+
+DJ Hero è uno dei giochi con cui sono cresciuto. Avevo voglia di tornare a giocarci e di ridare un senso al
+suo giradischi, che senza il gioco è solo un bel pezzo di plastica. Invece di copiare l'originale ho scelto
+qualcosa che può continuare a crescere: i giocatori di osu!mania hanno creato migliaia di mappe, e qui
+diventano canzoni nuove per un vecchio controller.
+
+Se quel giradischi ce l'hai ancora in un cassetto, è anche per te.
+
+## Prima di tutto: è vibe coding al 100%
+
+Io ho avuto l'idea, ho provato ogni versione col giradischi vero e ho detto cosa mi piaceva e cosa no.
+**Tutto il codice l'ha scritto un'AI** (Claude, con Claude Code). Non l'ho scritto io e
+**non ho assolutamente idea di come sia fatto dentro**.
+
+Quindi:
+
+- se mi fai una domanda tecnica sul codice, probabilmente non so risponderti;
+- ci sono test automatici, ma nessuno ha controllato il codice riga per riga: aspettati scelte strane;
+- se sai quello che fai, qui il tuo aiuto vale tanto.
+
+## Chiunque può aggiungere pezzi
+
+Mi piacerebbe che la gente **creasse e aggiungesse parti al gioco**. Non serve chiedere il permesso: fai
+un fork, prova qualcosa, apri una pull request. Anche segnalare bug e proporre idee nelle issue è utile.
+
+Qualche punto da cui partire:
+
+| Idea                                                 | Dove guardare                                                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Nuovi DJ, giradischi, location, pulsanti, temi       | `src/core/progress/cosmetics.ts`, poi `src/scene/` (modelli 3D) o `src/game/pads.ts` |
+| Nuovi achievement                                    | `src/core/progress/achievements.ts`                                                  |
+| Conversione a 3 corsie migliore                      | `src/core/convert/`                                                                  |
+| Scratch e crossfader generati meglio                 | `src/core/generate/`                                                                 |
+| Altri controller (giradischi Xbox o Wii, MIDI, ...)  | `src-tauri/src/hid/`, `src/core/controller/`, `src/input/`                           |
+| Traduzioni (per ora l'app è solo in italiano)        | `src/ui/`, `src/core/tutorial/lessons.ts`, `src/game/hud.ts`                         |
+
+Prima di una pull request lancia `npm run check`: deve passare. Non aggiungere mappe, canzoni o materiale
+preso da DJ Hero, osu! o altri giochi: nel repository ci va solo roba originale o con licenza libera.
+
+[`CLAUDE.md`](CLAUDE.md) è la mappa del codice e raccoglie tutte le decisioni prese finora;
+[`SPEC.md`](SPEC.md) è la specifica iniziale. Se vuoi contribuire usando un'AI va benissimo, ovviamente:
+basta che provi la modifica prima di mandarla.
+
+## Cosa c'è nel gioco
+
+- Converte mappe da 4K a 8K e oltre a tre corsie, in quattro profili (easy, medium, hard, expert), e
+  genera scratch e movimenti del crossfader dai pattern e dall'audio.
+- Selezione delle canzoni come cassa di dischi o griglia, con ricerca, filtri e ordinamento.
+- Crossfader che sposta le corsie, euphoria, combo, moltiplicatore, risultati e record.
+- Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
+- Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
+- Editor per ritoccare i chart generati.
+
+I tuoi file di osu! vengono solo letti, mai modificati.
+
+## Cosa serve
+
+- Windows 10 o 11.
+- Qualche mappa di osu!mania: cartelle con i file `.osu` e il loro audio, oppure file `.osz`. **Mappe e
+  canzoni non sono incluse.**
+- Facoltativo: il giradischi di DJ Hero per PS3 con la sua chiavetta USB. È l'unico controller provato.
+
+## Installarlo dal codice
+
+1. Installa gli strumenti. In PowerShell:
+
+   ```powershell
+   winget install Git.Git
+   winget install OpenJS.NodeJS.LTS
+   winget install Rustlang.Rustup
+   winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+
+   Serve Node.js 22.13 o successivo della serie 22, oppure 24. Windows 11 ha già WebView2; su Windows 10
+   potrebbe essere da [installare](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+2. Chiudi e riapri PowerShell, poi copia l'indirizzo del repository dal pulsante verde **Code** su
+   GitHub:
+
+   ```powershell
+   git clone <indirizzo del repository> spinback
+   cd spinback
+   npm install
+   ```
+
+## Avviarlo
+
+**Per provarlo o lavorarci:**
+
+```powershell
+npm run tauri dev
+```
+
+Il primo avvio compila tutto e richiede qualche minuto; i successivi sono veloci.
+
+**Per installarlo come un programma normale:**
+
+```powershell
+npm run tauri build
+```
+
+L'installer finisce in `src-tauri/target/release/bundle/nsis/`. Lancialo, poi apri **Spinback** dal menu
+Start. Non è firmato, quindi Windows può mostrare l'avviso "PC protetto da Windows".
+
+## Primo avvio
+
+1. **Impostazioni**: aggiungi la cartella con le tue mappe e aspetta la scansione. Con una libreria grande
+   la prima volta ci vuole qualche minuto.
+2. Giradischi: collega la chiavetta e apri **Calibrazione**. La procedura guidata ti chiede di premere e
+   muovere ogni comando, perché del controller non viene dato niente per scontato.
+3. **Tutorial**, poi **Gioca**.
+
+### Tastiera
+
+| Tasto                    | Azione                    |
+| ------------------------ | ------------------------- |
+| S D F oppure J K L       | Le tre corsie             |
+| ↑ ↓                      | Scratch                   |
+| ← →                      | Crossfader                |
+| Spazio                   | Euphoria                  |
+| Q E                      | Manopola degli effetti    |
+| F1 F2, rotella del mouse | Volume                    |
+| F3 F4                    | Velocità di scorrimento   |
+| Esc                      | Pausa                     |
+
+## Spegnerlo
+
+- **Durante una canzone:** Esc, poi **Esci** per tornare al menu.
+- **L'app:** **Esci** nel menu principale, oppure chiudi la finestra. Non resta niente acceso in
+  sottofondo.
+- **Avviata con `npm run tauri dev`:** chiudi la finestra, oppure premi Ctrl+C nel terminale.
+
+Per toglierlo, disinstalla Spinback dalle impostazioni di Windows. Impostazioni, record e chart modificati
+stanno in `%APPDATA%\Spinback`: elimina anche quella cartella se vuoi ripartire da zero.
+
+## Sviluppo
+
+| Cosa                                | Comando                                  |
+| ----------------------------------- | ---------------------------------------- |
+| Tutti i controlli (lint e test)     | `npm run check`                          |
+| Test TypeScript / test Rust         | `npm test` / `npm run test:rust`         |
+| Formattare il codice                | `npm run format`                         |
+| Convertire una mappa da terminale   | `npm run convert -- "<mappa>" --summary` |
+
+È fatto con Tauri 2 (Rust), TypeScript, Preact, Three.js e Web Audio.
+
+## Licenza e note legali
+
+Il codice è distribuito con [licenza MIT](LICENSE). Le parti di altri sono elencate in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Spinback è un progetto amatoriale, non ufficiale e senza scopo di lucro. Non è affiliato, sponsorizzato o
+approvato da Activision, Sony, ppy Pty Ltd (osu!) o Anthropic. DJ Hero, PlayStation, osu! e gli altri nomi
+appartengono ai rispettivi proprietari e sono usati solo per dire con cosa funziona il progetto. Mappe e
+canzoni sono dei loro autori: usa solo quelle che hai il diritto di usare.

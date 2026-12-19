@@ -1,0 +1,24 @@
+osu file format v14
+
+[General]
+AudioFilename: a.mp3
+Mode: 3
+
+[Metadata]
+Title:Broken
+Version:Bad Lines
+
+[Difficulty]
+CircleSize:4
+
+[TimingPoints]
+0,500,4,1,0,100,1,0
+garbage,line
+500
+
+[HitObjects]
+64,192,0,1,0,0:0:0:0:
+not,a,valid,line
+64,192
+192,192,500,128,0,oops:0:0:0:
+600,192,1000,1,0,0:0:0:0:

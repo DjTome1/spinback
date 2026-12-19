@@ -1,0 +1,22 @@
+osu file format v4
+
+[General]
+AudioFilename: old.mp3
+PreviewTime: 1000
+Mode: 3
+
+[Metadata]
+Title:Old Map
+Artist:Retro
+Creator:handmade
+Version:Normal
+
+[Difficulty]
+CircleSize:4
+
+[TimingPoints]
+100,500
+
+[HitObjects]
+64,192,100,1,0
+448,192,600,128,0,1100:0:0:0:0:

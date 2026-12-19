@@ -1,0 +1,289 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { getPreview } from '../../audio/preview';
+import type { GameSettings } from '../../core/game/settings';
+import { categoryOf } from '../../core/convert/params';
+import { maniaStarRating } from '../../core/osu/starRating';
+import { gameLookOf } from '../../core/progress/cosmetics';
+import type { PlayFacts } from '../../core/progress/player';
+import type { AddResult, Attempt } from '../../core/progress/records';
+import { getMapStats } from '../../library/mapStatsService';
+import { currentPlayer, recordFinishedPlay, type PlayOutcome } from '../../progress/playerStore';
+import { attemptFromResult, recordPlay } from '../../progress/recordStore';
+import { GameSession, type GameResult } from '../../game/session';
+import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
+import { PROFILE_LABEL } from '../select/labels';
+import { loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
+import { ResultsView } from './ResultsView';
+
+interface Props {
+  /** A play from the library… */
+  request?: PlayRequest;
+  /** …or one already loaded (editor test from the cursor). */
+  preloaded?: LoadedGame;
+  settings: GameSettings;
+  onSettings: (patch: Partial<GameSettings>) => void;
+  onExit: () => void;
+}
+
+type Phase =
+  | { kind: 'loading'; step: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'playing' }
+  | { kind: 'results'; result: GameResult };
+
+export function GameScreen({ request, preloaded, settings, onSettings, onExit }: Props) {
+  const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: 'Avvio…' });
+  const [game, setGame] = useState<LoadedGame | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [paused, setPaused] = useState(false);
+  /** Record book update of the last finished play (not for editor tests). */
+  const [record, setRecord] = useState<AddResult | null>(null);
+  /** Profile update of the last finished play (experience, achievements). */
+  const [outcome, setOutcome] = useState<PlayOutcome | null>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const session = useRef<GameSession | null>(null);
+  // Settings are read when a play starts, not live (except speed and volume, changed in game).
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  // While playing, the turntable buttons are lanes, not menu keys.
+  useSuspendMenuNav(phase.kind === 'playing' && !paused);
+
+  useEffect(() => {
+    // The library's focused button stays in the (hidden) DOM: keys must not reach it.
+    (document.activeElement as HTMLElement | null)?.blur();
+    getPreview().stop(0.15);
+    let cancelled = false;
+    const load: Promise<LoadedGame> = preloaded
+      ? Promise.resolve(preloaded)
+      : request
+        ? loadChartContext(request, (step) => !cancelled && setPhase({ kind: 'loading', step }))
+        : Promise.reject(new Error('nessuna mappa scelta'));
+    load
+      .then((g) => {
+        if (cancelled) return;
+        const c = g.chart;
+        if (c.notes.length + c.scratches.length + c.fader.length === 0)
+          throw new Error('la conversione non ha prodotto note');
+        setGame(g);
+        setPhase({ kind: 'playing' });
+      })
+      .catch((e) => !cancelled && setPhase({ kind: 'error', message: String(e) }));
+    return () => {
+      cancelled = true;
+    };
+  }, [request, preloaded]);
+
+  useEffect(() => {
+    if (!game || phase.kind !== 'playing' || !host.current) return;
+    let cancelled = false;
+    let created: GameSession | null = null;
+    setPaused(false);
+    const chart = {
+      buffer: game.buffer,
+      notes: game.chart.notes,
+      scratches: game.chart.scratches,
+      scratchSegments: game.chart.scratchSegments,
+      fader: game.chart.fader,
+      euphoria: game.chart.euphoria,
+      effects: game.chart.effects,
+      timing: game.chart.timing,
+      profile: game.chart.meta.profile,
+      ...(game.startMs !== undefined ? { startMs: game.startMs } : {}),
+      info: {
+        title: game.map.metadata.titleUnicode || game.map.metadata.title,
+        artist: game.map.metadata.artistUnicode || game.map.metadata.artist,
+        version: game.map.metadata.version,
+        tags: [
+          PROFILE_LABEL[game.chart.meta.profile],
+          ...(game.edited ? ['modificato'] : []),
+          ...(game.startMs !== undefined ? ['prova dall’editor'] : []),
+        ],
+      },
+    };
+    GameSession.start(
+      host.current,
+      chart,
+      settingsRef.current,
+      {
+        onPauseChange: setPaused,
+        onFinish: (result) => {
+          setRecord(null);
+          setOutcome(null);
+          setPhase({ kind: 'results', result });
+          if (request && game.startMs === undefined) {
+            const attempt = attemptFromResult(result);
+            void recordPlay(request.id, game.chart.meta.profile, attempt)
+              .then((r) => {
+                if (!cancelled) setRecord(r);
+                return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
+              })
+              .then((o) => !cancelled && setOutcome(o))
+              .catch((e: unknown) => console.error('profilo non aggiornato', e));
+          }
+        },
+        onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
+        onVolumeChange: (volume) => onSettings({ volume }),
+      },
+      gameLookOf(currentPlayer()),
+    )
+      .then((s) => {
+        if (cancelled) s.destroy();
+        else {
+          created = s;
+          session.current = s;
+        }
+      })
+      .catch((e) => setPhase({ kind: 'error', message: String(e) }));
+    return () => {
+      cancelled = true;
+      created?.destroy();
+      session.current = null;
+    };
+    // A new attempt (restart) recreates the session.
+  }, [game, phase.kind === 'playing', attempt]);
+
+  const restart = () => {
+    setPhase({ kind: 'playing' });
+    setAttempt((a) => a + 1);
+  };
+
+  useEffect(() => {
+    if (!paused) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyR') restart();
+      if (e.code === 'KeyQ') onExit();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <div class="game-screen" data-nav-root>
+      {phase.kind === 'loading' && <div class="game-center muted">{phase.step}</div>}
+      {phase.kind === 'error' && (
+        <div class="game-center">
+          <p class="error">Impossibile avviare la partita: {phase.message}</p>
+          <button onClick={onExit}>Torna indietro</button>
+        </div>
+      )}
+      {phase.kind === 'playing' && (
+        <>
+          <div class="game-host" ref={host} />
+          {game?.warning && <div class="game-warning">⚠ {game.warning}</div>}
+          {paused && (
+            <PauseMenu
+              title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
+              volume={settings.volume}
+              scratchVolume={settings.scratchVolume}
+              onVolume={(volume, scratchVolume) => {
+                session.current?.setVolume(volume, scratchVolume);
+                onSettings({ volume, scratchVolume });
+              }}
+              onResume={() => session.current?.setPaused(false)}
+              onRestart={restart}
+              onExit={onExit}
+            />
+          )}
+        </>
+      )}
+      {phase.kind === 'results' && game && (
+        <ResultsView
+          result={phase.result}
+          game={game}
+          audioOffsetMs={settings.audioOffsetMs}
+          record={record}
+          outcome={outcome}
+          onRetry={restart}
+          onExit={onExit}
+        />
+      )}
+    </div>
+  );
+}
+
+/** What a finished play tells the player's profile. */
+function playFacts(
+  game: LoadedGame,
+  diffId: string,
+  attempt: Attempt,
+  result: GameResult,
+  record: AddResult,
+): PlayFacts {
+  const meta = game.map.metadata;
+  const stars = getMapStats().get(diffId)?.stars ?? maniaStarRating(game.map);
+  const s = result.score;
+  return {
+    ...attempt,
+    diffId,
+    profile: game.chart.meta.profile,
+    category: categoryOf(stars),
+    stars: Math.round(stars * 100) / 100,
+    title: meta.titleUnicode || meta.title,
+    artist: meta.artistUnicode || meta.artist,
+    version: meta.version,
+    scratchesHit: s.scratchesHit,
+    holdsDone: s.holdsDone,
+    fadersHit: s.fadersHit,
+    euphoriaUses: result.euphoriaUses,
+    perfectSegments: result.perfectSegments,
+    durationMs: result.durationMs,
+    beatOwnRecord: record.newBest && record.previous !== null,
+  };
+}
+
+function VolumeSlider(props: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label class="pause-volume">
+      <span>
+        {props.label} <b>{Math.round(props.value * 100)}%</b>
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.05}
+        value={props.value}
+        onInput={(e) => props.onChange(Number(e.currentTarget.value))}
+      />
+    </label>
+  );
+}
+
+function PauseMenu(props: {
+  title: string;
+  volume: number;
+  scratchVolume: number;
+  onVolume: (volume: number, scratchVolume: number) => void;
+  onResume: () => void;
+  onRestart: () => void;
+  onExit: () => void;
+}) {
+  const first = useAutoFocus<HTMLButtonElement>();
+  return (
+    <div class="pause-overlay" data-nav-root>
+      <div class="pause-menu">
+        <small class="kicker">{props.title}</small>
+        <h2>Pausa</h2>
+        <button class="primary" ref={first} onClick={props.onResume}>
+          Riprendi <small>(Esc / Start)</small>
+        </button>
+        <button onClick={props.onRestart}>
+          Ricomincia <small>(R)</small>
+        </button>
+        <button onClick={props.onExit}>
+          Esci <small>(Q)</small>
+        </button>
+        <VolumeSlider
+          label="Volume"
+          value={props.volume}
+          onChange={(v) => props.onVolume(v, props.scratchVolume)}
+        />
+        <VolumeSlider
+          label="Volume dello scratch"
+          value={props.scratchVolume}
+          onChange={(v) => props.onVolume(props.volume, v)}
+        />
+      </div>
+    </div>
+  );
+}

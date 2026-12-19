@@ -1,0 +1,280 @@
+/* --- In-game interface styles (cosmetics `hudSkin`) ---
+ * Each skin sets a few variables; the plates behind the texts keep them readable over any
+ * location. */
+.ghud [hidden] {
+  display: none !important;
+}
+.ghud {
+  --plate: rgba(16, 9, 32, 0.62);
+  --plate-line: 1px solid rgba(255, 255, 255, 0.1);
+  --plate-radius: 12px;
+  --plate-shadow: none;
+  --ink-2: #d5cdea;
+  --edge: #150d20;
+}
+.ghud-title,
+.ghud-panel,
+.ghud-meter,
+.ghud-euphoria {
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--plate-radius);
+  background: var(--plate);
+  border: var(--plate-line);
+  box-shadow: var(--plate-shadow);
+}
+.ghud-panel:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.ghud-title-text span,
+.ghud-combo small,
+.ghud-acc {
+  color: var(--ink-2);
+}
+/* Texts without a plate get an outline instead. */
+.ghud-judge,
+.ghud-offset,
+.ghud-banner {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.2em var(--edge);
+}
+.ghud-offset {
+  color: #f2eefc;
+}
+.ghud-hints {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Toy: cream plastic, thick dark outlines, solid colours and no glow. */
+.ghud[data-skin='toy'] {
+  --plate: #fff3dc;
+  --plate-line: 3px solid #4a3350;
+  --plate-radius: 18px;
+  --plate-shadow: 0 5px 0 #4a3350;
+  --ink-2: #7d6482;
+  --edge: #4a3350;
+  color: #4a3350;
+}
+.ghud[data-skin='toy'] :is(.ghud-title, .ghud-panel, .ghud-meter, .ghud-euphoria) {
+  text-shadow: none;
+}
+.ghud[data-skin='toy'] :is(.ghud-score, .ghud-combo b, .ghud-mult b, .ghud-judge, .ghud-banner) {
+  font-style: normal;
+}
+.ghud[data-skin='toy'] .ghud-tags i {
+  background: #ff7a5c;
+  color: #fff;
+}
+.ghud[data-skin='toy'] .ghud-progress {
+  height: 9px;
+  border-radius: 999px;
+  background: #e4d0b4;
+}
+.ghud[data-skin='toy'] .ghud-progress i {
+  background: #ff7a5c;
+  border-radius: 999px;
+}
+.ghud[data-skin='toy'] .ghud-mult {
+  --mult-color: #8d7a99;
+}
+.ghud[data-skin='toy'] .ghud-mult[data-step='2'] {
+  --mult-color: #2fa866;
+}
+.ghud[data-skin='toy'] .ghud-mult[data-step='3'] {
+  --mult-color: #e08a12;
+}
+.ghud[data-skin='toy'] .ghud-mult[data-step='4'] {
+  --mult-color: #e03f86;
+}
+.ghud[data-skin='toy'] .ghud-mult.euphoria {
+  --mult-color: #1597c4;
+}
+.ghud[data-skin='toy'] .ghud-mult b {
+  text-shadow: none;
+}
+.ghud[data-skin='toy'] .ghud-dots {
+  background: #4a3350;
+  border: 0;
+  border-radius: 10px;
+}
+.ghud[data-skin='toy'] .ghud-dots i {
+  border-radius: 4px;
+}
+.ghud[data-skin='toy'] .ghud-dots i.on {
+  box-shadow: none;
+}
+.ghud[data-skin='toy'] .ghud-eu-tube {
+  border: 3px solid #4a3350;
+  background: #e4d0b4;
+}
+.ghud[data-skin='toy'] .ghud-eu-tube i {
+  background: #35b6e6;
+  box-shadow: none;
+}
+.ghud[data-skin='toy'] .ghud-eu-tube s {
+  background: #4a3350;
+}
+.ghud[data-skin='toy'] .ghud-eu-label {
+  color: #7d6482;
+}
+.ghud[data-skin='toy']
+  .ghud-euphoria:is([data-mode='ready'], [data-mode='running'])
+  .ghud-eu-label {
+  color: #1180a8;
+  text-shadow: none;
+}
+.ghud[data-skin='toy'] .ghud-intro {
+  background: #fff3dc;
+  border: 3px solid #4a3350;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #4a3350;
+  backdrop-filter: none;
+  text-shadow: none;
+}
+.ghud[data-skin='toy'] .ghud-intro small {
+  color: #d9573b;
+}
+.ghud[data-skin='toy'] .ghud-intro span {
+  color: #7d6482;
+}
+
+/* Minimal: no plates, thin and light texts with an outline. */
+.ghud[data-skin='minimal'] {
+  --plate: transparent;
+  --plate-line: 0;
+  --ink-2: #fff;
+  --edge: rgba(12, 8, 22, 0.85);
+  text-shadow: none;
+}
+.ghud[data-skin='minimal']
+  :is(.ghud-title-text, .ghud-score, .ghud-acc, .ghud-mult b, .ghud-combo, .ghud-eu-label) {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.16em var(--edge);
+  font-style: normal;
+  font-weight: 600;
+  text-shadow: none;
+}
+.ghud[data-skin='minimal'] .ghud-combo b {
+  font-style: normal;
+  font-weight: 600;
+}
+.ghud[data-skin='minimal'] .ghud-score {
+  font-size: calc(2rem * var(--hs));
+}
+.ghud[data-skin='minimal'] .ghud-mult b {
+  font-size: 2.2em;
+}
+.ghud[data-skin='minimal'] .ghud-mult {
+  --mult-color: #fff;
+}
+.ghud[data-skin='minimal'] .ghud-mult.euphoria {
+  --mult-color: #8af7ff;
+}
+.ghud[data-skin='minimal'] .ghud-dots {
+  gap: 0;
+  padding: 1px;
+  border: 0;
+  background: var(--edge);
+}
+.ghud[data-skin='minimal'] .ghud-dots i {
+  width: calc(0.3rem * var(--hs));
+  border-radius: 0;
+}
+.ghud[data-skin='minimal'] .ghud-dots i.on {
+  box-shadow: none;
+}
+.ghud[data-skin='minimal'] .ghud-eu-tube {
+  width: calc(0.4rem * var(--hs));
+  border: 1px solid var(--edge);
+  background: var(--edge);
+}
+.ghud[data-skin='minimal'] .ghud-tags i {
+  background: var(--edge);
+  -webkit-text-stroke: 0;
+}
+.ghud[data-skin='minimal'] .ghud-progress {
+  background: var(--edge);
+}
+.ghud[data-skin='minimal'] .ghud-progress i {
+  background: #fff;
+}
+
+/* LCD: the display of an old drum machine, dark segments on a lit green panel. */
+.ghud[data-skin='lcd'] {
+  --plate: linear-gradient(180deg, #c3d69b, #a9c07e);
+  --plate-line: 4px solid #2b2f33;
+  --plate-radius: 6px;
+  --plate-shadow: inset 0 3px 8px rgba(40, 55, 20, 0.5);
+  --ink-2: #3d4f22;
+  --edge: #1b2410;
+  color: #1b2410;
+  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+}
+.ghud[data-skin='lcd'] :is(.ghud-title, .ghud-panel, .ghud-meter, .ghud-euphoria) {
+  text-shadow: none;
+}
+.ghud[data-skin='lcd']
+  :is(.ghud-score, .ghud-combo b, .ghud-mult b, .ghud-judge, .ghud-banner, .ghud-intro b) {
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-mult,
+.ghud[data-skin='lcd'] .ghud-mult[data-step] {
+  --mult-color: #1b2410;
+}
+.ghud[data-skin='lcd'] .ghud-dots {
+  background: none;
+  border: 2px solid #1b2410;
+  border-radius: 2px;
+}
+.ghud[data-skin='lcd'] .ghud-dots i {
+  border-radius: 0;
+  background: rgba(27, 36, 16, 0.14);
+}
+.ghud[data-skin='lcd'] .ghud-dots i.on {
+  background: #1b2410;
+  box-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-eu-tube {
+  border: 2px solid #1b2410;
+  border-radius: 2px;
+  background: rgba(27, 36, 16, 0.14);
+}
+.ghud[data-skin='lcd'] .ghud-eu-tube i {
+  background: repeating-linear-gradient(0deg, #1b2410 0 6px, transparent 6px 8px);
+  box-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-eu-tube s {
+  display: none;
+}
+.ghud[data-skin='lcd'] .ghud-eu-label,
+.ghud[data-skin='lcd'] .ghud-euphoria[data-mode] .ghud-eu-label {
+  color: #1b2410;
+  text-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-tags i {
+  background: #1b2410;
+  color: #c3d69b;
+  border-radius: 2px;
+}
+.ghud[data-skin='lcd'] .ghud-progress {
+  height: 8px;
+  border-radius: 0;
+  background: rgba(27, 36, 16, 0.14);
+}
+.ghud[data-skin='lcd'] .ghud-progress i {
+  background: #1b2410;
+}
+.ghud[data-skin='lcd'] :is(.ghud-judge, .ghud-banner, .ghud-offset) {
+  color: #d9efac;
+}
+.ghud[data-skin='lcd'] .ghud-intro {
+  background: linear-gradient(180deg, #c3d69b, #a9c07e);
+  border: 4px solid #2b2f33;
+  border-radius: 6px;
+  backdrop-filter: none;
+  text-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-intro :is(small, span) {
+  color: #3d4f22;
+}

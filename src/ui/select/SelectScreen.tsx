@@ -1,0 +1,411 @@
+/**
+ * Map selection: songs as record sleeves in a crate (flip with ↑/↓ or the platter,
+ * difficulties with ←/→) or as a grid of covers (arrows move, [ ] or the platter change the
+ * difficulty); details and records on the right. Categories Easy/Medium/Hard come
+ * from the original star rating; charts over 1000 elements are not offered.
+ * Turntable: green plays, red goes back, blue cycles the profile, Euphoria toggles the preview.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { getPreview } from '../../audio/preview';
+import { PROFILES } from '../../core/convert/params';
+import type { GameSettings } from '../../core/game/settings';
+import {
+  categoryCounts,
+  KEYS_FILTERS,
+  querySongs,
+  type CompletionFilter,
+  type DiffItem,
+  type KeysFilter,
+  type SongGroup,
+  type SongSort,
+} from '../../core/library/songs';
+import type { PlayRequest } from '../game/loadGame';
+import { NAV_BLUE, NAV_EUPHORIA } from '../menuNav';
+import { Crate } from './Crate';
+import { CATEGORY_LABEL } from './labels';
+import { useLibrary } from './libraryStore';
+import { SongDetails } from './SongDetails';
+import { SongGrid } from './SongGrid';
+
+const SORT_LABEL: Record<SongSort, string> = {
+  title: 'Titolo',
+  artist: 'Artista',
+  bpm: 'BPM',
+  difficulty: 'Difficoltà',
+  length: 'Durata, dalle brevi',
+  lengthDesc: 'Durata, dalle lunghe',
+};
+const COMPLETION_LABEL: Record<CompletionFilter, string> = {
+  all: 'Tutti',
+  played: 'Giocati',
+  unplayed: 'Da giocare',
+};
+const KEYS_LABEL = (k: KeysFilter) =>
+  k === 'all' ? 'Tutti i tasti' : k === 'many' ? '8K+' : `${k}K`;
+const PREVIEW_DELAY_MS = 380;
+
+export interface SelectProps {
+  settings: GameSettings;
+  onSettings: (patch: Partial<GameSettings>) => void;
+  onPlay: (req: PlayRequest) => void;
+  onEdit: (req: PlayRequest) => void;
+  onBack: () => void;
+  onOpenSettings: () => void;
+  /** False while hidden (no previews, no keys). */
+  active: boolean;
+}
+
+export function SelectScreen(props: SelectProps) {
+  const { settings, onSettings, active } = props;
+  const lib = useLibrary();
+  const [search, setSearch] = useState('');
+  const [completion, setCompletion] = useState<CompletionFilter>('all');
+  const [keys, setKeys] = useState<KeysFilter>('all');
+  const category = settings.selectCategory;
+  const sort = settings.selectSort;
+  const grid = settings.selectView === 'grid';
+  const columnsRef = useRef(1);
+  const [songId, setSongId] = useState<string | null>(null);
+  const [diffBySong, setDiffBySong] = useState<Record<string, string>>({});
+  const searchRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const counts = useMemo(() => categoryCounts(lib.diffs), [lib.diffs]);
+  const songs = useMemo(
+    () => querySongs(lib.diffs, { category, completion, search, sort, keys }),
+    [lib.diffs, category, completion, search, sort, keys],
+  );
+  let index = songs.findIndex((s) => s.songId === songId);
+  if (index < 0 && songs.length) index = 0;
+  const song: SongGroup | null = songs[index] ?? null;
+  const diff: DiffItem | null = song
+    ? (song.diffs.find((d) => d.id === diffBySong[song.songId]) ?? song.diffs[0]!)
+    : null;
+
+  // Keep the selection on a valid song as filters change.
+  useEffect(() => {
+    if (song && song.songId !== songId) setSongId(song.songId);
+  }, [song, songId]);
+
+  // Preview of the selected difficulty.
+  const previewOn = settings.preview;
+  useEffect(() => {
+    if (!active || !diff || !previewOn) return;
+    const timer = window.setTimeout(() => {
+      void getPreview().play({
+        id: diff.id,
+        audioFilename: diff.audioFilename,
+        previewTime: diff.previewTime,
+        title: diff.titleUnicode || diff.title,
+        artist: diff.artistUnicode || diff.artist,
+      });
+    }, PREVIEW_DELAY_MS);
+    return () => window.clearTimeout(timer);
+    // Only the difficulty's audio matters, not the object identity.
+  }, [active, diff?.id, diff?.audioFilename, previewOn]);
+
+  useEffect(() => {
+    if (active) rootRef.current?.focus();
+  }, [active]);
+
+  const moveSong = (delta: number) => {
+    if (!songs.length) return;
+    const next = songs[Math.max(0, Math.min(songs.length - 1, index + delta))]!;
+    setSongId(next.songId);
+  };
+  const moveDiff = (delta: number) => {
+    if (!song || !diff) return;
+    const i = song.diffs.indexOf(diff);
+    const next = song.diffs[Math.max(0, Math.min(song.diffs.length - 1, i + delta))]!;
+    setDiffBySong({ ...diffBySong, [song.songId]: next.id });
+  };
+  const cycleProfile = () => {
+    const choices = ['auto', ...PROFILES] as const;
+    const i = choices.indexOf(settings.profile);
+    onSettings({ profile: choices[(i + 1) % choices.length]! });
+  };
+  const togglePreview = () => {
+    const p = getPreview();
+    if (diff && p.isPlaying(diff.id)) p.stop();
+    else if (diff)
+      void p.play({
+        id: diff.id,
+        audioFilename: diff.audioFilename,
+        previewTime: diff.previewTime,
+        title: diff.titleUnicode || diff.title,
+        artist: diff.artistUnicode || diff.artist,
+      });
+  };
+  const playRef = useRef<() => void>(() => {});
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!active) return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    const typing = tag === 'INPUT' && e.isTrusted;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (typing) rootRef.current?.focus();
+      else props.onBack();
+      return;
+    }
+    if (typing && e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Enter') return;
+    if (tag === 'SELECT' && e.isTrusted) return;
+    switch (e.key) {
+      case 'ArrowUp':
+      case 'ArrowDown':
+        e.preventDefault();
+        moveSong((e.key === 'ArrowDown' ? 1 : -1) * (grid ? columnsRef.current : 1));
+        break;
+      case 'PageUp':
+      case 'PageDown':
+        e.preventDefault();
+        moveSong((e.key === 'PageDown' ? 1 : -1) * (grid ? columnsRef.current * 3 : 8));
+        break;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        e.preventDefault();
+        if (grid) moveSong(e.key === 'ArrowRight' ? 1 : -1);
+        else moveDiff(e.key === 'ArrowRight' ? 1 : -1);
+        break;
+      case '[':
+      case ']':
+        e.preventDefault();
+        moveDiff(e.key === ']' ? 1 : -1);
+        break;
+      case 'v':
+      case 'V':
+        e.preventDefault();
+        onSettings({ selectView: grid ? 'crate' : 'grid' });
+        break;
+      case 'Enter':
+        if (!e.isTrusted || tag !== 'BUTTON') {
+          e.preventDefault();
+          playRef.current();
+        }
+        break;
+      case NAV_BLUE:
+      case 'p':
+      case 'P':
+        e.preventDefault();
+        cycleProfile();
+        break;
+      case NAV_EUPHORIA:
+      case ' ':
+        if (tag === 'BUTTON' && e.isTrusted) return;
+        e.preventDefault();
+        togglePreview();
+        break;
+      case '/':
+        e.preventDefault();
+        searchRef.current?.focus();
+        break;
+    }
+  };
+
+  const noFolders = lib.loaded && lib.folders.length === 0;
+  const analysing = lib.stats.running;
+
+  return (
+    <div
+      class="select-screen screen-glass"
+      data-nav-root
+      // Grid: the croce moves between covers, the platter changes the difficulty.
+      data-nav-platter={grid ? '] [' : ''}
+      tabIndex={-1}
+      ref={rootRef}
+      onKeyDown={onKeyDown}
+    >
+      <header class="select-head">
+        <button class="back" onClick={props.onBack} title="Torna al menu (Esc, rosso)">
+          ‹ Menu
+        </button>
+        <h1 class="screen-title">
+          Scegli il <span>brano</span>
+        </h1>
+        <nav class="cat-tabs">
+          {(['all', 'easy', 'medium', 'hard'] as const).map((c) => (
+            <button
+              key={c}
+              class={`cat cat-${c} ${category === c ? 'active' : ''}`}
+              onClick={() => onSettings({ selectCategory: c })}
+            >
+              {CATEGORY_LABEL[c]} <small>{counts[c]}</small>
+            </button>
+          ))}
+        </nav>
+        <div class="select-tools">
+          <div class="view-toggle" title="Vista (V)">
+            <button
+              class={!grid ? 'active' : ''}
+              onClick={() => onSettings({ selectView: 'crate' })}
+              tabIndex={-1}
+            >
+              Dischi
+            </button>
+            <button
+              class={grid ? 'active' : ''}
+              onClick={() => onSettings({ selectView: 'grid' })}
+              tabIndex={-1}
+            >
+              Griglia
+            </button>
+          </div>
+          <input
+            ref={searchRef}
+            type="search"
+            placeholder="Cerca titolo, artista, mapper…  ( / )"
+            value={search}
+            onInput={(e) => setSearch(e.currentTarget.value)}
+          />
+          <select
+            value={sort}
+            onChange={(e) => onSettings({ selectSort: e.currentTarget.value as SongSort })}
+            title="Ordina per"
+          >
+            {(Object.keys(SORT_LABEL) as SongSort[]).map((k) => (
+              <option key={k} value={k}>
+                Ordina: {SORT_LABEL[k]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={completion}
+            onChange={(e) => setCompletion(e.currentTarget.value as CompletionFilter)}
+          >
+            {(Object.keys(COMPLETION_LABEL) as CompletionFilter[]).map((k) => (
+              <option key={k} value={k}>
+                {COMPLETION_LABEL[k]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={String(keys)}
+            onChange={(e) => {
+              const v = e.currentTarget.value;
+              setKeys(v === 'all' || v === 'many' ? v : (Number(v) as KeysFilter));
+            }}
+          >
+            {KEYS_FILTERS.map((k) => (
+              <option key={String(k)} value={String(k)}>
+                {KEYS_LABEL(k)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
+
+      {(lib.scanning || analysing) && (
+        <div class="select-progress">
+          {lib.scanning ? (
+            <>
+              Scansione della libreria
+              {lib.scanProgress && (
+                <>
+                  {' '}
+                  {lib.scanProgress.done.toLocaleString('it')}/
+                  {lib.scanProgress.total.toLocaleString('it')}
+                </>
+              )}
+              …
+            </>
+          ) : (
+            <>
+              Analisi delle mappe (stelle e note): {lib.stats.done.toLocaleString('it')} /{' '}
+              {lib.stats.total.toLocaleString('it')} — solo la prima volta
+            </>
+          )}
+          <span class="bar">
+            <span
+              style={{
+                width: `${
+                  lib.scanning
+                    ? ((lib.scanProgress?.done ?? 0) / Math.max(1, lib.scanProgress?.total ?? 1)) *
+                      100
+                    : (lib.stats.done / Math.max(1, lib.stats.total)) * 100
+                }%`,
+              }}
+            />
+          </span>
+        </div>
+      )}
+      {lib.error && <p class="error">{lib.error}</p>}
+
+      <div class="select-main">
+        {noFolders ? (
+          <div class="select-empty">
+            <h2>Nessuna cartella di mappe</h2>
+            <p>
+              Aggiungi la cartella delle tue mappe osu!mania (per esempio <code>osu!\Songs</code>, o
+              cartelle con file <code>.osz</code>). I file originali non vengono mai modificati.
+            </p>
+            <button class="primary" onClick={props.onOpenSettings}>
+              Apri le impostazioni
+            </button>
+          </div>
+        ) : songs.length === 0 ? (
+          <div class="select-empty">
+            <h2>{lib.diffs.length === 0 && analysing ? 'Analisi in corso…' : 'Nessun brano'}</h2>
+            <p class="muted">
+              {lib.diffs.length === 0 && analysing
+                ? 'I brani compaiono man mano che vengono analizzati.'
+                : 'Nessun brano con questi filtri. Le mappe con più di 1000 note in tutti i profili non sono giocabili.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {grid ? (
+              <SongGrid
+                songs={songs}
+                index={index}
+                onSelect={(i) => setSongId(songs[i]!.songId)}
+                onPlay={() => playRef.current()}
+                columnsRef={columnsRef}
+              />
+            ) : (
+              <Crate
+                songs={songs}
+                index={index}
+                onSelect={(i) => setSongId(songs[i]!.songId)}
+                onPlay={() => playRef.current()}
+              />
+            )}
+            {song && diff && (
+              <SongDetails
+                song={song}
+                diff={diff}
+                settings={settings}
+                onSettings={onSettings}
+                onPickDiff={(id) => setDiffBySong({ ...diffBySong, [song.songId]: id })}
+                onPlay={props.onPlay}
+                onEdit={props.onEdit}
+                playRef={playRef}
+                active={active}
+                onTogglePreview={togglePreview}
+              />
+            )}
+          </>
+        )}
+      </div>
+
+      <footer class="select-foot muted small">
+        <span>
+          {grid ? (
+            <>
+              <kbd>frecce</kbd> brano · <kbd>[ ]</kbd> / piatto difficoltà ·{' '}
+            </>
+          ) : (
+            <>
+              <kbd>↑↓</kbd> / piatto brano · <kbd>←→</kbd> difficoltà ·{' '}
+            </>
+          )}
+          <kbd>P</kbd> / blu profilo · <kbd>Spazio</kbd> / euphoria anteprima · <kbd>Invio</kbd> /
+          verde gioca · <kbd>Esc</kbd> / rosso indietro · <kbd>V</kbd> vista
+        </span>
+        <span>
+          {songs.length.toLocaleString('it')} brani ·{' '}
+          {songs.reduce((n, s) => n + s.diffs.length, 0).toLocaleString('it')} difficoltà
+        </span>
+      </footer>
+    </div>
+  );
+}

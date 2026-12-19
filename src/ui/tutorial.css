@@ -1,0 +1,303 @@
+/* --- M11: tutorial --- */
+.tutorial {
+  height: 100%;
+}
+.tutorial.playing {
+  position: relative;
+}
+.tut-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 760px);
+  justify-content: center;
+  gap: 1.4rem;
+  height: 100%;
+  padding: 4vh 2vw;
+  box-sizing: border-box;
+}
+.tut-list {
+  border-radius: 14px;
+  padding: 1.2rem 1rem;
+  overflow: auto;
+}
+.tut-list ol {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.tut-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  padding: 0.4rem 0.5rem;
+}
+.tut-list button:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+.tut-list button.active {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tut-num {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+}
+.tut-list button.done .tut-num {
+  background: rgba(61, 220, 132, 0.25);
+  color: #7dff9a;
+}
+.tut-card {
+  align-self: center;
+  border-radius: 16px;
+  padding: 2rem 2.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  animation: tut-card-in 0.35s ease-out;
+}
+@keyframes tut-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.tut-card h2 {
+  margin: 0;
+  font-size: 2.1rem;
+  font-style: italic;
+  font-weight: 900;
+}
+.tut-body p {
+  margin: 0 0 0.8rem;
+  line-height: 1.55;
+  font-size: 1.05rem;
+  color: #d9d3ea;
+}
+.tut-body b {
+  color: #fff;
+}
+.tut-goal-line {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 25%, transparent);
+}
+.tut-goal-line span {
+  color: var(--accent-2);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-right: 0.5rem;
+}
+.tut-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+.tut-actions .link {
+  margin-left: auto;
+}
+.tut-outcome.ok h2 {
+  color: #7dff9a;
+}
+.tut-outcome.ko h2 {
+  color: #ffd36b;
+}
+.tut-counts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  color: var(--muted);
+}
+.tut-counts b {
+  color: var(--text);
+  font-size: 1.3rem;
+  margin-right: 0.2rem;
+}
+.tut-counts .perfect b {
+  color: #9ff7ff;
+}
+.tut-counts .great b {
+  color: #7dff9a;
+}
+.tut-counts .good b {
+  color: #ffd36b;
+}
+.tut-counts .miss b {
+  color: #ff5d6d;
+}
+
+/* Exercise: the game fills the screen; the goal sits at the top. */
+.tut-play {
+  position: absolute;
+  inset: 0;
+}
+.tut-goal {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  min-width: min(440px, 60vw);
+  max-width: 60vw;
+  padding: 0.7rem 1.2rem;
+  border-radius: 12px;
+  background: rgba(10, 7, 24, 0.8);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 30%, transparent);
+  backdrop-filter: blur(8px);
+  text-align: center;
+  pointer-events: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.tut-goal small {
+  display: block;
+  color: var(--accent-2);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.tut-goal b {
+  font-size: 1.1rem;
+}
+.tut-goal p {
+  margin: 0.3rem 0 0;
+  color: #b9b3cf;
+  font-size: 0.85rem;
+}
+.tut-goal.done {
+  border-color: #7dff9a;
+  box-shadow: 0 0 30px rgba(125, 255, 154, 0.35);
+}
+.tut-goal.done small {
+  color: #7dff9a;
+}
+.tut-goal-bar {
+  position: relative;
+  margin-top: 0.45rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.tut-goal-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--accent-2), #7dff9a);
+  transition: width 0.2s;
+}
+.tut-goal-bar span {
+  position: relative;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.1rem;
+}
+/* The game's own title card would sit under the goal: not needed here. */
+.tut-play .ghud-intro {
+  display: none;
+}
+
+/* Interface lesson: labels on the HUD (pure CSS on the game's own elements). */
+.tut-callouts .ghud-panel::after,
+.tut-callouts .ghud-meter::before,
+.tut-callouts .ghud-euphoria::before,
+.tut-callouts .ghud-title::after,
+.tut-callouts .ghud::after {
+  position: absolute;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  background: #ffd34a;
+  color: #1a1206;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: normal;
+  letter-spacing: 0;
+  text-shadow: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  animation: tut-callout 1.2s ease-in-out infinite alternate;
+}
+@keyframes tut-callout {
+  to {
+    transform: translateY(-3px);
+  }
+}
+.tut-callouts .ghud-panel::after {
+  content: '▲ punteggio e precisione';
+  top: calc(100% + 0.5rem);
+  right: 0;
+}
+.tut-callouts .ghud-meter::before {
+  content: '◀ moltiplicatore, barra e combo';
+  bottom: calc(100% + 0.6rem);
+  left: 0;
+}
+.tut-callouts .ghud-euphoria::before {
+  content: 'barra Euphoria ▶';
+  bottom: calc(100% + 0.6rem);
+  right: 0;
+  writing-mode: horizontal-tb;
+}
+.tut-callouts .ghud-title::after {
+  content: '▲ brano e avanzamento';
+  top: calc(100% + 0.5rem);
+  left: 0;
+}
+.tut-callouts .ghud::after {
+  content: '▼ linea di colpo: premi quando la nota tocca il pulsante';
+  top: calc(var(--hw-y, 80%) - 4.2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  animation: none;
+}
+
+/* First start */
+.tut-prompt {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 4, 12, 0.55);
+  backdrop-filter: blur(4px);
+}
+.tut-prompt-box {
+  max-width: 520px;
+  padding: 2rem 2.2rem;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.tut-prompt-box h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-style: italic;
+}
+.tut-prompt-box p {
+  margin: 0;
+  line-height: 1.5;
+}

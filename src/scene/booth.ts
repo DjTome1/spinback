@@ -1,0 +1,138 @@
+/** The DJ booth (M13): desk, turntable, mixer and two speakers; everything moves with the music. */
+import * as THREE from 'three';
+import type { DeckId } from '../core/progress/cosmetics';
+import { buildDeck, type DeckModel } from './deck';
+import type { ShowFrame } from './set';
+import { ball, Batch, box, disposeTree, matte, puck } from './toy';
+
+const VU = 10;
+
+export class Booth {
+  readonly group = new THREE.Group();
+  private deck: DeckModel;
+  private deckId: DeckId;
+  private readonly fader: THREE.Mesh;
+  private readonly knobs: THREE.Mesh[] = [];
+  private readonly vu: THREE.InstancedMesh;
+  private readonly cones: THREE.Object3D[] = [];
+  private readonly color = new THREE.Color();
+  /** Light strips: main accent, second, third. */
+  private readonly accents = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ fog: false }));
+  private accentColors = [0xff3da6, 0x3de1ff, 0x8a5cff];
+
+  constructor(deckId: DeckId) {
+    const g = this.group;
+    const desk = new Batch();
+    desk.add(box(6.4, 1.14, 2.6, 0.2, 4), 0x6d4f8f, 0, 0.57, 0);
+    desk.add(box(6.8, 0.16, 2.9, 0.08, 3), 0xf3e6d2, 0, 1.16, 0);
+    for (let i = 0; i < 6; i++) {
+      const tint = i % 2 ? 0x8463a8 : 0x7a5a9d;
+      desk.add(box(0.9, 0.5, 0.12, 0.06), tint, -2.55 + i * 1.02, 0.47, 1.29);
+    }
+    // Mixer.
+    desk.add(box(2.3, 0.3, 2.2, 0.12, 3), 0x43395c, 1.7, 1.39, 0);
+    desk.add(box(1.36, 0.03, 0.12, 0.015), 0x1d1828, 1.55, 1.55, 0.75);
+    g.add(desk.mesh());
+    const knobGeo = new Batch()
+      .add(puck(0.13, 0.15, 0.16, 18, 0.04), 0xf3e6d2)
+      .add(box(0.035, 0.03, 0.11, 0.01), 0xff5b5b, 0, 0.085, -0.06)
+      .geometry();
+    const knobMat = matte({ vertexColors: true });
+    for (let i = 0; i < 6; i++) {
+      const knob = new THREE.Mesh(knobGeo, knobMat);
+      knob.position.set(1.05 + (i % 3) * 0.46, 1.62, -0.7 + Math.floor(i / 3) * 0.5);
+      knob.castShadow = true;
+      this.knobs.push(knob);
+      g.add(knob);
+    }
+    this.fader = new Batch().add(box(0.2, 0.16, 0.3, 0.05, 3), 0xffc94a).mesh();
+    this.fader.position.set(1.55, 1.63, 0.75);
+    g.add(this.fader);
+    this.vu = new THREE.InstancedMesh(
+      box(0.13, 0.05, 0.08, 0.02),
+      new THREE.MeshBasicMaterial({ fog: false }),
+      VU,
+    );
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < VU; i++) {
+      this.vu.setMatrixAt(i, m.makeTranslation(2.55, 1.56, 0.6 - i * 0.13));
+      this.vu.setColorAt(i, this.color.set(0x222222));
+    }
+    g.add(this.vu);
+    const strip = new THREE.Mesh(box(6.3, 0.09, 0.08, 0.04), this.accents[0]);
+    strip.position.set(0, 0.93, 1.3);
+    g.add(strip);
+
+    this.speakers();
+    this.deckId = deckId;
+    this.deck = this.placeDeck(deckId);
+    this.setAccents(this.accentColors);
+  }
+
+  private speakers() {
+    for (const x of [-4.7, 4.7]) {
+      const s = new THREE.Group();
+      s.position.set(x, 0, -0.5);
+      s.rotation.y = x < 0 ? 0.28 : -0.28;
+      const cab = new Batch();
+      cab.add(box(1.8, 3.4, 1.5, 0.24, 4), 0x4d3f66, 0, 1.75, 0);
+      cab.add(box(1.56, 3.14, 0.1, 0.05), 0x382d4d, 0, 1.75, 0.73);
+      for (const fx of [-0.6, 0.6]) cab.add(puck(0.14, 0.14, 0.12, 12), 0x2a2238, fx, 0.04, 0.4);
+      s.add(cab.mesh());
+      for (const [y, r] of [
+        [2.55, 0.43],
+        [1.12, 0.58],
+      ] as const) {
+        const ring = new THREE.TorusGeometry(r + 0.06, 0.055, 10, 32);
+        const rim = new THREE.Mesh(ring, this.accents[2]);
+        rim.position.set(0, y, 0.79);
+        s.add(rim);
+        const cone = new Batch()
+          .add(puck(r, r, 0.1, 28, 0.04), 0xf3e6d2, 0, 0, 0, { rx: Math.PI / 2, shade: 0.9 })
+          .add(ball(r * 0.4, 18), 0x6d4f8f, 0, 0, 0.04, { s: [1, 1, 0.6] })
+          .mesh();
+        cone.position.set(0, y, 0.79);
+        this.cones.push(cone);
+        s.add(cone);
+      }
+      this.group.add(s);
+    }
+  }
+
+  private placeDeck(id: DeckId): DeckModel {
+    const deck = buildDeck(id);
+    deck.group.position.set(-1.85, 1.24, 0);
+    this.group.add(deck.group);
+    return deck;
+  }
+
+  setDeck(id: DeckId) {
+    if (id === this.deckId) return;
+    this.deckId = id;
+    this.group.remove(this.deck.group);
+    disposeTree(this.deck.group);
+    this.deck = this.placeDeck(id);
+  }
+
+  setAccents(colors: readonly number[]) {
+    this.accentColors = this.accentColors.map((c, i) => colors[i] ?? c);
+    this.accents.forEach((m, i) => m.color.set(this.accentColors[i]!));
+  }
+
+  update(f: ShowFrame) {
+    this.deck.platter.rotation.y -= f.dt * (3.49 + f.mid * 2);
+    this.fader.position.x = 1.55 + Math.sin(f.t * 0.9) * 0.45 * (0.4 + f.mid);
+    this.knobs.forEach((k, i) => (k.rotation.y = Math.sin(f.t * (0.4 + i * 0.13)) * 1.5));
+    const lit = Math.round((0.2 + f.mid * 1.3) * VU);
+    for (let i = 0; i < VU; i++) {
+      this.color.set(i < 6 ? 0x3ddc84 : i < 8 ? 0xffd34a : 0xff4b5c);
+      this.vu.setColorAt(i, this.color.multiplyScalar(i < lit ? 1 : 0.18));
+    }
+    if (this.vu.instanceColor) this.vu.instanceColor.needsUpdate = true;
+    this.accents.forEach((m, i) =>
+      m.color.set(this.accentColors[i]!).multiplyScalar(0.8 + f.punch * 0.5),
+    );
+    const push = 1 + f.punch * 0.08 + f.bass * 0.05;
+    for (const c of this.cones) c.scale.set(push, push, 1 + f.punch * 0.8);
+  }
+}

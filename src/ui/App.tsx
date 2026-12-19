@@ -1,0 +1,282 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { getPreview } from '../audio/preview';
+import { getController } from '../input/controller';
+import { inTauri } from '../input/hidBridge';
+import type { CameraPreset } from '../scene/boothScene';
+import { CalibrationScreen } from './calibration/CalibrationScreen';
+import { EditorScreen } from './editor/EditorScreen';
+import { GameScreen } from './game/GameScreen';
+import type { LoadedGame, PlayRequest } from './game/loadGame';
+import { InspectorScreen } from './inspector/InspectorScreen';
+import type { CustomizeView } from './progress/customizeFocus';
+import { ProgressScreen } from './progress/ProgressScreen';
+import { TrackPreview } from './progress/TrackPreview';
+import { UnlockToasts } from './progress/UnlockToasts';
+import { useCosmeticTheme } from './progress/useCosmeticTheme';
+import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
+import { MainMenu, type MenuTarget } from './menu/MainMenu';
+import { QuickPlay } from './menu/QuickPlay';
+import { startMenuNav } from './menuNav';
+import { SceneLayer } from './scene/SceneLayer';
+import { rescanLibrary, startLibrary } from './select/libraryStore';
+import { SelectScreen } from './select/SelectScreen';
+import { SettingsScreen } from './settings/SettingsScreen';
+import { TutorialPrompt } from './tutorial/TutorialPrompt';
+import { TutorialScreen } from './tutorial/TutorialScreen';
+import { useController } from './useController';
+import { useGameSettings } from './useGameSettings';
+
+type Screen =
+  | 'menu'
+  | 'select'
+  | 'calibration'
+  | 'settings'
+  | 'inspector'
+  | 'game'
+  | 'editor'
+  | 'tutorial'
+  | 'progress';
+
+const PRESET: Record<Screen, CameraPreset> = {
+  menu: 'menu',
+  select: 'select',
+  calibration: 'calibration',
+  settings: 'settings',
+  inspector: 'settings',
+  game: 'menu',
+  editor: 'menu',
+  tutorial: 'calibration',
+  progress: 'select',
+};
+
+const FRAME_TITLE: Partial<Record<Screen, [string, string]>> = {
+  calibration: ['Calibra', 'zione'],
+  settings: ['Impo', 'stazioni'],
+  inspector: ['HID ', 'Inspector'],
+  progress: ['Carri', 'era'],
+};
+
+export function App() {
+  const [screen, setScreen] = useState<Screen>('menu');
+  const [quick, setQuick] = useState(false);
+  const [playing, setPlaying] = useState<PlayRequest | null>(null);
+  /** Where a finished game goes back to. */
+  const [returnTo, setReturnTo] = useState<Screen>('select');
+  /** Editor test from the cursor: the game runs on the editor's chart, then goes back. */
+  const [testing, setTesting] = useState<LoadedGame | null>(null);
+  const [editing, setEditing] = useState<PlayRequest | null>(null);
+  const [settings, updateSettings, settingsLoaded] = useGameSettings();
+  /** A tutorial exercise or demonstration is on screen. */
+  const [tutorialPlaying, setTutorialPlaying] = useState(false);
+  /** Customization open: what is shown beside its panel. */
+  const [view, setView] = useState<CustomizeView | null>(null);
+  const controller = useController();
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+
+  useEffect(() => {
+    if (!inTauri()) return;
+    getController().start();
+    startLibrary();
+    startPlayer();
+    // Select on the turntable: back to the main menu from any menu screen.
+    return startMenuNav(() => {
+      if (screenRef.current !== 'game' && screenRef.current !== 'editor') {
+        setQuick(false);
+        setScreen('menu');
+      }
+    });
+  }, []);
+
+  useEffect(() => getPreview().setVolume(settings.previewVolume), [settings.previewVolume]);
+  // Lessons completed feed the tutorial achievement.
+  useEffect(() => {
+    setTutorialLessons(settings.tutorialLessons);
+    if (settingsLoaded && inTauri()) void checkAchievements();
+  }, [settingsLoaded, settings.tutorialLessons.length]);
+  const look = useCosmeticTheme();
+  // The calibration tests (metronome, offsets, free scratch) and the tutorial need silence.
+  useEffect(() => {
+    if (screen === 'calibration' || screen === 'tutorial') getPreview().stop(0.3);
+  }, [screen]);
+
+  if (!inTauri())
+    return (
+      <div class="app">
+        <p class="notice">
+          Questa pagina va aperta dentro l’app desktop: avviala con <code>npm run tauri dev</code>.
+        </p>
+      </div>
+    );
+
+  const play = (req: PlayRequest, from: Screen) => {
+    setTesting(null);
+    setQuick(false);
+    setReturnTo(from);
+    setPlaying(req);
+    setScreen('game');
+  };
+  const edit = (req: PlayRequest) => {
+    getPreview().stop(0.2);
+    setEditing(req);
+    setScreen('editor');
+  };
+  const openFromMenu = (target: MenuTarget) => {
+    if (target === 'quick') setQuick(true);
+    else setScreen(target);
+  };
+  const fullScreen =
+    screen === 'game' || screen === 'editor' || (screen === 'tutorial' && tutorialPlaying);
+  // First start: the tutorial is offered once (settings must be read first).
+  const offerTutorial =
+    settingsLoaded &&
+    screen === 'menu' &&
+    !quick &&
+    !settings.tutorialPrompted &&
+    !settings.tutorialDone;
+  const back = () => setScreen('menu');
+  const frame = FRAME_TITLE[screen];
+
+  return (
+    <div class={`app ${fullScreen ? 'in-game' : 'in-menu'}`} data-transition={look.transition}>
+      <SceneLayer
+        active={!fullScreen && view !== 'track'}
+        preset={view && view !== 'track' ? view : quick ? 'quick' : PRESET[screen]}
+        quality={settings.sceneQuality}
+        look={look.scene}
+      />
+      <main>
+        {screen === 'menu' && (
+          <div class="screen-slot enter" key="menu">
+            <MainMenu
+              onOpen={openFromMenu}
+              settings={settings}
+              controllerStatus={controller.status}
+              active={!quick && !offerTutorial}
+            />
+          </div>
+        )}
+        {offerTutorial && (
+          <TutorialPrompt
+            onStart={() => {
+              updateSettings({ tutorialPrompted: true });
+              setScreen('tutorial');
+            }}
+            onLater={() => updateSettings({ tutorialPrompted: true })}
+          />
+        )}
+        {screen === 'tutorial' && (
+          <div class="screen-slot enter" key="tutorial">
+            <TutorialScreen
+              settings={settings}
+              onSettings={updateSettings}
+              onExit={back}
+              onPlayingChange={setTutorialPlaying}
+            />
+          </div>
+        )}
+        {/* The selection stays mounted (hidden) to keep search, filters and position. */}
+        <div
+          class={`screen-slot ${screen === 'select' ? 'enter' : ''}`}
+          hidden={screen !== 'select'}
+        >
+          <SelectScreen
+            settings={settings}
+            onSettings={updateSettings}
+            onPlay={(req) => play(req, 'select')}
+            onEdit={edit}
+            onBack={back}
+            onOpenSettings={() => setScreen('settings')}
+            active={screen === 'select'}
+          />
+        </div>
+        {frame && (
+          <div
+            class="screen-slot enter"
+            key={screen}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !e.defaultPrevented && screen !== 'inspector') back();
+            }}
+          >
+            <div class={`frame-screen screen-glass ${view ? 'frame-side' : ''}`}>
+              <header class="frame-head">
+                <button class="back" onClick={back} title="Torna al menu (Esc, rosso)">
+                  ‹ Menu
+                </button>
+                <h1 class="screen-title">
+                  {frame[0]}
+                  <span>{frame[1]}</span>
+                </h1>
+              </header>
+              <div class="frame-body">
+                {screen === 'calibration' && (
+                  <CalibrationScreen
+                    settings={settings}
+                    onSettings={updateSettings}
+                    onOpenInspector={() => setScreen('inspector')}
+                  />
+                )}
+                {screen === 'settings' && (
+                  <SettingsScreen
+                    settings={settings}
+                    onSettings={updateSettings}
+                    onFoldersChanged={() => void rescanLibrary()}
+                    onOpenCalibration={() => setScreen('calibration')}
+                  />
+                )}
+                {screen === 'inspector' && <InspectorScreen />}
+                {screen === 'progress' && <ProgressScreen onView={setView} />}
+              </div>
+            </div>
+            {view === 'track' && <TrackPreview hud={settings.hud} />}
+          </div>
+        )}
+        {quick && screen === 'menu' && (
+          <QuickPlay
+            settings={settings}
+            onSettings={updateSettings}
+            onPlay={(req) => play(req, 'menu')}
+            onClose={() => setQuick(false)}
+          />
+        )}
+        {/* The editor stays mounted during a test from the cursor (undo history, view). */}
+        {editing && (
+          <EditorScreen
+            key={`${editing.id}:${editing.profile}`}
+            request={editing}
+            active={screen === 'editor'}
+            settings={settings}
+            onTest={(game) => {
+              setTesting(game);
+              setScreen('game');
+            }}
+            onExit={() => {
+              setEditing(null);
+              setScreen('select');
+            }}
+          />
+        )}
+        {screen === 'game' && testing && (
+          <GameScreen
+            preloaded={testing}
+            settings={settings}
+            onSettings={updateSettings}
+            onExit={() => {
+              setTesting(null);
+              setScreen('editor');
+            }}
+          />
+        )}
+        {screen === 'game' && !testing && playing && (
+          <GameScreen
+            request={playing}
+            settings={settings}
+            onSettings={updateSettings}
+            onExit={() => setScreen(returnTo)}
+          />
+        )}
+      </main>
+      {!fullScreen && <UnlockToasts />}
+    </div>
+  );
+}
