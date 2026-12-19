@@ -34,7 +34,7 @@ pub fn load(dir: &Path) -> Settings {
         Ok(s) => s,
         Err(e) => {
             eprintln!(
-                "[spinback] settings.json illeggibile ({e}): copiato in settings.broken.json"
+                "[spinback] settings.json cannot be read ({e}): kept as settings.broken.json"
             );
             let _ = std::fs::rename(&path, dir.join("settings.broken.json"));
             Settings::default()

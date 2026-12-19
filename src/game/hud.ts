@@ -6,6 +6,7 @@
  * frame, but an element is written only when its value changes; pop-ups use the Web
  * Animations API (no layout reads).
  */
+import { currentLocale, tr } from '../core/i18n';
 import type { HudSkin } from '../core/progress/cosmetics';
 import { EUPHORIA_RULES } from '../core/game/euphoria';
 import { multiplierProgress } from '../core/game/highwayMath';
@@ -41,7 +42,7 @@ const GRADE_TEXT: Record<Grade | 'break', string> = {
   great: 'GREAT',
   good: 'GOOD',
   miss: 'MISS',
-  break: 'HOLD PERSA',
+  break: tr('play.holdLost'),
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement) {
@@ -182,7 +183,11 @@ export class GameHud {
     this.shownScore += (f.score - this.shownScore) * Math.min(1, dt * 14);
     if (Math.abs(f.score - this.shownScore) < 1) this.shownScore = f.score;
     const shown = Math.round(this.shownScore);
-    this.set('score', shown, () => (this.score.textContent = shown.toLocaleString('it-IT')));
+    this.set(
+      'score',
+      shown,
+      () => (this.score.textContent = shown.toLocaleString(currentLocale())),
+    );
 
     const { step, fill } = multiplierProgress(f.combo);
     const lit = Math.round(fill * 10);
@@ -222,12 +227,16 @@ export class GameHud {
       this.set('euMode', mode, () => {
         this.euphoria.dataset.mode = mode;
         this.euphoriaLabel.textContent =
-          mode === 'ready' ? 'EUPHORIA PRONTA' : mode === 'running' ? 'EUPHORIA ×2' : 'EUPHORIA';
+          mode === 'ready'
+            ? tr('play.euphoriaReady')
+            : mode === 'running'
+              ? 'EUPHORIA ×2'
+              : 'EUPHORIA';
       });
     }
     this.set('fps', f.fps, () => (this.fps.textContent = `${f.fps} fps`));
     this.set('speed', f.speed, () => {
-      this.hints.textContent = `Esc pausa · ↑↓ scratch · ←→ crossfader · Spazio euphoria · Q/E manopola · F1/F2 volume · F3/F4 velocità (${f.speed})`;
+      this.hints.textContent = tr('play.escPauseScratchCrossfaderSpace', { speed: f.speed });
     });
   }
 
@@ -238,7 +247,7 @@ export class GameHud {
     this.offset.textContent =
       !this.opts.show.offsetMs || offset === undefined || grade === 'perfect'
         ? ''
-        : `${offset < 0 ? 'presto' : 'tardi'} ${Math.abs(Math.round(offset))} ms`;
+        : `${offset < 0 ? tr('play.early') : tr('play.late')} ${Math.abs(Math.round(offset))} ms`;
     this.pop();
   }
 

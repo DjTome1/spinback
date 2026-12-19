@@ -1,3 +1,5 @@
+import { currentLocale, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useState } from 'preact/hooks';
 import { useAutoFocus } from '../menuNav';
 import { DEFAULT_WINDOWS } from '../../core/game/judge';
@@ -97,12 +99,12 @@ export function ProgressStrip({ outcome }: { outcome: PlayOutcome }) {
   return (
     <section class="res-progress">
       <div class="res-xp">
-        <span class="res-level">Lv {after.level}</span>
+        <span class="res-level">{tr('game.lv', { level: after.level })}</span>
         <span class="res-xp-track">
           <i style={{ width: `${w * 100}%` }} />
         </span>
-        <b>+{outcome.xp} XP</b>
-        {levels > 0 && <span class="res-levelup">Livello {after.level}!</span>}
+        <b>{tr('game.xp', { xp: outcome.xp })}</b>
+        {levels > 0 && <span class="res-levelup">{tr('game.level', { level: after.level })}</span>}
       </div>
       {outcome.achievements.length > 0 && (
         <div class="res-unlocks">
@@ -113,8 +115,9 @@ export function ProgressStrip({ outcome }: { outcome: PlayOutcome }) {
       )}
       {outcome.cosmetics.length > 0 && (
         <p class="res-rewards">
-          Sbloccato: {outcome.cosmetics.map((c) => c.name).join(', ')} · scegli in Carriera ›
-          Personalizza
+          {tr('game.unlockedChooseItInCareer', {
+            map: outcome.cosmetics.map((c) => c.name).join(', '),
+          })}
         </p>
       )}
     </section>
@@ -168,22 +171,44 @@ export function ResultsView({
       'Scratch',
       `${s.scratchesHit}/${result.totalScratches}` +
         (result.scratchSegments > 0
-          ? ` · ${result.perfectSegments}/${result.scratchSegments} perfetti (+${s.scratchBonus})`
+          ? tr('game.perfect', {
+              perfectSegments: result.perfectSegments,
+              scratchSegments: result.scratchSegments,
+              scratchBonus: s.scratchBonus,
+            })
           : '') +
         (rejects > 0
-          ? ` · non contati: ${result.scratchRejects.direction} direzione, ${result.scratchRejects.button} senza tasto`
+          ? tr('game.notCountedWrongWayWithoutThe', {
+              direction: result.scratchRejects.direction,
+              button: result.scratchRejects.button,
+            })
           : ''),
     ]);
   }
   if (result.totalFader > 0)
-    extras.push(['Crossfader', `${s.fadersHit}/${result.totalFader} · +${s.faderBonus} in zona`]);
+    extras.push([
+      'Crossfader',
+      tr('game.inZone', {
+        fadersHit: s.fadersHit,
+        totalFader: result.totalFader,
+        faderBonus: s.faderBonus,
+      }),
+    ]);
   if (result.euphoriaPhrases > 0)
     extras.push([
       'Euphoria',
-      `${result.euphoriaCharged}/${result.euphoriaPhrases} frasi · usata ${result.euphoriaUses} ${result.euphoriaUses === 1 ? 'volta' : 'volte'}`,
+      tr('game.phrasesUsed', {
+        charged: result.euphoriaCharged,
+        phrases: result.euphoriaPhrases,
+        uses: result.euphoriaUses,
+        times: result.euphoriaUses === 1 ? tr('game.time') : tr('game.times'),
+      }),
     ]);
   if (result.effectZones > 0)
-    extras.push(['Manopola', `+${s.effectBonus} punti in ${result.effectZones} zone`]);
+    extras.push([
+      tr('game.knob'),
+      tr('game.pointsInZones', { effectBonus: s.effectBonus, effectZones: result.effectZones }),
+    ]);
 
   return (
     <div class="results" data-nav-root>
@@ -193,7 +218,7 @@ export function ResultsView({
         <div class="res-sub">
           <span>[{meta.version}]</span>
           <span class="chip">{PROFILE_LABEL[game.chart.meta.profile]}</span>
-          {game.edited && <span class="chip plain">modificato</span>}
+          {game.edited && <span class="chip plain">{tr('game.edited')}</span>}
         </div>
       </header>
 
@@ -201,43 +226,49 @@ export function ResultsView({
         <div class={`res-grade grade-${grade}`}>
           <span class="res-letter">{grade}</span>
           {allPerfect ? (
-            <span class="res-badge ap">Tutti Perfect</span>
+            <span class="res-badge ap">{tr('game.allPerfect')}</span>
           ) : (
-            fullCombo && <span class="res-badge fc">Full Combo</span>
+            fullCombo && <span class="res-badge fc">{tr('game.fullCombo')}</span>
           )}
         </div>
 
         <div class="res-score-box">
-          <div class="res-score">{Math.round(shownScore).toLocaleString('it-IT')}</div>
+          <div class="res-score">{Math.round(shownScore).toLocaleString(currentLocale())}</div>
           {record?.newBest ? (
             <div class="new-record">
-              ★ Nuovo record!
+              {tr('game.newRecord')}
               {prev && (
                 <span class="muted small">
                   {' '}
-                  +{(s.score - prev.score).toLocaleString('it-IT')} sul precedente
+                  {tr('game.onThePreviousOne', {
+                    score: (s.score - prev.score).toLocaleString(currentLocale()),
+                  })}
                 </span>
               )}
             </div>
           ) : (
             prev && (
               <div class="muted small">
-                Record: {prev.score.toLocaleString('it-IT')} ({(prev.accuracy * 100).toFixed(2)}%,{' '}
-                {prev.grade}) · ti mancano {(prev.score - s.score).toLocaleString('it-IT')}
+                {tr('game.recordShort', {
+                  score: prev.score.toLocaleString(currentLocale()),
+                  accuracy: (prev.accuracy * 100).toFixed(2),
+                  grade: prev.grade,
+                  missing: (prev.score - s.score).toLocaleString(currentLocale()),
+                })}
               </div>
             )
           )}
           <div class="res-facts">
             <div>
-              <small>Precisione</small>
+              <small>{tr('game.accuracy')}</small>
               <b>{shownAcc.toFixed(2)}%</b>
             </div>
             <div>
-              <small>Combo massima</small>
+              <small>{tr('game.maxCombo')}</small>
               <b>{s.maxCombo}</b>
             </div>
             <div>
-              <small>Note colpite</small>
+              <small>{tr('game.notesHit')}</small>
               <b>
                 {hit}
                 <span class="muted">/{total}</span>
@@ -276,24 +307,22 @@ export function ResultsView({
 
       <OffsetGraph result={result} />
       <p class="muted small">
-        Scarto medio {st.mean >= 0 ? '+' : ''}
-        {st.mean.toFixed(1)} ms ({st.mean >= 0 ? 'in ritardo' : 'in anticipo'}), deviazione{' '}
-        {st.sd.toFixed(1)} ms su {st.n} colpi.
+        {tr('game.averageOffsetMsDeviationMsOver', {
+          sign: st.mean >= 0 ? '+' : '',
+          mean: st.mean.toFixed(1),
+          earlyOrLate: st.mean >= 0 ? tr('game.late') : tr('game.early'),
+          deviation: st.sd.toFixed(1),
+          count: st.n,
+        })}
         {Math.abs(st.mean) > OFFSET_HINT_MS && st.n >= 30 && (
-          <>
-            {' '}
-            Se ti sembrava fuori tempo, prova l’offset audio a <b>{suggested} ms</b> (ora{' '}
-            {audioOffsetMs} ms).
-          </>
+          <> {rich('game.ifItFeltOutOfTime', { suggested, audioOffsetMs })}</>
         )}
       </p>
       <div class="actions">
         <button class="primary" ref={first} onClick={onRetry}>
-          Riprova <small>(R)</small>
+          {rich('game.retryR')}
         </button>
-        <button onClick={onExit}>
-          Selezione brani <small>(Esc)</small>
-        </button>
+        <button onClick={onExit}>{rich('game.songSelectionEsc')}</button>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
  * Minimal read-only ZIP reader for .osz files: reads the central directory and
  * extracts single entries (stored or deflate) without loading the whole archive.
  */
+import { tr } from '../src/core/i18n';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
@@ -45,7 +46,7 @@ export class ZipFile {
     let done = 0;
     while (done < length) {
       const n = readSync(this.fd, buf, done, length - done, offset + done);
-      if (n === 0) throw new Error(`zip troncato: ${this.path}`);
+      if (n === 0) throw new Error(tr('cli.truncatedZip', { path: this.path }));
       done += n;
     }
     return buf;
@@ -62,17 +63,17 @@ export class ZipFile {
         break;
       }
     }
-    if (eocd < 0) throw new Error(`non è uno zip: ${this.path}`);
+    if (eocd < 0) throw new Error(tr('cli.notAZip', { path: this.path }));
     const count = tail.readUInt16LE(eocd + 10);
     const cdSize = tail.readUInt32LE(eocd + 12);
     const cdOffset = tail.readUInt32LE(eocd + 16);
     if (cdOffset === 0xffffffff || count === 0xffff)
-      throw new Error(`zip64 non supportato: ${this.path}`);
+      throw new Error(tr('cli.zip64NotSupported', { path: this.path }));
     const cd = this.read(cdOffset, cdSize);
     let p = 0;
     for (let i = 0; i < count; i++) {
       if (cd.readUInt32LE(p) !== CEN_SIG)
-        throw new Error(`directory centrale rovinata: ${this.path}`);
+        throw new Error(tr('cli.damagedCentralDirectory', { path: this.path }));
       const flags = cd.readUInt16LE(p + 8);
       const nameLen = cd.readUInt16LE(p + 28);
       const extraLen = cd.readUInt16LE(p + 30);
@@ -90,12 +91,13 @@ export class ZipFile {
 
   extract(entry: ZipEntry): Buffer {
     const loc = this.read(entry.localHeaderOffset, 30);
-    if (loc.readUInt32LE(0) !== LOC_SIG) throw new Error(`header locale rovinato: ${entry.name}`);
+    if (loc.readUInt32LE(0) !== LOC_SIG)
+      throw new Error(tr('cli.damagedLocalHeader', { name: entry.name }));
     const dataStart = entry.localHeaderOffset + 30 + loc.readUInt16LE(26) + loc.readUInt16LE(28);
     const data = this.read(dataStart, entry.compressedSize);
     if (entry.method === 0) return data;
     if (entry.method === 8) return inflateRawSync(data);
-    throw new Error(`compressione ${entry.method} non supportata: ${entry.name}`);
+    throw new Error(tr('cli.compressionNotSupported', { method: entry.method, name: entry.name }));
   }
 
   close() {

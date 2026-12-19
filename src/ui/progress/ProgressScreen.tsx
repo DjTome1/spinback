@@ -2,6 +2,7 @@
  * Career (M12): player profile and statistics, maps played with the attempts compared,
  * achievements, customization.
  */
+import { currentLocale, tr } from '../../core/i18n';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CATEGORIES } from '../../core/convert/params';
 import {
@@ -35,10 +36,10 @@ import type { CustomizeView } from './customizeFocus';
 export type ProgressTab = 'profile' | 'maps' | 'achievements' | 'customize';
 
 const TABS: { id: ProgressTab; label: string }[] = [
-  { id: 'profile', label: '1 Profilo' },
-  { id: 'maps', label: '2 Mappe giocate' },
-  { id: 'achievements', label: '3 Achievement' },
-  { id: 'customize', label: '4 Personalizza' },
+  { id: 'profile', label: tr('career.1Profile') },
+  { id: 'maps', label: tr('career.2MapsPlayed') },
+  { id: 'achievements', label: tr('career.3Achievements') },
+  { id: 'customize', label: tr('career.4Customize') },
 ];
 
 export function useRecords(): RecordBook {
@@ -82,8 +83,11 @@ export function ProgressScreen({
           </button>
         ))}
         <span class="status">
-          Lv {levelInfo(player.xp).level} · {Object.keys(player.achievements).length}/
-          {ACHIEVEMENTS.length} achievement
+          {tr('career.lvAchievements', {
+            level: levelInfo(player.xp).level,
+            unlocked: Object.keys(player.achievements).length,
+            total: ACHIEVEMENTS.length,
+          })}
         </span>
       </nav>
       {tab === 'profile' && <ProfileTab player={player} />}
@@ -133,7 +137,11 @@ export function PlayerCard({ player, editable }: { player: PlayerProfile; editab
           <h2 class="player-name">
             {player.name}
             {editable && (
-              <button class="link small" onClick={() => setEditing(true)} title="Cambia nome">
+              <button
+                class="link small"
+                onClick={() => setEditing(true)}
+                title={tr('career.changeName')}
+              >
                 ✎
               </button>
             )}
@@ -141,12 +149,15 @@ export function PlayerCard({ player, editable }: { player: PlayerProfile; editab
         )}
         <div class="player-title">{title}</div>
         <div class="player-level">
-          <span class="lv-badge">Lv {lv.level}</span>
+          <span class="lv-badge">{tr('career.lv', { level: lv.level })}</span>
           <span class="lv-track">
             <i style={{ width: `${(lv.into / lv.need) * 100}%` }} />
           </span>
           <small class="muted">
-            {lv.into.toLocaleString('it-IT')} / {lv.need.toLocaleString('it-IT')} XP
+            {tr('career.xp', {
+              into: lv.into.toLocaleString(currentLocale()),
+              need: lv.need.toLocaleString(currentLocale()),
+            })}
           </small>
         </div>
       </div>
@@ -156,7 +167,9 @@ export function PlayerCard({ player, editable }: { player: PlayerProfile; editab
 
 const fmtTime = (ms: number) => {
   const m = Math.floor(ms / 60000);
-  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  return m >= 60
+    ? tr('career.hMin', { hours: Math.floor(m / 60), minutes: m % 60 })
+    : tr('career.min', { minutes: m });
 };
 
 function ProfileTab({ player }: { player: PlayerProfile }) {
@@ -166,22 +179,31 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
   const s = player.stats;
   const today = new Date();
   const facts: [string, string][] = [
-    ['Partite', s.plays.toLocaleString('it-IT')],
-    ['Mappe completate', ctx.distinctMaps.toLocaleString('it-IT')],
-    ['Note colpite', s.notesHit.toLocaleString('it-IT')],
-    ['Precisione media', s.plays ? `${(averageAccuracy(s) * 100).toFixed(2)}%` : '—'],
-    ['Combo migliore', s.bestCombo.toLocaleString('it-IT')],
-    ['Punteggio migliore', s.bestScore.toLocaleString('it-IT')],
-    ['Full Combo', s.fullCombos.toLocaleString('it-IT')],
-    ['Tutti Perfect', s.perfectRuns.toLocaleString('it-IT')],
-    ['Record battuti', s.newBests.toLocaleString('it-IT')],
-    ['Scratch colpiti', s.scratchesHit.toLocaleString('it-IT')],
-    ['Crossfader', s.fadersHit.toLocaleString('it-IT')],
-    ['Euphoria usata', s.euphoriaUses.toLocaleString('it-IT')],
-    ['Tempo di gioco', fmtTime(s.playTimeMs)],
-    ['Giorni di fila', `${streak(player.days, today)} (record ${longestStreak(player.days)})`],
-    ['Mappa più difficile', s.hardestStars ? `${s.hardestStars.toFixed(2)}★` : '—'],
-    ['Achievement', `${Object.keys(player.achievements).length}/${ACHIEVEMENTS.length}`],
+    [tr('career.plays'), s.plays.toLocaleString(currentLocale())],
+    [tr('career.mapsCompleted'), ctx.distinctMaps.toLocaleString(currentLocale())],
+    [tr('career.notesHit'), s.notesHit.toLocaleString(currentLocale())],
+    [tr('career.averageAccuracy'), s.plays ? `${(averageAccuracy(s) * 100).toFixed(2)}%` : '—'],
+    [tr('career.bestCombo'), s.bestCombo.toLocaleString(currentLocale())],
+    [tr('career.bestScore'), s.bestScore.toLocaleString(currentLocale())],
+    [tr('career.fullCombo'), s.fullCombos.toLocaleString(currentLocale())],
+    [tr('career.allPerfect'), s.perfectRuns.toLocaleString(currentLocale())],
+    [tr('career.recordsBeaten'), s.newBests.toLocaleString(currentLocale())],
+    [tr('career.scratchesHit'), s.scratchesHit.toLocaleString(currentLocale())],
+    [tr('career.crossfader'), s.fadersHit.toLocaleString(currentLocale())],
+    [tr('career.euphoriaUsed'), s.euphoriaUses.toLocaleString(currentLocale())],
+    [tr('career.timePlayed'), fmtTime(s.playTimeMs)],
+    [
+      tr('career.daysInARow'),
+      tr('career.record', {
+        streak: streak(player.days, today),
+        longestStreak: longestStreak(player.days),
+      }),
+    ],
+    [tr('career.hardestMap'), s.hardestStars ? `${s.hardestStars.toFixed(2)}★` : '—'],
+    [
+      tr('career.achievements'),
+      `${Object.keys(player.achievements).length}/${ACHIEVEMENTS.length}`,
+    ],
   ];
   const judged = s.perfect + s.great + s.good + s.miss;
   return (
@@ -189,7 +211,7 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
       <div class="profile-top">
         <PlayerCard player={player} editable />
         <div class="grade-split">
-          <small class="muted">Giudizi di sempre</small>
+          <small class="muted">{tr('career.allTimeJudgements')}</small>
           <div class="split-bar">
             {(['perfect', 'great', 'good', 'miss'] as const).map((k) => (
               <i
@@ -201,8 +223,12 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
             ))}
           </div>
           <small class="muted">
-            Perfect {s.perfect.toLocaleString('it-IT')} · Great {s.great.toLocaleString('it-IT')} ·
-            Good {s.good.toLocaleString('it-IT')} · Miss {s.miss.toLocaleString('it-IT')}
+            {tr('career.perfectGreatGoodMiss', {
+              perfect: s.perfect.toLocaleString(currentLocale()),
+              great: s.great.toLocaleString(currentLocale()),
+              good: s.good.toLocaleString(currentLocale()),
+              miss: s.miss.toLocaleString(currentLocale()),
+            })}
           </small>
         </div>
       </div>
@@ -215,7 +241,7 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
         ))}
       </dl>
       <section class="completion">
-        <h3>Progressi per categoria</h3>
+        <h3>{tr('career.progressByCategory')}</h3>
         {CATEGORIES.map((c) => {
           const { done, total } = ctx.completion[c];
           return (
@@ -225,17 +251,17 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
                 <i style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
               </span>
               <small>
-                {done.toLocaleString('it-IT')} / {total.toLocaleString('it-IT')}
-                {!ctx.libraryReady && lib.stats.running ? ' (analisi in corso…)' : ''}
+                {done.toLocaleString(currentLocale())} / {total.toLocaleString(currentLocale())}
+                {!ctx.libraryReady && lib.stats.running ? tr('career.analysisInProgress') : ''}
               </small>
             </div>
           );
         })}
       </section>
       <section class="recent">
-        <h3>Ultime partite</h3>
+        <h3>{tr('career.latestPlays')}</h3>
         {player.recent.length === 0 ? (
-          <p class="muted small">Nessuna partita ancora: finisci un brano e la trovi qui.</p>
+          <p class="muted small">{tr('career.noPlaysYetFinishASong')}</p>
         ) : (
           <table class="recent-table">
             <tbody>
@@ -253,10 +279,12 @@ function ProfileTab({ player }: { player: PlayerProfile }) {
                         {r.stars.toFixed(2)}★
                       </small>
                     </td>
-                    <td>{r.score.toLocaleString('it-IT')}</td>
+                    <td>{r.score.toLocaleString(currentLocale())}</td>
                     <td>{(r.accuracy * 100).toFixed(2)}%</td>
                     <td>{r.fullCombo ? <span class="chip fc">FC</span> : `×${r.maxCombo}`}</td>
-                    <td class="muted small">{new Date(r.date).toLocaleDateString('it-IT')}</td>
+                    <td class="muted small">
+                      {new Date(r.date).toLocaleDateString(currentLocale())}
+                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -297,20 +325,17 @@ function MapsTab() {
     return list.sort(by[sort]);
   }, [book, items, sort]);
 
-  if (rows.length === 0)
-    return (
-      <p class="muted">Nessuna mappa giocata: i tuoi record e i tentativi compariranno qui.</p>
-    );
+  if (rows.length === 0) return <p class="muted">{tr('career.noMapsPlayedYourRecordsAnd')}</p>;
   return (
     <div class="maps-tab">
       <div class="maps-sort small">
-        Ordina per{' '}
+        {tr('career.sortBy')}{' '}
         {(
           [
-            ['recent', 'più recenti'],
-            ['plays', 'partite'],
-            ['score', 'punteggio'],
-            ['accuracy', 'precisione'],
+            ['recent', tr('career.mostRecent')],
+            ['plays', tr('career.colPlays')],
+            ['score', tr('career.colScore')],
+            ['accuracy', tr('career.colAccuracy')],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -321,7 +346,7 @@ function MapsTab() {
             {label}
           </button>
         ))}
-        <span class="muted"> · {rows.length} grafici</span>
+        <span class="muted"> {tr('career.charts', { count: rows.length })}</span>
       </div>
       <ul class="map-list">
         {rows.map((r) => (
@@ -332,24 +357,29 @@ function MapsTab() {
                 <b>
                   {r.item
                     ? r.item.titleUnicode || r.item.title
-                    : (logged.get(r.diffId)?.title ?? 'Mappa non più in libreria')}
+                    : (logged.get(r.diffId)?.title ?? tr('career.mapNoLongerInTheLibrary'))}
                 </b>
                 <small class="muted">
                   {r.item
                     ? `${r.item.artistUnicode || r.item.artist} · [${r.item.version}]`
                     : logged.has(r.diffId)
-                      ? `${logged.get(r.diffId)!.artist} · [${logged.get(r.diffId)!.version}] · non più in libreria`
+                      ? tr('career.noLongerInTheLibrary', {
+                          artist: logged.get(r.diffId)!.artist,
+                          version: logged.get(r.diffId)!.version,
+                        })
                       : r.diffId}{' '}
                   · {PROFILE_LABEL[r.profile]}
                 </small>
               </span>
               <span class="map-best">
-                {r.rec.best.score.toLocaleString('it-IT')}
+                {r.rec.best.score.toLocaleString(currentLocale())}
                 <small class="muted">{(r.rec.best.accuracy * 100).toFixed(2)}%</small>
               </span>
               <span class="map-plays small">
-                {r.rec.plays} {r.rec.plays === 1 ? 'partita' : 'partite'}
-                {r.rec.fullCombos > 0 && <span class="chip fc">FC ×{r.rec.fullCombos}</span>}
+                {r.rec.plays} {r.rec.plays === 1 ? tr('career.play') : tr('career.plays2')}
+                {r.rec.fullCombos > 0 && (
+                  <span class="chip fc">{tr('career.fc', { fullCombos: r.rec.fullCombos })}</span>
+                )}
               </span>
             </button>
             {open === r.key && <AttemptsCompare attempts={r.rec.recent} best={r.rec.best} />}
@@ -374,7 +404,7 @@ function AttemptsCompare({ attempts, best }: { attempts: Attempt[]; best: Attemp
           <div
             key={a.date + i}
             class={`attempt ${a.date === best.date ? 'best' : ''}`}
-            title={`${new Date(a.date).toLocaleString('it-IT')}\n${a.score.toLocaleString('it-IT')} · ${(a.accuracy * 100).toFixed(2)}% · combo ${a.maxCombo} · miss ${a.miss}`}
+            title={`${new Date(a.date).toLocaleString(currentLocale())}\n${a.score.toLocaleString(currentLocale())} · ${(a.accuracy * 100).toFixed(2)}% · combo ${a.maxCombo} · miss ${a.miss}`}
           >
             <i
               style={{ height: `${(a.score / top) * 100}%` }}
@@ -387,10 +417,10 @@ function AttemptsCompare({ attempts, best }: { attempts: Attempt[]; best: Attemp
       <table class="attempt-table small">
         <thead>
           <tr>
-            <th>Data</th>
-            <th>Punteggio</th>
-            <th>Precisione</th>
-            <th>Combo</th>
+            <th>{tr('career.date')}</th>
+            <th>{tr('career.score')}</th>
+            <th>{tr('career.accuracy')}</th>
+            <th>{tr('career.combo')}</th>
             <th>P / G / Gd / M</th>
           </tr>
         </thead>
@@ -398,13 +428,13 @@ function AttemptsCompare({ attempts, best }: { attempts: Attempt[]; best: Attemp
           {[...list].reverse().map((a, i) => (
             <tr key={a.date + i} class={a.date === best.date ? 'best' : ''}>
               <td>
-                {new Date(a.date).toLocaleString('it-IT', {
+                {new Date(a.date).toLocaleString(currentLocale(), {
                   dateStyle: 'short',
                   timeStyle: 'short',
                 })}
               </td>
               <td>
-                {a.score.toLocaleString('it-IT')} {a.date === best.date && '★'}
+                {a.score.toLocaleString(currentLocale())} {a.date === best.date && '★'}
               </td>
               <td>
                 {(a.accuracy * 100).toFixed(2)}%{' '}
@@ -423,9 +453,11 @@ function AttemptsCompare({ attempts, best }: { attempts: Attempt[]; best: Attemp
       </table>
       {list.length > 1 && (
         <p class="muted small">
-          Dal primo all’ultimo dei {list.length} tentativi mostrati: precisione{' '}
-          {trend >= 0 ? '+' : ''}
-          {(trend * 100).toFixed(2)} punti.
+          {tr('career.fromTheFirstToTheLast', {
+            count: list.length,
+            sign: trend >= 0 ? '+' : '',
+            trend: (trend * 100).toFixed(2),
+          })}
         </p>
       )}
     </div>
@@ -448,7 +480,7 @@ function AchievementsTab({ player }: { player: PlayerProfile }) {
       <div class="ach-summary">
         <div class="ach-total">
           <b>{count}</b>
-          <span class="muted">/ {ACHIEVEMENTS.length} sbloccati</span>
+          <span class="muted">{tr('career.unlocked', { count: ACHIEVEMENTS.length })}</span>
           <span class="ach-total-track">
             <i style={{ width: `${(count / ACHIEVEMENTS.length) * 100}%` }} />
           </span>
@@ -467,9 +499,9 @@ function AchievementsTab({ player }: { player: PlayerProfile }) {
         <div class="maps-sort small">
           {(
             [
-              ['all', 'Tutti'],
-              ['unlocked', 'Sbloccati'],
-              ['locked', 'Da sbloccare'],
+              ['all', tr('career.all')],
+              ['unlocked', tr('career.unlocked2')],
+              ['locked', tr('career.locked2')],
             ] as const
           ).map(([id, label]) => (
             <button

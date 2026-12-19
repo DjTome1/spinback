@@ -13,6 +13,7 @@
  *  - the platter reports occasional isolated spikes → use percentiles, not extremes;
  *  - the effects knob is endless (wraps around) → detected from a sweep.
  */
+import { tr } from '../i18n';
 import {
   readAxisRaw,
   wrapDelta,
@@ -315,18 +316,13 @@ export function detectPlatter(
   const bwd = deltas(backward);
   const dirF = Math.sign(median(fwd));
   const dirB = Math.sign(median(bwd));
-  if (dirF === 0 || dirB === 0)
-    warnings.push('piatto: nessun movimento rilevato in una delle due direzioni');
-  else if (dirF === dirB)
-    warnings.push('piatto: avanti e indietro cambiano il valore nello stesso verso');
+  if (dirF === 0 || dirB === 0) warnings.push(tr('controller.platterNoMovementDetectedInOne'));
+  else if (dirF === dirB) warnings.push(tr('controller.platterForwardAndBackward'));
   const scale = Math.max(
     percentile(fwd.map(Math.abs), PLATTER_SCALE_PERCENTILE),
     percentile(bwd.map(Math.abs), PLATTER_SCALE_PERCENTILE),
   );
-  if (scale < 3)
-    warnings.push(
-      'piatto: escursione molto piccola, giralo più velocemente durante la registrazione',
-    );
+  if (scale < 3) warnings.push(tr('controller.platterVerySmallRangeSpinIt'));
   const sign = dirF === 0 ? -dirB || 1 : dirF;
   return {
     mapping: { ...m, center, max: center + sign * scale, min: center - sign * scale },
@@ -354,9 +350,9 @@ export function detectRangeAxis(
   const min = median(decodeAll(low, m));
   const max = median(decodeAll(high, m));
   const center = mid ? median(decodeAll(mid, m)) : Math.round((min + max) / 2);
-  if (min === max) warnings.push('asse: le due estremità danno lo stesso valore');
+  if (min === max) warnings.push(tr('controller.axisBothEndsGiveTheSame'));
   else if (mid && !((min < center && center < max) || (max < center && center < min)))
-    warnings.push('asse: il centro non sta tra le due estremità');
+    warnings.push(tr('controller.axisTheCentreIsNotBetween'));
   const mapping: AxisMapping = { ...m, min, center, max };
   mapping.deadband = deadbandFor(base, mapping, max - min);
   return { mapping, warnings };
@@ -395,7 +391,7 @@ export function detectKnob(
   const clockwiseUp = travel >= 0;
 
   const warnings: string[] = [];
-  if (travel === 0) warnings.push('manopola: non ho capito il verso di rotazione');
+  if (travel === 0) warnings.push(tr('controller.knobTheDirectionOfRotationIs'));
   const [min, max] = wraps
     ? clockwiseUp
       ? [0, m.bitMask]

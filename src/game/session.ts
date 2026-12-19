@@ -6,6 +6,7 @@
  * In demo mode (tutorial) the chart plays itself: every note, stroke and fader move is
  * performed on time and the player's buttons only pause.
  */
+import { tr } from '../core/i18n';
 import { SongClock } from '../audio/clock';
 import { getAudioEngine } from '../audio/engine';
 import { builtinFragment, fragmentFor, loadUserSamples, ScratchVoice } from '../audio/scratch';
@@ -319,7 +320,7 @@ export class GameSession {
       if (this.destroyed) voice.destroy();
       else this.voice = voice;
     } catch (e) {
-      console.warn('suono dello scratch non disponibile:', e);
+      console.warn('scratch sound unavailable:', e);
     }
   }
 
@@ -335,7 +336,7 @@ export class GameSession {
         const t = this.clock.at(e.time);
         if (this.euphoria.activate(t, beatLengthAt(this.chart.timing, t))) this.onEuphoriaOn(t);
         else if (!this.euphoria.isActive(t) && this.chart.euphoria.length > 0)
-          this.hud.hint('Euphoria: serve almeno metà barra (suona le frasi bianche senza errori)');
+          this.hud.hint(tr('play.euphoriaYouNeedAtLeastHalf'));
       }
       return;
     }
@@ -497,7 +498,7 @@ export class GameSession {
     );
     this.highway.speed = next;
     this.settings = { ...this.settings, scrollSpeed: next };
-    this.hud.notice(`Velocità ${next}`);
+    this.hud.notice(tr('play.speed', { next }));
     this.cb.onSpeedChange(next);
   };
 
@@ -511,7 +512,7 @@ export class GameSession {
     // Steps of 5 %.
     const volume = Math.max(0, Math.min(1, (Math.round(this.settings.volume * 20) + dir) / 20));
     this.setVolume(volume);
-    this.hud.notice(`Volume ${Math.round(volume * 100)}%`);
+    this.hud.notice(tr('play.volume', { volume: Math.round(volume * 100) }));
     this.cb.onVolumeChange(volume);
   }
 
@@ -553,15 +554,19 @@ export class GameSession {
           break;
         case 'bonus':
           if (e.source === 'scratch') {
-            this.hud.banner(`SCRATCH PERFETTO +${e.points}`, 'scratch');
+            this.hud.banner(tr('play.perfectScratch', { points: e.points }), 'scratch');
             this.highway.celebrate(0xffffff);
           }
           break;
         case 'scratchReject':
           this.hud.hint(
             e.reason === 'button'
-              ? `tieni premuto il ${e.lane === 0 ? 'verde' : 'blu'} mentre giri`
-              : `direzione sbagliata: ${e.expected === 'up' ? '↑ su' : '↓ giù'}`,
+              ? tr('play.holdWhileYouSpin', {
+                  button: e.lane === 0 ? tr('play.green') : tr('play.blue'),
+                })
+              : tr('play.wrongDirection', {
+                  direction: e.expected === 'up' ? tr('play.up') : tr('play.down'),
+                }),
           );
           break;
       }
@@ -606,10 +611,10 @@ export class GameSession {
       this.handle(this.effects.update(now));
       if (this.chart.demo) this.autoplay(now);
       for (const phrase of this.euphoria.update(now))
-        if (phrase.charged) this.hud.banner('FRASE EUPHORIA ✓', 'phrase');
+        if (phrase.charged) this.hud.banner(tr('play.euphoriaPhrase'), 'phrase');
       const ready = this.euphoria.ready && this.euphoria.remaining(now) === 0;
       if (ready && !this.euphoriaWasReady)
-        this.hud.banner('EUPHORIA PRONTA — premi Euphoria (Spazio)', 'ready');
+        this.hud.banner(tr('play.euphoriaReadyPressEuphoria'), 'ready');
       this.euphoriaWasReady = ready;
       this.handle(this.judge.update(now));
       if (this.platterMoving || this.scratchKeys.up || this.scratchKeys.down)

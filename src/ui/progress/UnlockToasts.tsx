@@ -1,4 +1,5 @@
 /** Achievements unlocked outside a play (tutorial, library): a toast in the corner. */
+import { tr } from '../../core/i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { Achievement } from '../../core/progress/achievements';
 import { subscribeUnlocks } from '../../progress/playerStore';
@@ -29,7 +30,7 @@ export function UnlockToasts() {
     <div class="unlock-toasts" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.key} class="unlock-toast">
-          <small class="kicker">Achievement sbloccato</small>
+          <small class="kicker">{tr('career.achievementUnlocked')}</small>
           <AchievementBadge achievement={t.achievement} unlocked compact />
         </div>
       ))}

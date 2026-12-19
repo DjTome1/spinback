@@ -1,4 +1,6 @@
 /** Right side of the map selection: cover, facts, profile, record, actions and quick options. */
+import { currentLocale, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useState } from 'preact/hooks';
 import { getPreview } from '../../audio/preview';
 import { PROFILES } from '../../core/convert/params';
@@ -88,17 +90,17 @@ export function SongDetails({
     <aside class="song-details">
       <div class="details-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
         <span class={`cat-badge cat-${diff.category}`}>{CATEGORY_LABEL[diff.category]}</span>
-        <span class="stars" title="Difficoltà della mappa originale (stelle di osu!mania)">
+        <span class="stars" title={tr('select.difficultyOfTheOriginalMapOsu')}>
           ★ {diff.stats.stars.toFixed(2)}
         </span>
       </div>
       <div class="details-head">
         <div class="kicker">{song.artist}</div>
         <h2>{song.title}</h2>
-        <p class="muted small">mappata da {diff.creator || '—'}</p>
+        <p class="muted small">{tr('select.mappedBy', { creator: diff.creator || '—' })}</p>
       </div>
 
-      <div class="diff-chips" title="←/→ per cambiare difficoltà">
+      <div class="diff-chips" title={tr('select.toChangeDifficulty')}>
         {song.diffs.map((d) => (
           <button
             key={d.id}
@@ -120,31 +122,39 @@ export function SongDetails({
           <dd>{Math.round(diff.bpmMain)}</dd>
         </div>
         <div>
-          <dt>Durata</dt>
+          <dt>{tr('select.length')}</dt>
           <dd>{formatDuration(diff.lengthMs)}</dd>
         </div>
         <div>
-          <dt>Note</dt>
-          <dd title={`${diff.noteCount} nella mappa originale a ${diff.keyCount} tasti`}>
+          <dt>{tr('select.notes')}</dt>
+          <dd
+            title={tr('select.inTheOriginalKeyMap', {
+              noteCount: diff.noteCount,
+              keyCount: diff.keyCount,
+            })}
+          >
             {elements || '—'}
           </dd>
         </div>
         <div>
-          <dt>Tasti</dt>
+          <dt>{tr('select.keys')}</dt>
           <dd>{diff.keyCount}K</dd>
         </div>
       </dl>
 
       <div class="profile-picker">
-        <span class="label">Profilo</span>
+        <span class="label">{tr('select.profile')}</span>
         <div class="seg">
           <button
             class={settings.profile === 'auto' ? 'active' : ''}
             onClick={() => onSettings({ profile: 'auto' })}
             tabIndex={-1}
-            title="In base alle stelle della mappa (se entra nel limite di note)"
+            title={tr('select.fromTheStarsOfTheMap')}
           >
-            Auto{settings.profile === 'auto' && resolved ? ` · ${PROFILE_LABEL[resolved]}` : ''}
+            {tr('select.auto', {
+              profile:
+                settings.profile === 'auto' && resolved ? ` · ${PROFILE_LABEL[resolved]}` : '',
+            })}
           </button>
           {PROFILES.map((p) => {
             const n = diff.stats.notes[p];
@@ -155,7 +165,11 @@ export function SongDetails({
                 class={`${settings.profile === p ? 'active' : ''} ${ok ? '' : 'over'}`}
                 onClick={() => onSettings({ profile: p })}
                 tabIndex={-1}
-                title={ok ? `${n} note` : `${n} note: oltre il limite di ${MAX_PLAYABLE_NOTES}`}
+                title={
+                  ok
+                    ? tr('select.notes2', { count: n })
+                    : tr('select.notesOverTheLimitOf', { count: n, limit: MAX_PLAYABLE_NOTES })
+                }
               >
                 {PROFILE_LABEL[p]}
                 <small>{n}</small>
@@ -165,15 +179,19 @@ export function SongDetails({
         </div>
         {!resolved && (
           <p class="warn small">
-            Con il profilo{' '}
-            {settings.profile === 'auto' ? 'scelto' : PROFILE_LABEL[settings.profile]} il chart
-            supera {MAX_PLAYABLE_NOTES} note: scegline uno più facile.
+            {tr('select.withTheProfileTheChartHas', {
+              profile:
+                settings.profile === 'auto' ? tr('select.chosen') : PROFILE_LABEL[settings.profile],
+              limit: MAX_PLAYABLE_NOTES,
+            })}
           </p>
         )}
         {saved.chart && (
           <p class="small">
-            <span class="badge plain">modificato nell’editor</span>
-            {!playable && <span class="warn"> · oltre {MAX_PLAYABLE_NOTES} note</span>}
+            <span class="badge plain">{tr('select.editedInTheEditor')}</span>
+            {!playable && (
+              <span class="warn"> {tr('select.overNotes', { limit: MAX_PLAYABLE_NOTES })}</span>
+            )}
           </p>
         )}
       </div>
@@ -183,59 +201,69 @@ export function SongDetails({
           <>
             <div class={`record-grade grade-${record.best.grade}`}>{record.best.grade}</div>
             <div class="record-main">
-              <div class="record-score">{record.best.score.toLocaleString('it')}</div>
+              <div class="record-score">{record.best.score.toLocaleString(currentLocale())}</div>
               <div class="small">
-                {(record.best.accuracy * 100).toFixed(2)}% · combo {record.best.maxCombo}
+                {tr('select.combo', {
+                  accuracy: (record.best.accuracy * 100).toFixed(2),
+                  maxCombo: record.best.maxCombo,
+                })}
                 {record.best.fullCombo && <span class="fc-badge">FULL COMBO</span>}
               </div>
               <div class="muted small">
-                Record in {resolved && PROFILE_LABEL[resolved]} · giocato {record.plays}{' '}
-                {record.plays === 1 ? 'volta' : 'volte'}
+                {tr('select.recordInPlayed', {
+                  profile: resolved && PROFILE_LABEL[resolved],
+                  plays: record.plays,
+                  times: record.plays === 1 ? tr('select.time') : tr('select.times'),
+                })}
               </div>
             </div>
           </>
         ) : (
           <div class="muted small">
             {anyRecord
-              ? `Mai giocato in ${resolved ? PROFILE_LABEL[resolved] : 'questo profilo'} · record in ${PROFILE_LABEL[anyRecord.profile]}: ${anyRecord.record.best.score.toLocaleString('it')}`
-              : 'Mai giocato: nessun record.'}
+              ? tr('select.neverPlayedInRecordIn', {
+                  profile: resolved ? PROFILE_LABEL[resolved] : tr('select.thisProfile'),
+                  otherProfile: PROFILE_LABEL[anyRecord.profile],
+                  score: anyRecord.record.best.score.toLocaleString(currentLocale()),
+                })
+              : tr('select.neverPlayedNoRecord')}
           </div>
         )}
       </div>
 
       <div class="details-actions">
         <button class="primary play big" disabled={!playable} onClick={() => playRef.current()}>
-          ▶ Gioca
+          {tr('select.play')}
         </button>
         <button
           class={previewing ? 'active' : ''}
           onClick={onTogglePreview}
-          title="Anteprima audio (Spazio, euphoria)"
+          title={tr('select.audioPreviewSpaceEuphoria')}
         >
           {previewing
             ? preview.state === 'loading'
-              ? '… Anteprima'
-              : '■ Anteprima'
-            : '♪ Anteprima'}
+              ? tr('select.preview')
+              : tr('select.stopPreview')
+            : tr('select.startPreview')}
         </button>
         <button
           onClick={() => onEdit({ id: diff.id, songId: diff.songId, profile: editProfile })}
-          title="Modifica il chart di questo profilo: note, scratch, crossfader e suoni."
+          title={tr('select.editTheChartOfThisProfile')}
         >
-          ✎ Editor
+          {tr('select.editor')}
         </button>
         {saved.chart && (
           <button class={confirmReset ? 'danger' : ''} onClick={reset}>
-            {confirmReset ? 'Sicuro?' : 'Scarta modifiche'}
+            {confirmReset ? tr('select.areYouSure') : tr('select.discardChanges')}
           </button>
         )}
       </div>
       {preview.track?.id === diff.id && preview.state === 'error' && (
-        <p class="error small">Anteprima non disponibile: {preview.error}</p>
+        <p class="error small">{tr('select.previewNotAvailable', { error: preview.error })}</p>
       )}
 
       <button class="link small" onClick={() => setShowOptions(!showOptions)} tabIndex={-1}>
-        {showOptions ? '▾' : '▸'} Opzioni di gioco
+        {tr('select.gameOptions', { arrow: showOptions ? '▾' : '▸' })}
       </button>
       {showOptions && (
         <div class="quick-options">
@@ -255,7 +283,7 @@ export function SongDetails({
             })}
           </div>
           <label>
-            Velocità <b>{settings.scrollSpeed}</b>
+            {rich('select.speed', { scrollSpeed: settings.scrollSpeed })}
             <input
               type="range"
               min={SCROLL_SPEED_RANGE.min}
@@ -265,7 +293,7 @@ export function SongDetails({
               onInput={(e) => onSettings({ scrollSpeed: Number(e.currentTarget.value) })}
             />
           </label>
-          <p class="muted small">Le altre opzioni sono nelle Impostazioni.</p>
+          <p class="muted small">{tr('select.theOtherOptionsAreInSettings')}</p>
         </div>
       )}
     </aside>

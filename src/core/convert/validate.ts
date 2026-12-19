@@ -1,4 +1,5 @@
 /** Invariants of a converted chart (used by the property tests and the CLI). */
+import { tr } from '../i18n';
 import type { ChartNote } from '../chart/types';
 import type { ConverterParams } from './params';
 
@@ -25,13 +26,20 @@ export function validateChart({ notes, params, originalTimes }: ValidationInput)
     const prev = notes[i - 1];
     if (prev && (n.time < prev.time || (n.time === prev.time && n.lane <= prev.lane)))
       add(
-        `ordine: nota ${i} (t=${n.time}, corsia ${n.lane}) dopo t=${prev.time}, corsia ${prev.lane}`,
+        tr('convert.orderNoteTLaneAfterT', {
+          index: i,
+          time: n.time,
+          lane: n.lane,
+          otherTime: prev.time,
+          otherLane: prev.lane,
+        }),
       );
     if (n.lane !== 0 && n.lane !== 1 && n.lane !== 2)
-      add(`corsia non valida ${n.lane} a t=${n.time}`);
-    if (n.endTime !== undefined && !(n.endTime > n.time)) add(`hold senza durata a t=${n.time}`);
+      add(tr('convert.invalidLaneAtT', { lane: n.lane, time: n.time }));
+    if (n.endTime !== undefined && !(n.endTime > n.time))
+      add(tr('convert.holdWithoutALengthAtT', { time: n.time }));
     if (originalTimes && !originalTimes.has(n.time))
-      add(`tempo ${n.time} non presente nell'originale`);
+      add(tr('convert.timeIsNotInTheOriginal', { time: n.time }));
 
     if (n.time === chordTime) chordSize++;
     else {
@@ -39,16 +47,28 @@ export function validateChart({ notes, params, originalTimes }: ValidationInput)
       chordSize = 1;
     }
     if (chordSize === params.maxChord + 1)
-      add(`accordo di più di ${params.maxChord} note a t=${n.time}`);
+      add(tr('convert.chordOfMoreThanNotesAt', { maxChord: params.maxChord, time: n.time }));
 
     const last = lastOnLane[n.lane];
     if (last) {
       if (n.time - last.time < params.minGapSameLaneMs)
         add(
-          `corsia ${n.lane}: note a ${last.time} e ${n.time} più vicine di ${params.minGapSameLaneMs} ms`,
+          tr('convert.laneNotesAtAndCloserThan', {
+            lane: n.lane,
+            time: last.time,
+            otherTime: n.time,
+            minGapSameLaneMs: params.minGapSameLaneMs,
+          }),
         );
       if (last.endTime !== undefined && n.time < last.endTime + params.holdGapMs)
-        add(`corsia ${n.lane}: nota a ${n.time} dentro la hold ${last.time}–${last.endTime}`);
+        add(
+          tr('convert.laneNoteAtInsideTheHold', {
+            lane: n.lane,
+            time: n.time,
+            otherTime: last.time,
+            endTime: last.endTime,
+          }),
+        );
     }
     lastOnLane[n.lane] = n;
   }
@@ -60,7 +80,7 @@ export function validateChart({ notes, params, originalTimes }: ValidationInput)
     activeEnds = activeEnds.filter((end) => end > h.time);
     activeEnds.push(h.endTime);
     if (activeEnds.length > params.maxHolds)
-      add(`${activeEnds.length} hold contemporanee a t=${h.time}`);
+      add(tr('convert.holdsAtOnceAtT', { count: activeEnds.length, time: h.time }));
   }
   return errors;
 }

@@ -2,6 +2,7 @@
  * Where the taps fell around the beat (M11): a strip from early to late with the judgement
  * windows as bands, one mark per tap (the latest brighter) and the mean.
  */
+import { tr } from '../../core/i18n';
 import type { JudgeWindows } from '../../core/game/judge';
 
 const RANGE_MS = 150;
@@ -38,9 +39,9 @@ export function TapScatter(props: {
         {mean !== null && <i class="mean" style={{ left: `${x(mean)}%` }} />}
       </div>
       <div class="tap-axis small muted">
-        <span>−{RANGE_MS} ms presto</span>
-        <span>a tempo</span>
-        <span>tardi +{RANGE_MS} ms</span>
+        <span>{tr('calibration.msEarly', { ms: RANGE_MS })}</span>
+        <span>{tr('calibration.onTime2')}</span>
+        <span>{tr('calibration.lateMs', { ms: RANGE_MS })}</span>
       </div>
     </div>
   );

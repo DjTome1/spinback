@@ -11,6 +11,7 @@
 //!
 //! Source files are never modified.
 
+use crate::text::msg;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -376,13 +377,13 @@ fn read_osu_file(path: &Path, rec: &mut FileRecord) {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) => {
-            rec.error = Some(format!("lettura fallita: {e}"));
+            rec.error = Some(msg("readFailed", &[&e]));
             return;
         }
     };
     let text = String::from_utf8_lossy(&bytes);
     let Some(summary) = summarize_osu(&text) else {
-        rec.error = Some("non è un file .osu valido".into());
+        rec.error = Some(msg("notOsu", &[]));
         return;
     };
     if summary.mode != MANIA_MODE {
@@ -404,14 +405,14 @@ fn read_osu_file(path: &Path, rec: &mut FileRecord) {
 
 fn read_osz(path: &Path, rec: &mut FileRecord) {
     let result = (|| -> Result<(), String> {
-        let file = File::open(path).map_err(|e| format!("apertura fallita: {e}"))?;
-        let mut zip = zip::ZipArchive::new(BufReader::new(file))
-            .map_err(|e| format!("archivio .osz non valido: {e}"))?;
+        let file = File::open(path).map_err(|e| msg("openFailed", &[&e]))?;
+        let mut zip =
+            zip::ZipArchive::new(BufReader::new(file)).map_err(|e| msg("invalidOsz", &[&e]))?;
         let osz = path.to_string_lossy().into_owned();
         for i in 0..zip.len() {
             let mut f = zip
                 .by_index(i)
-                .map_err(|e| format!("voce {i} illeggibile: {e}"))?;
+                .map_err(|e| msg("unreadableEntry", &[&i, &e]))?;
             let name = f.name().to_string();
             if !name.to_lowercase().ends_with(".osu") || f.size() > MAX_OSU_BYTES {
                 continue;
@@ -688,18 +689,18 @@ fn safe_relative(name: &str) -> Option<PathBuf> {
 /// from inside the archive (no extraction). Names are matched case-insensitively in archives,
 /// as osu! does on Windows.
 pub fn read_map_file(entry: &BeatmapEntry, name: &str) -> Result<Vec<u8>, String> {
-    let rel = safe_relative(name).ok_or_else(|| format!("nome di file non valido: {name}"))?;
+    let rel = safe_relative(name).ok_or_else(|| msg("invalidFileName", &[&name]))?;
     match &entry.source {
         Source::Folder { osu_path } => {
             let dir = Path::new(osu_path)
                 .parent()
-                .ok_or("percorso senza cartella")?;
+                .ok_or_else(|| msg("noFolder", &[]))?;
             let path = dir.join(&rel);
             let len = std::fs::metadata(&path)
                 .map_err(|e| format!("{}: {e}", path.display()))?
                 .len();
             if len > MAX_MAP_FILE_BYTES {
-                return Err(format!("{}: file troppo grande", path.display()));
+                return Err(msg("fileTooBig", &[&path.display()]));
             }
             std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
         }
@@ -713,12 +714,12 @@ pub fn read_map_file(entry: &BeatmapEntry, name: &str) -> Result<Vec<u8>, String
                     zip.name_for_index(i)
                         .is_some_and(|n| n.replace('\\', "/").to_lowercase() == wanted)
                 })
-                .ok_or_else(|| format!("{name} non trovato in {osz_path}"))?;
+                .ok_or_else(|| msg("notFoundIn", &[&name, osz_path]))?;
             let mut f = zip
                 .by_index(index)
                 .map_err(|e| format!("{osz_path} / {name}: {e}"))?;
             if f.size() > MAX_MAP_FILE_BYTES {
-                return Err(format!("{osz_path} / {name}: file troppo grande"));
+                return Err(msg("fileTooBig", &[&format!("{osz_path} / {name}")]));
             }
             let mut b = Vec::with_capacity(f.size() as usize);
             f.read_to_end(&mut b)
@@ -759,7 +760,7 @@ pub fn resolve_map(entry: &BeatmapEntry, imported_dir: &Path) -> Result<Resolved
         Source::Folder { osu_path } => {
             let folder = Path::new(osu_path)
                 .parent()
-                .ok_or("percorso senza cartella")?
+                .ok_or_else(|| msg("noFolder", &[]))?
                 .to_string_lossy()
                 .into_owned();
             Ok(ResolvedMap {
@@ -802,7 +803,7 @@ pub fn resolve_map(entry: &BeatmapEntry, imported_dir: &Path) -> Result<Resolved
             }
             let osu = dir.join(name);
             if !osu.starts_with(&dir) || !osu.is_file() {
-                return Err(format!("{name} non trovato nell'archivio estratto"));
+                return Err(msg("notInExtracted", &[name]));
             }
             Ok(ResolvedMap {
                 folder: dir.to_string_lossy().into_owned(),
@@ -822,7 +823,9 @@ pub fn extract_osz(osz: &Path, dest: &Path) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(BufReader::new(file))
         .map_err(|e| format!("{}: {e}", osz.display()))?;
     for i in 0..zip.len() {
-        let mut f = zip.by_index(i).map_err(|e| format!("voce {i}: {e}"))?;
+        let mut f = zip
+            .by_index(i)
+            .map_err(|e| msg("unreadableEntry", &[&i, &e]))?;
         let Some(rel) = f.enclosed_name() else {
             continue; // path traversal attempt or absolute path
         };

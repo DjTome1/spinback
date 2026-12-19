@@ -1,10 +1,12 @@
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { BUTTON_IDS, type ButtonId } from '../../core/controller/profile';
 import type { HidSession } from '../../input/hidSession';
 
 const BUTTON_LABEL: Record<ButtonId, string> = {
-  green: 'Verde',
-  red: 'Rosso',
-  blue: 'Blu',
+  green: tr('inspector.green'),
+  red: tr('inspector.red'),
+  blue: tr('inspector.blue'),
   euphoria: 'Euphoria',
   start: 'Start',
   select: 'Select',
@@ -42,12 +44,7 @@ function Bar({
 /** Decoded events (from the Rust decoder using the saved profile). */
 export function LiveView({ session }: { session: HidSession }) {
   if (!session.decoding)
-    return (
-      <p class="notice">
-        Nessun profilo attivo per questo dispositivo. Completa la procedura guidata e salva il
-        profilo: poi qui vedrai gli eventi decodificati.
-      </p>
-    );
+    return <p class="notice">{tr('inspector.noActiveProfileForThisDevice')}</p>;
   return (
     <div class="live">
       <div class="buttons">
@@ -59,22 +56,23 @@ export function LiveView({ session }: { session: HidSession }) {
       </div>
       <div class="axes">
         <label>
-          Piatto (velocità) <code>{session.platter.toFixed(3)}</code>
-          <small> picco {session.platterPeak.toFixed(3)}</small>
+          {rich('inspector.platterSpeedPeak', {
+            platter: session.platter.toFixed(3),
+            platterPeak: session.platterPeak.toFixed(3),
+          })}
         </label>
         <Bar value={session.platter} signed />
-        <label>
-          Crossfader <code>{session.fader?.toFixed(3) ?? '—'}</code>
-        </label>
+        <label>{rich('inspector.crossfader', { fader: session.fader?.toFixed(3) ?? '—' })}</label>
         <Bar value={session.fader} marks={[0.25, 0.75]} />
-        <label>
-          Manopola effetti <code>{session.knob?.toFixed(3) ?? '—'}</code>
-        </label>
+        <label>{rich('inspector.effectsKnob2', { knob: session.knob?.toFixed(3) ?? '—' })}</label>
         <Bar value={session.knob} />
       </div>
       <p class="muted small">
-        Report/s: {session.reportsPerSec} · cambiati/s: {session.changedPerSec} · eventi piatto/s:{' '}
-        {session.platterEventsPerSec}
+        {tr('inspector.reportsSChangedSPlatterEvents', {
+          reportsPerSec: session.reportsPerSec,
+          changedPerSec: session.changedPerSec,
+          platterEventsPerSec: session.platterEventsPerSec,
+        })}
       </p>
       <div class="log">
         {session.log.map((e, i) => (

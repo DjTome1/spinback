@@ -4,6 +4,8 @@
  * it plays, and the result is seen (and heard) at once: taps already made move with the
  * audio offset, the notes with the visual one.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SongClock } from '../../audio/clock';
 import { getAudioEngine } from '../../audio/engine';
@@ -206,16 +208,11 @@ export function TimingCheck({ settings, onSettings }: Props) {
 
   return (
     <section class="calib-step timing-check">
-      <h3>Prova del tempo</h3>
-      <p>
-        Un metronomo al tempo che vuoi: premi <b>verde</b> (o Spazio, S, J) su ogni colpo. Ogni
-        colpo mostra di quanto eri in anticipo o in ritardo. Mentre suona puoi cambiare gli offset e
-        vedere subito l’effetto: <kbd>←</kbd>/<kbd>→</kbd> offset audio, <kbd>↓</kbd>/<kbd>↑</kbd>{' '}
-        offset visivo (con Maiusc di 5 in 5). Esc ferma.
-      </p>
+      <h3>{tr('calibration.timingCheck')}</h3>
+      <p>{rich('calibration.aMetronomeAtAnyTempoYou')}</p>
       <div class="timing-controls">
         <label>
-          Tempo{' '}
+          {tr('calibration.tempo')}{' '}
           <input
             type="number"
             min={BPM_RANGE.min}
@@ -236,17 +233,17 @@ export function TimingCheck({ settings, onSettings }: Props) {
             checked={showTrack}
             onChange={(e) => setShowTrack(e.currentTarget.checked)}
           />{' '}
-          Note in pista
+          {tr('calibration.notesOnTheTrack')}
         </label>
         {running ? (
-          <button onClick={() => setRunning(false)}>Ferma (Esc)</button>
+          <button onClick={() => setRunning(false)}>{tr('calibration.stopEsc')}</button>
         ) : (
           <button class="primary" onClick={() => setRunning(true)}>
-            Avvia il metronomo
+            {tr('calibration.startTheMetronome')}
           </button>
         )}
         <button onClick={() => setErrors([])} disabled={errors.length === 0}>
-          Ripeti la prova
+          {tr('calibration.repeatTheTest')}
         </button>
       </div>
 
@@ -261,19 +258,23 @@ export function TimingCheck({ settings, onSettings }: Props) {
         </div>
         <div class={`last-tap ${grade ?? ''}`}>
           {last === null ? (
-            <span class="muted">nessun colpo</span>
+            <span class="muted">{tr('calibration.noHits')}</span>
           ) : (
             <>
               <b>
                 {last >= 0 ? '+' : '−'}
                 {Math.abs(last).toFixed(0)} ms
               </b>{' '}
-              {Math.abs(last) <= 15 ? 'a tempo' : last < 0 ? 'presto' : 'tardi'}
+              {Math.abs(last) <= 15
+                ? tr('calibration.onTime2')
+                : last < 0
+                  ? tr('calibration.early3')
+                  : tr('calibration.late3')}
             </>
           )}
         </div>
         <div class="offset-tuner">
-          <span>Offset audio</span>
+          <span>{tr('calibration.audioOffset2')}</span>
           <button onClick={() => shiftAudio(-5)}>−5</button>
           <button onClick={() => shiftAudio(-1)}>−1</button>
           <b>{settings.audioOffsetMs} ms</b>
@@ -281,7 +282,7 @@ export function TimingCheck({ settings, onSettings }: Props) {
           <button onClick={() => shiftAudio(5)}>+5</button>
         </div>
         <div class="offset-tuner">
-          <span>Offset visivo</span>
+          <span>{tr('calibration.visualOffset')}</span>
           <button onClick={() => shiftVisual(-5)}>−5</button>
           <button onClick={() => shiftVisual(-1)}>−1</button>
           <b>{settings.visualOffsetMs} ms</b>
@@ -295,14 +296,16 @@ export function TimingCheck({ settings, onSettings }: Props) {
       {stats ? (
         <TapSummary result={stats} windows={windows} />
       ) : (
-        <p class="muted small">Le statistiche compaiono dal primo colpo.</p>
+        <p class="muted small">{tr('calibration.theStatisticsAppearFromThe')}</p>
       )}
       {suggestion !== null && suggestion !== settings.audioOffsetMs && (
         <p class="notice">
-          Sei in media {median(recent) > 0 ? 'in ritardo' : 'in anticipo'} di{' '}
-          {Math.abs(median(recent)).toFixed(0)} ms.{' '}
+          {tr('calibration.onAverageYouAreByMs', {
+            earlyOrLate: median(recent) > 0 ? tr('calibration.late') : tr('calibration.early'),
+            median: Math.abs(median(recent)).toFixed(0),
+          })}{' '}
           <button onClick={() => shiftAudio(suggestion - settings.audioOffsetMs)}>
-            Porta l’offset audio a {suggestion} ms
+            {tr('calibration.setTheAudioOffsetToMs', { suggestion })}
           </button>
         </p>
       )}

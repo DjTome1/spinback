@@ -2,6 +2,7 @@
  * The menu's jukebox panel: the song playing, ⏮ ⏯ ⏭ and a seek bar (whole songs; a
  * selection preview that is still playing shows as "anteprima", without the bar).
  */
+import { tr } from '../../core/i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { getJukebox } from '../../audio/jukebox';
 import { formatDuration } from '../format';
@@ -27,16 +28,16 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
   const hasTrack = !!preview.track && preview.state !== 'idle';
   const label =
     preview.state === 'loading'
-      ? 'Carico…'
+      ? tr('menu.loading')
       : preview.state === 'paused'
-        ? 'In pausa'
+        ? tr('menu.paused')
         : preview.state === 'error'
-          ? 'Audio non leggibile'
+          ? tr('menu.audioCannotBeRead')
           : !hasTrack
             ? 'Jukebox'
             : full
-              ? 'In riproduzione'
-              : 'Anteprima';
+              ? tr('menu.nowPlaying')
+              : tr('menu.preview');
 
   const seek = (e: MouseEvent) => {
     const bar = e.currentTarget as HTMLElement;
@@ -50,15 +51,15 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
         <span class={`np-disc ${playing ? 'spin' : ''}`} />
         <span class="np-text">
           <small>{label}</small>
-          <b>{hasTrack ? preview.track!.title : 'Musica ferma'}</b>
-          <span>{hasTrack ? preview.track!.artist : 'Premi ▶ per un brano a caso'}</span>
+          <b>{hasTrack ? preview.track!.title : tr('menu.musicStopped')}</b>
+          <span>{hasTrack ? preview.track!.artist : tr('menu.pressForARandomSong')}</span>
         </span>
       </div>
       <div class="jb-row">
         <div class="jb-buttons">
           <button
             class="np-btn"
-            title="Brano precedente / da capo (←)"
+            title={tr('menu.previousSongFromTheStart')}
             onClick={() => jukebox.prev()}
             tabIndex={-1}
           >
@@ -66,7 +67,7 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
           </button>
           <button
             class="np-btn main"
-            title="Play / pausa (Spazio, euphoria)"
+            title={tr('menu.playPauseSpaceEuphoria')}
             onClick={() => jukebox.toggle()}
             tabIndex={-1}
           >
@@ -74,7 +75,7 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
           </button>
           <button
             class="np-btn"
-            title="Brano successivo (→)"
+            title={tr('menu.nextSong')}
             onClick={() => jukebox.next()}
             tabIndex={-1}
           >
@@ -84,7 +85,7 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
         {full && duration > 0 && (
           <div class="jb-seek">
             <span class="small muted">{formatDuration(position * 1000)}</span>
-            <span class="jb-bar" onClick={seek} title="Vai a questo punto">
+            <span class="jb-bar" onClick={seek} title={tr('menu.goToThisPoint')}>
               <span style={{ width: `${(position / duration) * 100}%` }} />
             </span>
             <span class="small muted">{formatDuration(duration * 1000)}</span>

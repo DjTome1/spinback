@@ -4,6 +4,7 @@
  * `removed` mark so that regenerating does not bring it back. Selections are sets of ids
  * (ids are unique across kinds: n… notes, x… strokes, s… segments, f… fader events).
  */
+import { tr } from '../i18n';
 import type {
   ChartNote,
   ChartScratch,
@@ -23,7 +24,7 @@ export interface EditResult {
   chart: SpinbackChart;
   /** Ids to select after the edit. */
   select?: string[];
-  /** Italian message when the edit was refused (chart unchanged). */
+  /** Message when the edit was refused (chart unchanged). */
   error?: string;
 }
 
@@ -115,9 +116,9 @@ export function addNote(
   n: { time: number; lane: Lane; endTime?: number },
 ): EditResult {
   const time = round2(n.time);
-  if (time < 0) return refuse(chart, 'prima dell’inizio della canzone');
+  if (time < 0) return refuse(chart, tr('edit.beforeTheStartOfTheSong'));
   if (chart.notes.some((m) => m.lane === n.lane && Math.abs(m.time - time) < 1))
-    return refuse(chart, 'c’è già una nota lì');
+    return refuse(chart, tr('edit.thereIsAlreadyANoteThere'));
   const id = idMaker(
     chart.notes.map((m) => m.id),
     'n',
@@ -145,10 +146,11 @@ export function setHoldEnd(chart: SpinbackChart, id: string, endTime?: number): 
 /** Adds a stroke to the segment on `lane` that contains `time`. */
 export function addStroke(chart: SpinbackChart, time: number, lane: Lane): EditResult {
   const seg = segmentAt(chart, time, lane);
-  if (!seg) return refuse(chart, 'nessun segmento di scratch qui');
+  if (!seg) return refuse(chart, tr('edit.noScratchSegmentHere'));
   const t = round2(Math.max(seg.start, Math.min(seg.end - 1, time)));
   const strokes = strokesOf(chart, seg.id);
-  if (strokes.some((s) => Math.abs(s.time - t) < 1)) return refuse(chart, 'c’è già un colpo lì');
+  if (strokes.some((s) => Math.abs(s.time - t) < 1))
+    return refuse(chart, tr('edit.thereIsAlreadyAStrokeThere'));
   const prev = strokes.filter((s) => s.time < t).pop();
   const dir: ChartScratch['dir'] = freeDirection(chart)
     ? 'any'
@@ -192,11 +194,11 @@ function beatAfter(grid: BeatGrid, t: number): number {
 export function notesToScratch(chart: SpinbackChart, sel: Selection, grid: BeatGrid): EditResult {
   const picked = chart.notes.filter((n) => sel.has(n.id));
   const times = [...new Set(picked.map((n) => n.time))].sort((a, b) => a - b);
-  if (times.length < 2) return refuse(chart, 'seleziona almeno 2 note a tempi diversi');
+  if (times.length < 2) return refuse(chart, tr('edit.selectAtLeast2NotesAt'));
   const start = round2(beatFloor(grid, times[0]!));
   const end = round2(beatAfter(grid, times[times.length - 1]!));
   if (chart.scratchSegments.some((s) => start < s.end && s.start < end))
-    return refuse(chart, 'si sovrappone a un altro segmento di scratch');
+    return refuse(chart, tr('edit.itOverlapsAnotherScratch'));
   const left = picked.filter((n) => n.lane === 0).length;
   const right = picked.filter((n) => n.lane === 2).length;
   const lane: 0 | 2 = right > left ? 2 : 0;
@@ -275,7 +277,7 @@ function touchedSegments(chart: SpinbackChart, sel: Selection): Set<string> {
 /** Scratch segments → locked taps on their lane, one per stroke. */
 export function scratchToNotes(chart: SpinbackChart, sel: Selection): EditResult {
   const segIds = touchedSegments(chart, sel);
-  if (segIds.size === 0) return refuse(chart, 'seleziona un segmento di scratch');
+  if (segIds.size === 0) return refuse(chart, tr('edit.selectAScratchSegment'));
   const nextNote = idMaker(
     chart.notes.map((n) => n.id),
     'n',
@@ -308,7 +310,7 @@ const NEXT_DIR: Record<ChartScratch['dir'], ChartScratch['dir']> = {
 /** Selected strokes: up → down → any → up. */
 export function cycleStrokeDir(chart: SpinbackChart, sel: Selection): EditResult {
   const picked = chart.scratches.filter((s) => sel.has(s.id));
-  if (picked.length === 0) return refuse(chart, 'seleziona dei colpi di scratch');
+  if (picked.length === 0) return refuse(chart, tr('edit.selectSomeScratchStrokes'));
   const segIds = new Set(picked.map((s) => s.segmentId));
   return {
     chart: finish(chart, {
@@ -365,7 +367,7 @@ export function addFader(
 ): EditResult {
   const t = round2(time);
   if (chart.fader.some((e) => Math.abs(e.time - t) < 1))
-    return refuse(chart, 'c’è già un evento del crossfader lì');
+    return refuse(chart, tr('edit.thereIsAlreadyACrossfaderEvent'));
   const pos = faderPositionAt(chart.fader, t);
   const id = idMaker(
     chart.fader.map((e) => e.id),
@@ -373,11 +375,11 @@ export function addFader(
   )();
   let event: FaderEvent;
   if (kind === 'move') {
-    if (pos === to) return refuse(chart, `il crossfader è già in ${to}`);
+    if (pos === to) return refuse(chart, tr('edit.theCrossfaderIsAlreadyAt', { to }));
     event = { id, time: t, kind, to, locked: true };
   } else {
-    if (pos === null) return refuse(chart, 'prima di uno spike serve un move');
-    if (pos === to) return refuse(chart, `lo spike deve andare via da ${pos}`);
+    if (pos === null) return refuse(chart, tr('edit.aSpikeNeedsAMoveBefore'));
+    if (pos === to) return refuse(chart, tr('edit.theSpikeMustMoveAwayFrom', { pos }));
     event = {
       id,
       time: t,
@@ -394,7 +396,7 @@ export function addFader(
 // ---------------------------------------------------------------- selection-wide
 
 export function deleteItems(chart: SpinbackChart, sel: Selection): EditResult {
-  if (sel.size === 0) return refuse(chart, 'niente di selezionato');
+  if (sel.size === 0) return refuse(chart, tr('edit.nothingSelected'));
   const marks: RemovedMark[] = [];
   const notes = chart.notes.filter((n) => {
     if (!sel.has(n.id)) return true;
@@ -447,7 +449,7 @@ export function moveItems(chart: SpinbackChart, sel: Selection, dt: number, dLan
     if (n.endTime !== undefined) moved.endTime = round2(n.endTime + dt);
     return moved;
   });
-  if (notes.some((n) => n.time < 0)) return refuse(chart, 'prima dell’inizio della canzone');
+  if (notes.some((n) => n.time < 0)) return refuse(chart, tr('edit.beforeTheStartOfTheSong'));
 
   const movedSegs = new Set(chart.scratchSegments.filter((s) => sel.has(s.id)).map((s) => s.id));
   const scratchSegments = chart.scratchSegments.map((s) => {
@@ -455,9 +457,9 @@ export function moveItems(chart: SpinbackChart, sel: Selection, dt: number, dLan
     if (!s.locked) marks.push(segMark(s));
     return { ...s, start: round2(s.start + dt), end: round2(s.end + dt), locked: true };
   });
-  if (overlapping(scratchSegments)) return refuse(chart, 'segmenti di scratch sovrapposti');
+  if (overlapping(scratchSegments)) return refuse(chart, tr('edit.overlappingScratchSegments'));
   if (scratchSegments.some((s) => s.start < 0))
-    return refuse(chart, 'prima dell’inizio della canzone');
+    return refuse(chart, tr('edit.beforeTheStartOfTheSong'));
   const segById = new Map(scratchSegments.map((s) => [s.id, s]));
   const touched = new Set<string>();
   const scratches = chart.scratches.map((x) => {
@@ -477,7 +479,7 @@ export function moveItems(chart: SpinbackChart, sel: Selection, dt: number, dLan
     if (e.returnTime !== undefined) moved.returnTime = round2(e.returnTime + dt);
     return moved;
   });
-  if (fader.some((e) => e.time < 0)) return refuse(chart, 'prima dell’inizio della canzone');
+  if (fader.some((e) => e.time < 0)) return refuse(chart, tr('edit.beforeTheStartOfTheSong'));
   return {
     chart: finish(chart, { notes, scratches, scratchSegments: segsOut, fader }, marks),
     select: [...sel],
@@ -488,7 +490,7 @@ const MIRROR_POS: Record<FaderPos, FaderPos> = { L: 'R', C: 'C', R: 'L' };
 
 /** Green ↔ blue (and crossfader L ↔ R) for the selection. */
 export function mirrorItems(chart: SpinbackChart, sel: Selection): EditResult {
-  if (sel.size === 0) return refuse(chart, 'niente di selezionato');
+  if (sel.size === 0) return refuse(chart, tr('edit.nothingSelected'));
   const marks: RemovedMark[] = [];
   const notes = chart.notes.map((n) => {
     if (!sel.has(n.id) || n.lane === 1) return n;
@@ -580,7 +582,7 @@ export function pasteItems(chart: SpinbackChart, clip: Clipboard, at: number): E
   const all = [...chart.fader, ...fader].sort((a, b) => a.time - b.time);
   for (const e of fader)
     if (e.kind === 'spike') e.returnTo = faderPositionAt(all, e.time) ?? undefined;
-  if (notes.length + fader.length === 0) return refuse(chart, 'niente da incollare qui');
+  if (notes.length + fader.length === 0) return refuse(chart, tr('edit.nothingToPasteHere'));
   return {
     chart: finish(chart, { notes: [...chart.notes, ...notes], fader: all }),
     select: [...notes.map((n) => n.id), ...fader.map((e) => e.id)],
@@ -636,7 +638,7 @@ export function lockedCount(chart: SpinbackChart): number {
 
 /** Removes the lock from the selection: regenerating may change those elements again. */
 export function unlockItems(chart: SpinbackChart, sel: Selection): EditResult {
-  if (sel.size === 0) return refuse(chart, 'niente di selezionato');
+  if (sel.size === 0) return refuse(chart, tr('edit.nothingSelected'));
   const unlock = <T extends { id: string; locked?: boolean }>(x: T): T => {
     if (!sel.has(x.id) || !x.locked) return x;
     const rest = { ...x };

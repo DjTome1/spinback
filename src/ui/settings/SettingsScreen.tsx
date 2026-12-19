@@ -2,6 +2,8 @@
  * Settings (spec §11.4): map folders, game, keys, audio, scratch and crossfader, data folder.
  * Every option is saved at once in settings.json (`game`); the map folders in `mapFolders`.
  */
+import { currentLanguage, LANGUAGES, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useState } from 'preact/hooks';
 import { PROFILES, type Profile } from '../../core/convert/params';
 import { TIMINGS, TIMING_LABEL, TIMING_WINDOWS } from '../../core/game/judge';
@@ -29,23 +31,26 @@ interface Props {
 }
 
 const PROFILE_LABEL: Record<Profile | 'auto', string> = {
-  auto: 'Automatico (dalle stelle)',
+  auto: tr('settings.automaticFromTheStars'),
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
   expert: 'Expert',
 };
 const LATENCY_LABEL: Record<AudioLatency, string> = {
-  interactive: 'Minima (consigliata)',
-  balanced: 'Media',
-  playback: 'Alta (se l’audio gracchia)',
+  interactive: tr('settings.minimalRecommended'),
+  balanced: tr('settings.medium'),
+  playback: tr('settings.highIfTheAudioCrackles'),
 };
 const SCENE_LABEL: Record<SceneQualitySetting, string> = {
-  high: 'Completa',
-  low: 'Leggera (PC meno potenti)',
-  off: 'Spenta (sfondo semplice)',
+  high: tr('settings.full'),
+  low: tr('settings.lightSlowerPcs'),
+  off: tr('settings.offPlainBackground'),
 };
-const LANE_NAME = ['Verde', 'Rosso', 'Blu'];
+/** Also in English, for who opened the app in a language they cannot read. */
+const LANGUAGE_TITLE =
+  currentLanguage() === 'en' ? 'Language' : `${tr('settings.language')} / Language`;
+const LANE_NAME = [tr('settings.green'), tr('settings.red'), tr('settings.blue')];
 
 /** "KeyS" → "S", "Digit1" → "1", others as they are. */
 export function keyLabel(code: string): string {
@@ -87,21 +92,40 @@ export function SettingsScreen({
       {error && <p class="error">{error}</p>}
 
       <section>
-        <h3>Cartelle delle mappe</h3>
-        <p class="muted small">
-          Le cartelle con le mappe di osu! (per esempio <code>osu!/Songs</code>) o con gli archivi{' '}
-          <code>.osz</code>. Vengono solo lette, mai modificate.
-        </p>
+        <h3>{LANGUAGE_TITLE}</h3>
+        <div class="settings-grid">
+          <label title={tr('settings.languageNote')}>
+            {tr('settings.language')}
+            <select
+              value={settings.language}
+              onChange={(e) =>
+                onSettings({ language: e.currentTarget.value as GameSettings['language'] })
+              }
+            >
+              <option value="auto">{tr('settings.languageAuto')}</option>
+              {Object.entries(LANGUAGES).map(([id, l]) => (
+                <option key={id} value={id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h3>{tr('settings.mapFolders')}</h3>
+        <p class="muted small">{rich('settings.theFoldersWithYourOsuMaps')}</p>
         <ul class="folder-list">
           {folders.map((f) => (
             <li key={f}>
               <code>{f}</code>{' '}
               <button onClick={() => void updateFolders(folders.filter((x) => x !== f))}>
-                Rimuovi
+                {tr('settings.remove')}
               </button>
             </li>
           ))}
-          {folders.length === 0 && <li class="muted">Nessuna cartella.</li>}
+          {folders.length === 0 && <li class="muted">{tr('settings.noFolders')}</li>}
         </ul>
         <button
           onClick={async () => {
@@ -109,23 +133,20 @@ export function SettingsScreen({
             if (picked.length) await updateFolders([...folders, ...picked]);
           }}
         >
-          Aggiungi cartella…
+          {tr('settings.addFolder')}
         </button>{' '}
         {folders.length > 0 && (
-          <button
-            onClick={onFoldersChanged}
-            title="Cerca mappe nuove o cambiate (succede anche a ogni avvio)"
-          >
-            Riscansiona la libreria
+          <button onClick={onFoldersChanged} title={tr('settings.lookForNewOrChangedMaps')}>
+            {tr('settings.scanTheLibraryAgain')}
           </button>
         )}
       </section>
 
       <section>
-        <h3>Gioco</h3>
+        <h3>{tr('settings.game')}</h3>
         <div class="settings-grid">
           <label>
-            Profilo predefinito
+            {tr('settings.defaultProfile')}
             <select
               value={settings.profile}
               onChange={(e) => onSettings({ profile: e.currentTarget.value as Profile | 'auto' })}
@@ -138,7 +159,7 @@ export function SettingsScreen({
             </select>
           </label>
           <label>
-            Precisione
+            {tr('settings.timing')}
             <select
               value={settings.timing}
               onChange={(e) =>
@@ -147,14 +168,18 @@ export function SettingsScreen({
             >
               {TIMINGS.map((t) => (
                 <option key={t} value={t}>
-                  {TIMING_LABEL[t]} (±{TIMING_WINDOWS[t].perfect}/{TIMING_WINDOWS[t].great}/
-                  {TIMING_WINDOWS[t].good} ms)
+                  {tr('settings.ms', {
+                    precision: TIMING_LABEL[t],
+                    perfect: TIMING_WINDOWS[t].perfect,
+                    great: TIMING_WINDOWS[t].great,
+                    good: TIMING_WINDOWS[t].good,
+                  })}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Velocità delle note <b>{settings.scrollSpeed}</b>
+            {rich('settings.noteSpeed', { scrollSpeed: settings.scrollSpeed })}
             <input
               type="range"
               min={SCROLL_SPEED_RANGE.min}
@@ -170,7 +195,7 @@ export function SettingsScreen({
               checked={settings.euphoria}
               onChange={(e) => onSettings({ euphoria: e.currentTarget.checked })}
             />
-            Euphoria (frasi azzurre; tasto Euphoria o Spazio = moltiplicatore ×2 per 8 battiti)
+            {tr('settings.euphoriaWhitePhrasesEuphoria')}
           </label>
           <label class="check">
             <input
@@ -178,7 +203,7 @@ export function SettingsScreen({
               checked={settings.effects}
               onChange={(e) => onSettings({ effects: e.currentTarget.checked })}
             />
-            Zone della manopola (Hard/Expert: gira la manopola o tieni Q/E sulla banda viola)
+            {tr('settings.knobZonesHardExpertTurnThe')}
           </label>
           <label class="check">
             <input
@@ -186,16 +211,16 @@ export function SettingsScreen({
               checked={settings.preview}
               onChange={(e) => onSettings({ preview: e.currentTarget.checked })}
             />
-            Anteprima audio automatica nella selezione dei brani
+            {tr('settings.automaticAudioPreviewInTheSong')}
           </label>
         </div>
       </section>
 
       <section>
-        <h3>Menu e grafica</h3>
+        <h3>{tr('settings.menusAndGraphics')}</h3>
         <div class="settings-grid">
           <label>
-            Scena 3D dei menu
+            {tr('settings.3dSceneInTheMenus')}
             <select
               value={settings.sceneQuality}
               onChange={(e) =>
@@ -210,7 +235,9 @@ export function SettingsScreen({
             </select>
           </label>
           <label>
-            Volume di anteprime e musica del menu <b>{Math.round(settings.previewVolume * 100)}%</b>
+            {rich('settings.volumeOfPreviewsAndMenuMusic', {
+              previewVolume: Math.round(settings.previewVolume * 100),
+            })}
             <input
               type="range"
               min={0}
@@ -226,7 +253,7 @@ export function SettingsScreen({
               checked={settings.menuMusic}
               onChange={(e) => onSettings({ menuMusic: e.currentTarget.checked })}
             />
-            Musica nel menu principale (un brano a caso della libreria)
+            {tr('settings.musicInTheMainMenuA')}
           </label>
         </div>
       </section>
@@ -236,10 +263,10 @@ export function SettingsScreen({
       <KeySettings settings={settings} onSettings={onSettings} />
 
       <section>
-        <h3>Audio</h3>
+        <h3>{tr('settings.audio')}</h3>
         <div class="settings-grid">
           <label>
-            Volume <b>{Math.round(settings.volume * 100)}%</b>
+            {rich('settings.volume', { volume: Math.round(settings.volume * 100) })}
             <input
               type="range"
               min={0}
@@ -250,19 +277,19 @@ export function SettingsScreen({
             />
           </label>
           <OffsetField
-            label="Offset audio (ms)"
-            title="Si misura nella Calibrazione (metronomo)."
+            label={tr('settings.audioOffsetMs')}
+            title={tr('settings.measuredInCalibrationMetronome')}
             value={settings.audioOffsetMs}
             onChange={(audioOffsetMs) => onSettings({ audioOffsetMs })}
           />
           <OffsetField
-            label="Offset visivo (ms)"
-            title="Si misura nella Calibrazione (note senza audio)."
+            label={tr('settings.visualOffsetMs')}
+            title={tr('settings.measuredInCalibrationNotes')}
             value={settings.visualOffsetMs}
             onChange={(visualOffsetMs) => onSettings({ visualOffsetMs })}
           />
-          <label title="Latenza dell’uscita audio di Windows. Vale dal prossimo avvio dell’app.">
-            Latenza audio (dal prossimo avvio)
+          <label title={tr('settings.latencyOfTheWindowsAudioOutput')}>
+            {tr('settings.audioLatencyFromTheNextStart')}
             <select
               value={settings.audioLatency}
               onChange={(e) => onSettings({ audioLatency: e.currentTarget.value as AudioLatency })}
@@ -275,32 +302,26 @@ export function SettingsScreen({
             </select>
           </label>
         </div>
-        <p class="muted small">
-          La dimensione del buffer audio non si può scegliere: WebView2 non lo permette, la latenza
-          sopra è l’unica regolazione disponibile.
-        </p>
+        <p class="muted small">{tr('settings.theSizeOfTheAudioBuffer')}</p>
       </section>
 
       <section>
-        <h3>Scratch e crossfader</h3>
+        <h3>{tr('settings.scratchAndCrossfader')}</h3>
         <ScratchOptions settings={settings} onSettings={onSettings} profile="hard" open />
       </section>
 
       <section>
-        <h3>Giradischi</h3>
-        <p class="muted small">
-          Mappatura dei tasti, zona morta del piatto, soglia dello scratch, direzione e opzione
-          Mancino si regolano nella Calibrazione.
-        </p>
-        <button onClick={onOpenCalibration}>Apri la Calibrazione</button>
+        <h3>{tr('settings.turntable')}</h3>
+        <p class="muted small">{tr('settings.buttonMappingPlatterDeadZone')}</p>
+        <button onClick={onOpenCalibration}>{tr('settings.openCalibration')}</button>
       </section>
 
       <section>
-        <h3>Dati dell’app</h3>
+        <h3>{tr('settings.appData')}</h3>
         <p class="small">
-          Impostazioni, profilo del giradischi, chart modificati, analisi audio e mappe estratte
-          stanno in <code>{dataDir || '%APPDATA%\\Spinback'}</code>. I tuoi campioni per lo scratch
-          vanno nella sottocartella <code>samples</code>.
+          {rich('settings.settingsTurntableProfileEdited', {
+            dataDir: dataDir || '%APPDATA%\\Spinback',
+          })}
         </p>
       </section>
     </div>
@@ -321,7 +342,7 @@ function KeySettings({ settings, onSettings }: Pick<Props, 'settings' | 'onSetti
         return;
       }
       if (RESERVED_KEYS.includes(e.code)) {
-        setMessage(`${keyLabel(e.code)} è già usato dal gioco: scegline un altro.`);
+        setMessage(tr('settings.isAlreadyUsedByTheGame', { code: keyLabel(e.code) }));
         return;
       }
       const [lane, slot] = waiting;
@@ -339,11 +360,8 @@ function KeySettings({ settings, onSettings }: Pick<Props, 'settings' | 'onSetti
 
   return (
     <section>
-      <h3>Tasti delle corsie</h3>
-      <p class="muted small">
-        Due tasti per corsia. Fissi: Esc pausa, ↑/↓ scratch, ←/→ crossfader, Spazio euphoria, Q/E
-        manopola, F1/F2 (o la rotella del mouse) volume, F3/F4 velocità.
-      </p>
+      <h3>{tr('settings.laneKeys')}</h3>
+      <p class="muted small">{tr('settings.twoKeysPerLaneFixedEsc')}</p>
       <div class="key-grid">
         {LANE_NAME.map((name, lane) => (
           <div key={lane} class={`key-lane l${lane}`}>
@@ -357,14 +375,14 @@ function KeySettings({ settings, onSettings }: Pick<Props, 'settings' | 'onSetti
                   class={isWaiting ? 'active' : ''}
                   onClick={() => setWaiting([lane, slot])}
                 >
-                  {isWaiting ? 'premi un tasto…' : code ? keyLabel(code) : '—'}
+                  {isWaiting ? tr('settings.pressAKey') : code ? keyLabel(code) : '—'}
                 </button>
               );
             })}
           </div>
         ))}
         <button onClick={() => onSettings({ keys: DEFAULT_GAME_SETTINGS.keys })}>
-          Ripristina (S D F / J K L)
+          {tr('settings.restoreSDFJK')}
         </button>
       </div>
       {message && <p class="warn small">{message}</p>}

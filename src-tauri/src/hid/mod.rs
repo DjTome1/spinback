@@ -3,6 +3,7 @@
 pub mod profile;
 pub mod reader;
 
+use crate::text::msg;
 use hidapi::{DeviceInfo, HidApi};
 use reader::{ReaderHandle, SharedProfile};
 use serde::Serialize;
@@ -60,12 +61,11 @@ impl HidState {
             .lock()
             .map_err(|_| "HID state poisoned".to_string())?;
         if guard.is_none() {
-            *guard =
-                Some(HidApi::new().map_err(|e| format!("impossibile inizializzare HID: {e}"))?);
+            *guard = Some(HidApi::new().map_err(|e| msg("hidInit", &[&e]))?);
         }
         match guard.as_mut() {
             Some(api) => f(api),
-            None => Err("HID non disponibile".into()),
+            None => Err(msg("hidUnavailable", &[])),
         }
     }
 

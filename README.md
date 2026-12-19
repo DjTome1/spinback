@@ -43,7 +43,7 @@ Some places to start:
 | Better 3-lane conversion                              | `src/core/convert/`                                                                  |
 | Better generated scratches and crossfader             | `src/core/generate/`                                                                 |
 | Other controllers (Xbox or Wii turntables, MIDI, ...) | `src-tauri/src/hid/`, `src/core/controller/`, `src/input/`                           |
-| Translations (the app is only in Italian for now)     | `src/ui/`, `src/core/tutorial/lessons.ts`, `src/game/hud.ts`                         |
+| Translations (Italian and English for now)            | `src/locales/`, see [below](#translate-it)                                           |
 
 Before a pull request, run `npm run check`: it must pass. Please don't add maps, songs, or anything
 taken from DJ Hero, osu! or other games. Everything in the repository has to be original or freely
@@ -52,6 +52,17 @@ licensed.
 [`CLAUDE.md`](CLAUDE.md) is the map of the code and lists every decision taken so far;
 [`SPEC.md`](SPEC.md) is the original specification. Both are in Italian. Using an AI to contribute is
 fine, of course: just try your change before sending it.
+
+### Translate it
+
+Every text of the app is in one file per language, `src/locales/<language>.json`. To add one:
+
+1. copy `en.json` to the code of your language, for example `fr.json`, and translate the values on the
+   right. Leave the keys, the `{names}`, the `<tags>` and the `**` as they are;
+2. import it and add its line to `LANGUAGES` in `src/core/i18n/index.ts`.
+
+Missing texts appear in English, so even half a translation is useful. `npm test` tells you if a
+placeholder got lost.
 
 ## What's in the game
 
@@ -62,6 +73,7 @@ fine, of course: just try your change before sending it.
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
 - Editor to adjust the generated charts.
+- Interface in English and Italian.
 
 Your osu! files are only read, never changed.
 
@@ -116,13 +128,14 @@ the Start menu. It is not signed, so Windows may show a "Windows protected your 
 
 ## First run
 
-The app is in Italian for now, so here are the names you will see.
+The app follows the language of Windows: Italian, or English for any other. You can change it at the
+top of **Settings**.
 
-1. **Impostazioni** (Settings): add the folder with your maps, then wait for the scan. A large library
+1. **Settings**: add the folder with your maps, then wait for the scan. A large library
    takes a few minutes the first time.
-2. Turntable: plug in the dongle and open **Calibrazione** (Calibration). The guided setup asks you to
+2. Turntable: plug in the dongle and open **Calibration**. The guided setup asks you to
    press and move each control, because nothing about the controller is assumed.
-3. **Tutorial**, then **Gioca** (Play).
+3. **Tutorial**, then **Play**.
 
 ### Keyboard
 
@@ -139,8 +152,8 @@ The app is in Italian for now, so here are the names you will see.
 
 ## Stop it
 
-- **During a song:** Esc, then **Esci** (Quit) goes back to the menu.
-- **The app:** **Esci** in the main menu, or close the window. Nothing stays running in the background.
+- **During a song:** Esc, then **Quit** goes back to the menu.
+- **The app:** **Quit** in the main menu, or close the window. Nothing stays running in the background.
 - **Started with `npm run tauri dev`:** close the window, or press Ctrl+C in the terminal.
 
 To remove it, uninstall Spinback from the Windows settings. Settings, records and edited charts are in

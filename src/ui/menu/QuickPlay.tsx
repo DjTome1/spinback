@@ -3,6 +3,8 @@
  * Only playable charts (≤ 1000 elements) can come out. Green/Enter plays now, blue/P draws
  * another, ←/→ changes category, red/Esc cancels.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
@@ -122,9 +124,7 @@ export function QuickPlay({
   return (
     <div class="quick-overlay" data-nav-root tabIndex={-1} ref={rootRef} onKeyDown={onKeyDown}>
       <div class="quick-card">
-        <h2 class="screen-title">
-          Partita <span>rapida</span>
-        </h2>
+        <h2 class="screen-title">{rich('menu.quickPlay2')}</h2>
         <div class="cat-tabs small">
           {CATS.map((c) => (
             <button
@@ -145,19 +145,15 @@ export function QuickPlay({
               <h3>{pick.titleUnicode || pick.title}</h3>
               <div class="small muted">
                 [{pick.version}] · {pick.keyCount}K · ★{pick.stats.stars.toFixed(2)}
-                {profile && <> · profilo {PROFILE_LABEL[profile]}</>}
+                {profile && <> {tr('menu.profile', { profile: PROFILE_LABEL[profile] })}</>}
               </div>
             </div>
             {!shuffling && (
               <div class="quick-count">
                 {profile ? (
-                  <>
-                    Si parte tra <b>{count}</b>
-                  </>
+                  <>{rich('menu.startingIn', { count })}</>
                 ) : (
-                  <span class="warn">
-                    Il profilo scelto supera 1000 note: pesca un altro brano.
-                  </span>
+                  <span class="warn">{tr('menu.theChosenProfileHasMoreThan')}</span>
                 )}
               </div>
             )}
@@ -165,16 +161,16 @@ export function QuickPlay({
         ) : (
           <p class="muted">
             {lib.stats.running
-              ? 'La libreria è ancora in analisi…'
-              : 'Nessun brano giocabile in questa categoria.'}
+              ? tr('menu.theLibraryIsStillBeingAnalysed')
+              : tr('menu.noPlayableSongInThisCategory')}
           </p>
         )}
         <div class="quick-actions">
           <button class="primary" onClick={start} disabled={!pick || !profile || shuffling}>
-            ▶ Gioca ora
+            {tr('menu.playNow')}
           </button>
-          <button onClick={() => setRound((r) => r + 1)}>⟳ Un altro (P / blu)</button>
-          <button onClick={onClose}>Annulla</button>
+          <button onClick={() => setRound((r) => r + 1)}>{tr('menu.anotherOnePBlue')}</button>
+          <button onClick={onClose}>{tr('menu.cancel')}</button>
         </div>
       </div>
     </div>

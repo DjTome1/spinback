@@ -5,6 +5,7 @@
  * menus, calibration). The HID Inspector takes it over in manual mode to open any device.
  * Every open/close goes through one queue, so they never race.
  */
+import { tr } from '../core/i18n';
 import type { ButtonId, ControllerProfile } from '../core/controller/profile';
 import { ClockSync } from '../core/input/clockSync';
 import {
@@ -114,7 +115,10 @@ export class ControllerService {
     try {
       this.setState({ profile: await loadProfile(), error: null });
     } catch (e) {
-      this.setState({ profile: null, error: `profilo controller non valido: ${String(e)}` });
+      this.setState({
+        profile: null,
+        error: tr('controller.invalidControllerProfile', { error: String(e) }),
+      });
     }
     await this.connect(true);
   }

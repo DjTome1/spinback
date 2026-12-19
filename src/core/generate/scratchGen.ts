@@ -6,6 +6,7 @@
  * the song is covered, at least 2 measures apart; their 3-lane notes are replaced by
  * scratch strokes (free direction below hard). Pure and deterministic.
  */
+import { tr } from '../i18n';
 import { onsetsIn, type AudioAnalysis } from '../audio/analysis';
 import type { ChartNote, ChartScratch, ScratchSegment } from '../chart/types';
 import type { ConverterParams } from '../convert/params';
@@ -156,20 +157,20 @@ function patternScore(rows: readonly Row[], beats: number): { score: number; rea
   let what: string;
   if (cols.length === 1) {
     colFactor = 1;
-    what = 'su una colonna (jack/roll)';
+    what = tr('generate.onOneColumnJackRoll');
   } else if (adjacent) {
     colFactor = 1;
-    what = 'su due colonne vicine (trillo)';
+    what = tr('generate.onTwoNeighbouringColumnsTrill');
   } else if (cols.length === 2) {
     colFactor = 0.85;
-    what = 'su due colonne lontane';
+    what = tr('generate.onTwoDistantColumns');
   } else if (cols.length === 3) {
     colFactor = 0.7;
-    what = 'su tre colonne';
+    what = tr('generate.onThreeColumns');
   } else {
     // Real mania streams roll over every column: still a good run, just less "scratchy".
     colFactor = 0.55;
-    what = `su ${cols.length} colonne`;
+    what = tr('generate.onColumns', { count: cols.length });
   }
   const chordFrac = rows.filter((r) => r.cols.length > 1).length / rows.length;
   const holdFrac = rows.filter((r) => r.holdStart).length / rows.length;
@@ -179,10 +180,10 @@ function patternScore(rows: readonly Row[], beats: number): { score: number; rea
     density >= 3.5
       ? 'stream 1/4'
       : density >= 2.5
-        ? 'note fitte'
+        ? tr('generate.denseNotes')
         : density >= 1.5
-          ? 'note 1/2'
-          : 'note sparse';
+          ? tr('generate.halfNotes')
+          : tr('generate.sparseNotes');
   return { score, reason: `${step} ${what}` };
 }
 
@@ -240,12 +241,12 @@ export function generateScratches(input: ScratchGenInput): ScratchGenResult {
       const phrase = grid.measureTime(Math.ceil((pos.measure + 1e-6) / PHRASE_BARS) * PHRASE_BARS);
       if (phrase - end >= -TOL && phrase - end <= FILL_BARS * barLength) {
         score *= 1.3;
-        reasons.push('fill prima del cambio di frase');
+        reasons.push(tr('generate.fillBeforeThePhraseChange'));
       }
       const k = kiai.find((t) => t >= end - TOL);
       if (k !== undefined && k - end <= FILL_BARS * barLength) {
         score *= 1.3;
-        reasons.push('fill prima del kiai');
+        reasons.push(tr('generate.fillBeforeTheKiai'));
       }
       if (analysis) {
         const high = onsetsIn(analysis, 'high', start - ONSET_MATCH_MS, end);
@@ -255,7 +256,7 @@ export function generateScratches(input: ScratchGenInput): ScratchGenResult {
         const frac = matched / segRows.length;
         if (frac > 0) {
           score *= 1 + 0.5 * frac;
-          reasons.push(`transienti acuti sul ${Math.round(frac * 100)}% delle note`);
+          reasons.push(tr('generate.highTransientsOnOfTheNotes', { frac: Math.round(frac * 100) }));
         }
       }
       candidates.push({
@@ -383,7 +384,7 @@ function buildSegment(
     cand.beatLength <= ANCHOR_MAX_MS ? cand.beatLength : cand.beatLength / 2,
   );
   let anchorMs = start;
-  let anchorWhy = 'inizio del segmento (senza analisi audio)';
+  let anchorWhy = tr('generate.startOfTheSegmentNoAudio');
   if (analysis) {
     const mids = onsetsIn(
       analysis,
@@ -397,8 +398,11 @@ function buildSegment(
     );
     if (strongest) {
       anchorMs = Math.max(0, strongest.t - ANCHOR_PRE_MS);
-      anchorWhy = `onset più forte in banda media nelle ${ANCHOR_SEARCH_BARS} battute prima (forza ${strongest.s.toFixed(2)})`;
-    } else anchorWhy = 'inizio del segmento (nessun onset in banda media prima)';
+      anchorWhy = tr('generate.strongestMidBandOnsetInThe', {
+        bars: ANCHOR_SEARCH_BARS,
+        strength: strongest.s.toFixed(2),
+      });
+    } else anchorWhy = tr('generate.startOfTheSegmentNoMid');
   }
   anchorMs = Math.round(anchorMs);
 
@@ -428,7 +432,7 @@ function buildSegment(
   };
 }
 
-/** Scratch invariants (spec §8.2); Italian messages, empty = valid. Used by tests and the CLI. */
+/** Scratch invariants (spec §8.2); messages, empty = valid. Used by tests and the CLI. */
 export function validateScratches(
   notes: readonly ChartNote[],
   scratches: readonly ChartScratch[],
@@ -439,18 +443,20 @@ export function validateScratches(
   const byId = new Map(segments.map((s) => [s.id, s]));
   for (let i = 1; i < segments.length; i++)
     if (segments[i]!.start < segments[i - 1]!.end)
-      errors.push(`segmenti sovrapposti a ${segments[i]!.start} ms`);
+      errors.push(tr('generate.overlappingSegmentsAtMs', { start: segments[i]!.start }));
   for (let i = 0; i < scratches.length; i++) {
     const s = scratches[i]!;
     const seg = byId.get(s.segmentId);
-    if (!seg) errors.push(`scratch ${s.id} senza segmento`);
+    if (!seg) errors.push(tr('generate.scratchWithoutASegment', { id: s.id }));
     else if (s.time < seg.start - TOL || s.time >= seg.end)
-      errors.push(`scratch ${s.id} fuori dal suo segmento`);
-    if (s.lane !== 0 && s.lane !== 2) errors.push(`scratch ${s.id} su corsia ${s.lane}`);
+      errors.push(tr('generate.scratchOutsideItsSegment', { id: s.id }));
+    if (s.lane !== 0 && s.lane !== 2)
+      errors.push(tr('generate.scratchOnLane', { id: s.id, lane: s.lane }));
     const prev = scratches[i - 1];
-    if (prev && s.time < prev.time) errors.push(`scratch non ordinati a ${s.time} ms`);
+    if (prev && s.time < prev.time)
+      errors.push(tr('generate.scratchesOutOfOrderAtMs', { time: s.time }));
     if (prev && prev.segmentId === s.segmentId && s.time - prev.time < minIntervalMs - 1)
-      errors.push(`scratch troppo vicini a ${s.time} ms`);
+      errors.push(tr('generate.scratchesTooCloseAtMs', { time: s.time }));
   }
   for (const seg of segments) {
     const lanes = new Set(scratches.filter((s) => s.segmentId === seg.id).map((s) => s.lane));
@@ -460,7 +466,7 @@ export function validateScratches(
       const holdAcross =
         n.endTime !== undefined && n.time < seg.start - TOL && n.endTime > seg.start - TOL;
       if (inside || holdAcross)
-        errors.push(`nota ${n.id} sulla corsia dello scratch nel segmento ${seg.id}`);
+        errors.push(tr('generate.noteOnTheScratchLaneIn', { note: n.id, segment: seg.id }));
     }
   }
   return errors.slice(0, 20);

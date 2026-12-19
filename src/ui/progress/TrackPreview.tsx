@@ -2,6 +2,7 @@
  * The real track and interface playing by themselves beside the customization panel: pads,
  * notes, sparks, lights and HUD style are seen as they will be in the next game.
  */
+import { tr } from '../../core/i18n';
 import { useEffect, useRef } from 'preact/hooks';
 import { getAudioEngine } from '../../audio/engine';
 import { multiplierProgress } from '../../core/game/highwayMath';
@@ -60,7 +61,12 @@ export function TrackPreview({ hud }: { hud: HudSettings }) {
     void Highway.create(host.current!, { hud: settings, look, analyser })
       .then((hw) => {
         if (gone) return hw.destroy();
-        const info = { title: 'Anteprima', artist: 'La tua pista', version: 'Prova', tags: [] };
+        const info = {
+          title: tr('career.preview'),
+          artist: tr('career.yourTrack'),
+          version: tr('career.test'),
+          tags: [],
+        };
         const panel = new GameHud(host.current!, settings, info, look.hudSkin);
         close = () => {
           panel.destroy();

@@ -3,6 +3,8 @@
  * offset (silent notes + taps). Taps come from the keyboard (lane keys, Space) or the
  * turntable (green/red/blue); Esc or Start cancels.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SongClock } from '../../audio/clock';
 import { getAudioEngine } from '../../audio/engine';
@@ -122,30 +124,30 @@ export function TapSummary({ result, windows }: { result: TapAnalysis; windows: 
     <div class="tap-summary">
       <dl class="tap-stats">
         <div>
-          <dt>Ritardo medio</dt>
+          <dt>{tr('calibration.averageDelay')}</dt>
           <dd>
             {late ? '+' : '−'}
             {Math.abs(result.mean).toFixed(0)} ms{' '}
-            <small>{late ? 'in ritardo' : 'in anticipo'}</small>
+            <small>{late ? tr('calibration.late') : tr('calibration.early')}</small>
           </dd>
         </div>
         <div>
-          <dt>Mediana</dt>
+          <dt>{tr('calibration.median')}</dt>
           <dd>
             {result.median >= 0 ? '+' : '−'}
             {Math.abs(result.median).toFixed(0)} ms
           </dd>
         </div>
         <div>
-          <dt>Deviazione</dt>
+          <dt>{tr('calibration.deviation')}</dt>
           <dd>±{result.std.toFixed(0)} ms</dd>
         </div>
         <div>
-          <dt>Colpi</dt>
+          <dt>{tr('calibration.hits')}</dt>
           <dd>
-            <span class="early">{result.early} presto</span> ·{' '}
-            <span class="ontime">{result.onTime} a tempo</span> ·{' '}
-            <span class="late">{result.late} tardi</span>
+            <span class="early">{tr('calibration.early2', { early: result.early })}</span> ·{' '}
+            <span class="ontime">{tr('calibration.onTime', { onTime: result.onTime })}</span> ·{' '}
+            <span class="late">{tr('calibration.late2', { late: result.late })}</span>
           </dd>
         </div>
       </dl>
@@ -168,11 +170,13 @@ function ResultBox(props: {
     return (
       <div class="calib-result">
         <p class="error">
-          Pochi colpi a tempo ({result?.errors.length ?? 0} su {TAPS}): riprova cercando di seguire
-          il ritmo dall’inizio alla fine.
+          {tr('calibration.tooFewHitsInTimeOf', {
+            count: result?.errors.length ?? 0,
+            target: TAPS,
+          })}
         </p>
         <button class="primary" onClick={props.onRetry}>
-          Riprova
+          {tr('calibration.tryAgain')}
         </button>
       </div>
     );
@@ -180,19 +184,20 @@ function ResultBox(props: {
     <div class="calib-result">
       <TapSummary result={result} windows={props.windows} />
       {result.spread > 40 && (
-        <p class="notice small">
-          I colpi sono molto irregolari: la misura è poco affidabile, conviene ripeterla.
-        </p>
+        <p class="notice small">{tr('calibration.theHitsAreVeryIrregularThe')}</p>
       )}
       <p>
-        {props.what} consigliato: <b>{props.newValue} ms</b>{' '}
-        <span class="muted">(ora {props.current} ms; calcolato dalla mediana)</span>
+        {rich(
+          'calibration.suggestedMsNowMsFromThe',
+          { what: props.what, newValue: props.newValue, current: props.current },
+          { span1: (c) => <span class="muted">{c}</span> },
+        )}
       </p>
       <div class="actions">
         <button class="primary" onClick={props.onApply}>
-          Applica
+          {tr('calibration.apply')}
         </button>
-        <button onClick={props.onRetry}>Ripeti</button>
+        <button onClick={props.onRetry}>{tr('calibration.repeat')}</button>
       </div>
     </div>
   );
@@ -229,35 +234,28 @@ export function AudioOffsetTest({ settings, onSettings }: Props) {
 
   return (
     <section class="calib-step">
-      <h3>Ritardo audio e input</h3>
-      <p>
-        Senti 4 colpi di preparazione (più acuti), poi 16 colpi: premi <b>verde</b> sul giradischi
-        (o Spazio, S, J sulla tastiera) <b>a tempo con ogni colpo</b>, ascoltando senza guardare lo
-        schermo. Misuro quando arriva ogni tuo colpo rispetto al suono — il ritardo dell’audio più
-        quello del comando — e ti mostro ritardo medio, deviazione, colpi in anticipo e in ritardo e
-        l’offset audio che li corregge.
-      </p>
+      <h3>{tr('calibration.audioAndInputDelay')}</h3>
+      <p>{rich('calibration.youWillHear4CountIn')}</p>
       {phase.kind === 'idle' && (
         <button class="primary" onClick={() => void start()}>
-          Avvia il metronomo
+          {tr('calibration.startTheMetronome')}
         </button>
       )}
       {phase.kind === 'running' && (
         <p>
-          In corso… colpi registrati: <b>{phase.taps}</b> / {TAPS}{' '}
-          <button onClick={cancel}>Annulla (Esc)</button>
+          {rich('calibration.runningHitsRecorded', { taps: phase.taps, target: TAPS })}{' '}
+          <button onClick={cancel}>{tr('calibration.cancelEsc')}</button>
         </p>
       )}
       {phase.kind === 'done' &&
         (applied ? (
           <p>
-            Offset audio impostato a <b>{settings.audioOffsetMs} ms</b>. Ora fai la prova
-            dell’offset visivo.
+            {rich('calibration.audioOffsetSetToMsNow', { audioOffsetMs: settings.audioOffsetMs })}
           </p>
         ) : (
           <ResultBox
             result={phase.result}
-            what="Offset audio"
+            what={tr('calibration.audioOffset')}
             newValue={value}
             current={settings.audioOffsetMs}
             windows={TIMING_WINDOWS[settings.timing]}
@@ -322,34 +320,32 @@ export function VisualOffsetTest({ settings, onSettings }: Props) {
 
   return (
     <section class="calib-step">
-      <h3>Offset visivo</h3>
-      <p>
-        Scendono 16 note <b>senza audio</b>: premi <b>verde</b> (o Spazio, S, J) nel momento esatto
-        in cui ogni nota tocca la linea. Fallo dopo l’offset audio: questa prova corregge solo il
-        ritardo dello schermo.
-      </p>
+      <h3>{tr('calibration.visualOffset')}</h3>
+      <p>{rich('calibration.16NotesComeDownWithoutAudio')}</p>
       {/* Always laid out: the highway takes its size from the host when the test starts. */}
       <div class="calib-highway" ref={host} />
       {phase.kind === 'idle' && (
         <button class="primary" onClick={() => void start()}>
-          Avvia la prova
+          {tr('calibration.startTheTest')}
         </button>
       )}
       {phase.kind === 'running' && (
         <p>
-          Colpi registrati: <b>{phase.taps}</b> / {TAPS}{' '}
-          <button onClick={cancel}>Annulla (Esc)</button>
+          {rich('calibration.hitsRecorded', { taps: phase.taps, target: TAPS })}{' '}
+          <button onClick={cancel}>{tr('calibration.cancelEsc')}</button>
         </p>
       )}
       {phase.kind === 'done' &&
         (applied ? (
           <p>
-            Offset visivo impostato a <b>{settings.visualOffsetMs} ms</b>. Fatto: prova una canzone!
+            {rich('calibration.visualOffsetSetToMsDone', {
+              visualOffsetMs: settings.visualOffsetMs,
+            })}
           </p>
         ) : (
           <ResultBox
             result={phase.result}
-            what="Offset visivo"
+            what={tr('calibration.visualOffset2')}
             newValue={value}
             current={settings.visualOffsetMs}
             windows={TIMING_WINDOWS[settings.timing]}

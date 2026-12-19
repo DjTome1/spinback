@@ -2,7 +2,8 @@
  * Typed wrappers around the Rust HID commands. Messages arrive through a Tauri
  * `Channel` (lower latency than global events). Shapes mirror `src-tauri/src/hid/reader.rs`.
  */
-import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { Channel, isTauri } from '@tauri-apps/api/core';
+import { invoke } from '../native';
 import type { ButtonId, ControllerProfile } from '../core/controller/profile';
 
 export interface HidDeviceInfo {

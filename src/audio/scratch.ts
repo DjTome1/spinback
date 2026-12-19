@@ -4,7 +4,7 @@
  * as they arrive (not from the render loop). Fragments are copies of short pieces: the
  * song anchor (1/2–1 beat plus a little pre-roll) or a built-in/user sample.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../native';
 import { BUILTIN_SAMPLES, synthSample, type BuiltinSample } from '../core/audio/synth';
 import type { ScratchSegment } from '../core/chart/types';
 import type { ScratchSource } from '../core/game/settings';

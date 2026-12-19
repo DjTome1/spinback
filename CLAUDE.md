@@ -5,7 +5,7 @@ giocabili col giradischi DJ Hero PS3. Specifica completa: `SPEC.md` (leggerla pr
 
 ## Regole
 
-- Chat nella lingua di chi scrive (col proprietario del progetto: italiano); codice/identificatori in inglese; testi della UI in italiano.
+- Chat nella lingua di chi scrive (col proprietario del progetto: italiano); codice/identificatori in inglese. Testi dell'app mai nel codice: solo chiavi (`tr`/`rich`) con il testo in `src/locales/it.json` **e** `en.json`.
 - Una milestone alla volta (SPEC §12): test + lint → commit → aggiorna questo file → attendi ok.
 - Valori HID mai cablati nel codice: solo dal profilo salvato (`controller-profile.json`).
 - File di osu! in sola lettura. Le cartelle delle mappe le sceglie l'utente nelle Impostazioni.
@@ -35,6 +35,7 @@ Prerequisiti: Node 22.13+ (serie 22) o 24, Rust stable (MSVC), Visual Studio Bui
 - `src/input/` — `hidBridge.ts` (invoke/Channel), `hidSession.ts` (stato del dispositivo aperto).
 - `src/ui/` — `App.tsx`, `inspector/` (HID Inspector: dispositivi, hex live, procedura guidata, eventi decodificati, log diagnostico → `%APPDATA%/Spinback/hid-captures/`).
 - `src-tauri/src/library.rs` — scansione cartelle (walkdir + rayon), header `.osu` letti anche DENTRO gli `.osz` (zip), indice `library-index.json` (chiave percorso+mtime+size), dedup per MD5, estrazione `.osz` su richiesta in `imported/` (`resolve_map`). `settings.rs` — `settings.json` (`mapFolders`, campi sconosciuti preservati).
+- `src/core/i18n/index.ts` (M14) — `tr('area.nome', {valori})`, `LANGUAGES`, `currentLocale()` (numeri e date), `localizeNative` (errori di Rust). `src/locales/<lingua>.json` = un messaggio per riga, ordine alfabetico. `src/ui/rich.ts` — `rich()` per i messaggi con `<b>`, `<small>`… dentro. `src/language.ts` — sceglie la lingua prima di tutto il resto. `src/native.ts` — `invoke` da usare al posto di quello di Tauri. `src-tauri/src/text.rs` — `msg("chiave", &[&valore])` per gli errori di Rust. `cli/language.ts`.
 - `src/core/osu/` — `parser.ts` (parser `.osu` completo, v4 +24 ms), `stats.ts` (note, hold, accordi, NPS medio/picco 2 s, kiai). `src/core/util/beatGrid.ts` — griglia dei beat, forza metrica (±8 ms), snap.
 - `src/core/library/` — tipi della libreria (specchio di `library.rs`).
 - `src/core/convert/` — `params.ts` (profili, pesi, profilo automatico), `rows.ts` (hold corte → tap, righe), `density.ts` (diradamento per forza metrica), `laneReducer.ts` (Viterbi: stati = sottoinsieme di corsie × hold tenute/a tap, info di percorso portate avanti), `validate.ts` (invarianti, usati da test e CLI), `convert.ts` (pipeline + report + `buildChart`). `src/core/chart/types.ts` — formato chart (spec §6). `src/core/util/md5.ts`, `rng.ts` (mulberry32, seed = MD5 del `.osu`).
@@ -113,6 +114,8 @@ Prerequisiti: Node 22.13+ (serie 22) o 24, Rust stable (MSVC), Visual Studio Bui
 - Personalizzazioni di M13: personaggio (5), giradischi (5), location (4), pulsanti (4), interfaccia (4), almeno due libere per tipo. Aggiungerne una = una voce in `COSMETICS` + l'id nel modello corrispondente (`DRESS`, `DECKS`, `LOCATIONS`, `PARTS`, `hud-skins.css`).
 - `.osz` NON estratti alla scansione (58 GB): header letti nello zip, estrazione solo su richiesta; difficoltà uguali (MD5) mostrate una volta, preferendo la copia in cartella.
 
+- Lingue (M14): italiano e inglese, opzione `game.language` (`auto` = lingua di Windows, inglese se non c'è). La lingua si imposta una volta all'avvio (`src/language.ts` è il PRIMO import di `main.tsx`, copia in localStorage perché settings.json arriva tardi), così anche le tabelle in cima ai moduli possono usare `tr`; cambiarla salva e ricarica l'interfaccia. Nei test la lingua predefinita è l'italiano. Rust non conosce la lingua: gli errori viaggiano come chiave + valori e si traducono in TS (`native.<chiave>`). `tests/i18n` controlla chiavi, segnaposto, tag, messaggi non usati e chiavi di Rust. Messaggi in console, errori del parser `.osu` e i nomi Perfect/Great/Easy/Hard restano in inglese. Testi nei CSS (etichette del tutorial) passano come variabili `--callout-*`.
+
 ## Il controller reale (dal log `tests/fixtures/hid/djhero-ps3-turntable.json`)
 
 Solo documentazione: il codice NON usa questi valori, li riscopre con la procedura guidata.
@@ -143,6 +146,7 @@ Dongle VID 0x12BA / PID 0x0140 ("Guitar Hero5 for PlayStation (R) 3"), report 27
 - **M11 — Tutorial e calibrazione**: ✅ fatta (2026-12-19), provata dall'utente. Ogni esercizio del tutorial è verificato nei test giocandolo perfettamente coi giudici veri.
 - **M12 — Progressione (achievement, personalizzazione, statistiche)**: ✅ fatta (2026-12-19), l'utente è passato alla M13 chiedendo personalizzazioni più ampie.
 - **M13 — Rifinitura (stile giocattolo, personalizzazioni 3D)**: ✅ fatta (2026-12-19), provata dall'utente. Richieste successive (corsie che si muovono col crossfader, volume in partita, ordinamento per durata): ✅ ok dell'utente (2026-12-19). Corretto il filtro che restava chiuso dopo un'uscita a metà partita.
+- **M14 — Italiano e inglese (i18n)**: implementata (2026-12-19), da provare dall'utente.
 
 ## Note pratiche
 - README in due lingue: `README.md` (inglese) e `README.it.md`, da tenere uguali. Codice portato da altri progetti → aggiungerlo a `THIRD_PARTY_NOTICES.md`. Niente mappe, canzoni o materiale di altri giochi nel repo.

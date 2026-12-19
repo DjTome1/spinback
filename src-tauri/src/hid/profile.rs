@@ -1,6 +1,7 @@
 //! Controller profile (mirrors `src/core/controller/profile.ts`) and the report decoder.
 //! Decoding uses ONLY the saved profile: no device layout is hard-coded.
 
+use crate::text::msg;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -102,11 +103,11 @@ pub struct ControllerProfile {
 impl ControllerProfile {
     pub fn validate(&self) -> Result<(), String> {
         if self.version != PROFILE_VERSION {
-            return Err(format!("unsupported profile version {}", self.version));
+            return Err(msg("profileVersion", &[&self.version]));
         }
         for (id, a) in &self.axes {
             if a.width != 8 && a.width != 16 {
-                return Err(format!("axis {id:?}: width must be 8 or 16"));
+                return Err(msg("axisWidth", &[&format!("{id:?}")]));
             }
         }
         Ok(())

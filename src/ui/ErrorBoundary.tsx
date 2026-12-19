@@ -1,4 +1,5 @@
 /** Last line of defence: an error while drawing a screen shows a message, not a blank window. */
+import { tr } from '../core/i18n';
 import { Component, type ComponentChildren } from 'preact';
 
 interface State {
@@ -9,7 +10,7 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, St
   override state: State = { error: null };
 
   override componentDidCatch(error: Error) {
-    console.error('errore dell’interfaccia:', error);
+    console.error('interface error:', error);
     this.setState({ error });
   }
 
@@ -18,14 +19,11 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, St
     if (!error) return this.props.children;
     return (
       <div class="game-center">
-        <h2>Qualcosa è andato storto</h2>
+        <h2>{tr('app.somethingWentWrong')}</h2>
         <p class="error">{error.message}</p>
-        <p class="muted small">
-          Le impostazioni e i chart salvati non sono stati toccati. Ricaricare l’interfaccia riporta
-          alla libreria.
-        </p>
+        <p class="muted small">{tr('app.yourSettingsAndSavedChartsHave')}</p>
         <button class="primary" onClick={() => window.location.reload()}>
-          Ricarica
+          {tr('app.reload')}
         </button>
       </div>
     );

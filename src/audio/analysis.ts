@@ -2,7 +2,8 @@
  * Audio analysis with a disk cache (`%APPDATA%/Spinback/cache/analysis/<md5>-v<n>.json`).
  * The analysis is optional: on any failure the generators use the note patterns only.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { tr } from '../core/i18n';
+import { invoke } from '../native';
 import {
   ANALYSIS_VERSION,
   downmixResample,
@@ -39,7 +40,7 @@ function runWorker(mono: Float32Array, onProgress: (f: number) => void): Promise
     };
     worker.onerror = (e) => {
       worker.terminate();
-      reject(new Error(e.message || 'errore del worker di analisi'));
+      reject(new Error(e.message || tr('audio.analysisWorkerError')));
     };
     worker.postMessage({ mono }, [mono.buffer]);
   });
@@ -68,10 +69,10 @@ export async function getAnalysis(
       kind: 'analysis',
       key,
       contents: JSON.stringify(result),
-    }).catch((e) => console.warn('analisi non salvata in cache:', e));
+    }).catch((e) => console.warn('analysis not cached:', e));
     return result;
   } catch (e) {
-    console.warn('analisi audio non riuscita:', e);
+    console.warn('audio analysis failed:', e);
     return null;
   }
 }

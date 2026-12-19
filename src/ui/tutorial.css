@@ -246,28 +246,28 @@
   }
 }
 .tut-callouts .ghud-panel::after {
-  content: '▲ punteggio e precisione';
+  content: var(--callout-score);
   top: calc(100% + 0.5rem);
   right: 0;
 }
 .tut-callouts .ghud-meter::before {
-  content: '◀ moltiplicatore, barra e combo';
+  content: var(--callout-multiplier);
   bottom: calc(100% + 0.6rem);
   left: 0;
 }
 .tut-callouts .ghud-euphoria::before {
-  content: 'barra Euphoria ▶';
+  content: var(--callout-euphoria);
   bottom: calc(100% + 0.6rem);
   right: 0;
   writing-mode: horizontal-tb;
 }
 .tut-callouts .ghud-title::after {
-  content: '▲ brano e avanzamento';
+  content: var(--callout-song);
   top: calc(100% + 0.5rem);
   left: 0;
 }
 .tut-callouts .ghud::after {
-  content: '▼ linea di colpo: premi quando la nota tocca il pulsante';
+  content: var(--callout-hitline);
   top: calc(var(--hw-y, 80%) - 4.2rem);
   left: 50%;
   transform: translateX(-50%);

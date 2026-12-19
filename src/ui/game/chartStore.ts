@@ -2,7 +2,7 @@
  * Charts edited in the editor, saved by the Rust side under
  * `%APPDATA%/Spinback/charts/<songId>/<diffId>.<profile>.spinback.json`.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../native';
 import { parseChart, serializeChart } from '../../core/chart/io';
 import type { SpinbackChart } from '../../core/chart/types';
 import type { Profile } from '../../core/convert/params';

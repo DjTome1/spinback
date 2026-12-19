@@ -3,6 +3,8 @@
  * tune the sensitivity (`scratchGain`) and volume live; strokes are counted with the
  * calibrated dead zone/threshold/direction, so direction and threshold can be checked too.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getAudioEngine } from '../../audio/engine';
 import { builtinFragment, ScratchVoice } from '../../audio/scratch';
@@ -97,7 +99,7 @@ export function FreeScratchTest({ settings, onSettings }: Props) {
       live.current = { v: 0, up: 0, down: 0, last: 0 };
       setRunning(true);
     } catch (e) {
-      setError(`suono dello scratch non disponibile: ${String(e)}`);
+      setError(tr('calibration.scratchSoundNotAvailable', { error: String(e) }));
     }
   };
 
@@ -112,20 +114,14 @@ export function FreeScratchTest({ settings, onSettings }: Props) {
 
   return (
     <section class="calib-step">
-      <h3>Scratch libero</h3>
-      <p>
-        Gira il piatto e ascolta: il suono deve andare avanti e indietro seguendo la mano, senza
-        click. Regola la <b>sensibilità</b> finché un movimento normale suona a velocità naturale.
-        Controlla anche che gli scratch in su contino come «su».
-      </p>
+      <h3>{tr('calibration.freeScratch')}</h3>
+      <p>{rich('calibration.spinThePlatterAndListenThe')}</p>
       {state.status !== 'connected' && (
-        <p class="notice small">
-          Il giradischi non è collegato: questa prova ha bisogno del piatto.
-        </p>
+        <p class="notice small">{tr('calibration.theTurntableIsNotConnectedThis')}</p>
       )}
       <div class="options">
         <label>
-          Suono
+          {tr('calibration.sound')}
           <select
             value={sample}
             onChange={(e) => setSample(e.currentTarget.value as BuiltinSample)}
@@ -138,7 +134,7 @@ export function FreeScratchTest({ settings, onSettings }: Props) {
           </select>
         </label>
         <label>
-          Sensibilità <b>{settings.scratchGain.toFixed(1)}</b>
+          {rich('calibration.sensitivity', { scratchGain: settings.scratchGain.toFixed(1) })}
           <input
             type="range"
             min={SCRATCH_GAIN_RANGE.min}
@@ -149,7 +145,9 @@ export function FreeScratchTest({ settings, onSettings }: Props) {
           />
         </label>
         <label>
-          Volume scratch <b>{Math.round(settings.scratchVolume * 100)}%</b>
+          {rich('calibration.scratchVolume', {
+            scratchVolume: Math.round(settings.scratchVolume * 100),
+          })}
           <input
             type="range"
             min={0}
@@ -173,14 +171,21 @@ export function FreeScratchTest({ settings, onSettings }: Props) {
             <div class="needle" style={{ left: `${pos * 100}%` }} />
           </div>
           <p>
-            Colpi riconosciuti: su <b>{s.up}</b> · giù <b>{s.down}</b>
-            {s.last !== 0 && <> · ultimo: {s.last > 0 ? '↑ su' : '↓ giù'}</>}
+            {rich('calibration.strokesRecognisedUpDown', { up: s.up, down: s.down })}
+            {s.last !== 0 && (
+              <>
+                {' '}
+                {tr('calibration.last', {
+                  direction: s.last > 0 ? tr('calibration.up') : tr('calibration.down'),
+                })}
+              </>
+            )}
           </p>
-          <button onClick={stop}>Ferma (rosso o Start)</button>
+          <button onClick={stop}>{tr('calibration.stopRedOrStart')}</button>
         </>
       ) : (
         <button class="primary" onClick={() => void start()}>
-          Inizia a scratchare
+          {tr('calibration.startScratching')}
         </button>
       )}
       {error && <p class="error small">{error}</p>}

@@ -2,6 +2,7 @@
 //! One file per difficulty and profile, written by the editor (M7).
 
 use crate::paths;
+use crate::text::msg;
 use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 
@@ -19,7 +20,10 @@ fn valid_id(id: &str) -> bool {
 
 fn chart_file(root: &Path, song_id: &str, diff_id: &str, profile: &str) -> Result<PathBuf, String> {
     if !valid_id(song_id) || !valid_id(diff_id) || !PROFILES.contains(&profile) {
-        return Err(format!("chart non valido: {song_id}/{diff_id}.{profile}"));
+        return Err(msg(
+            "invalidChart",
+            &[&format!("{song_id}/{diff_id}.{profile}")],
+        ));
     }
     Ok(root
         .join(song_id)
@@ -54,7 +58,7 @@ pub fn chart_read(
     match std::fs::read_to_string(&path) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("impossibile leggere {}: {e}", path.display())),
+        Err(e) => Err(msg("cannotRead", &[&path.display(), &e])),
     }
 }
 
@@ -66,12 +70,10 @@ pub fn chart_write(
     profile: String,
     contents: String,
 ) -> Result<String, String> {
-    serde_json::from_str::<serde_json::Value>(&contents)
-        .map_err(|e| format!("chart non valido: {e}"))?;
+    serde_json::from_str::<serde_json::Value>(&contents).map_err(|e| msg("invalidChart", &[&e]))?;
     let path = chart_file(&charts_root(&app)?, &song_id, &diff_id, &profile)?;
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+        std::fs::create_dir_all(dir).map_err(|e| msg("cannotCreate", &[&dir.display(), &e]))?;
     }
     paths::write_atomic(&path, contents.as_bytes())?;
     Ok(path.display().to_string())
@@ -88,7 +90,7 @@ pub fn chart_delete(
     match std::fs::remove_file(&path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("impossibile eliminare {}: {e}", path.display())),
+        Err(e) => Err(msg("cannotDelete", &[&path.display(), &e])),
     }
 }
 
@@ -99,7 +101,7 @@ pub fn chart_profiles(
     diff_id: String,
 ) -> Result<Vec<String>, String> {
     if !valid_id(&song_id) || !valid_id(&diff_id) {
-        return Err(format!("chart non valido: {song_id}/{diff_id}"));
+        return Err(msg("invalidChart", &[&format!("{song_id}/{diff_id}")]));
     }
     Ok(saved_profiles(&charts_root(&app)?, &song_id, &diff_id))
 }

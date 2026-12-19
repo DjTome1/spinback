@@ -1,3 +1,4 @@
+import './language'; // first: the texts of every other module depend on it
 import { render } from 'preact';
 import { App } from './ui/App';
 import { ErrorBoundary } from './ui/ErrorBoundary';

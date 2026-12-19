@@ -4,7 +4,8 @@
  * New or changed difficulties (new MD5 = new id) are computed in the background; the
  * selection screen listens to the progress and shows maps as they become known.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { tr } from '../core/i18n';
+import { invoke } from '../native';
 import { MAP_STATS_VERSION, type MapStatsEntry } from '../core/library/mapStats';
 import type { StatsReply, StatsRequest } from './statsWorker';
 
@@ -109,7 +110,7 @@ class MapStatsService {
         }
         const reply = await new Promise<StatsReply>((resolve, reject) => {
           worker.onmessage = (e: MessageEvent<StatsReply>) => resolve(e.data);
-          worker.onerror = (e) => reject(new Error(e.message || 'errore del worker'));
+          worker.onerror = (e) => reject(new Error(e.message || tr('app.workerError')));
           const req: StatsRequest = { items: ids.map((id, i) => ({ id, text: texts[i] ?? null })) };
           worker.postMessage(req);
         }).catch(() => ({ results: ids.map((id) => ({ id, stats: null })) }));

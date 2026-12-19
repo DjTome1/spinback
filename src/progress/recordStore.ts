@@ -1,5 +1,5 @@
 /** The player's record book: loaded once, saved after every finished play. */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../native';
 import type { Profile } from '../core/convert/params';
 import {
   addAttempt,

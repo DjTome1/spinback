@@ -1,5 +1,7 @@
 /** Typed wrappers around the Rust library/settings commands. */
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { tr } from '../../core/i18n';
+import { Channel } from '@tauri-apps/api/core';
+import { invoke } from '../../native';
 import { open } from '@tauri-apps/plugin-dialog';
 import type { BeatmapEntry, LibraryView, ResolvedMap } from '../../core/library/types';
 
@@ -37,7 +39,7 @@ export async function pickFolders(): Promise<string[]> {
   const res = await open({
     directory: true,
     multiple: true,
-    title: 'Scegli le cartelle delle mappe',
+    title: tr('select.chooseTheMapFolders'),
   });
   if (!res) return [];
   return Array.isArray(res) ? res : [res];

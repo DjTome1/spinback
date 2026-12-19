@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
@@ -32,7 +34,7 @@ type Phase =
   | { kind: 'results'; result: GameResult };
 
 export function GameScreen({ request, preloaded, settings, onSettings, onExit }: Props) {
-  const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: 'Avvio…' });
+  const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: tr('game.starting') });
   const [game, setGame] = useState<LoadedGame | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -57,13 +59,13 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
       ? Promise.resolve(preloaded)
       : request
         ? loadChartContext(request, (step) => !cancelled && setPhase({ kind: 'loading', step }))
-        : Promise.reject(new Error('nessuna mappa scelta'));
+        : Promise.reject(new Error(tr('game.noMapChosen')));
     load
       .then((g) => {
         if (cancelled) return;
         const c = g.chart;
         if (c.notes.length + c.scratches.length + c.fader.length === 0)
-          throw new Error('la conversione non ha prodotto note');
+          throw new Error(tr('game.theConversionProducedNoNotes'));
         setGame(g);
         setPhase({ kind: 'playing' });
       })
@@ -95,8 +97,8 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
         version: game.map.metadata.version,
         tags: [
           PROFILE_LABEL[game.chart.meta.profile],
-          ...(game.edited ? ['modificato'] : []),
-          ...(game.startMs !== undefined ? ['prova dall’editor'] : []),
+          ...(game.edited ? [tr('game.editedTag')] : []),
+          ...(game.startMs !== undefined ? [tr('game.testFromTheEditor')] : []),
         ],
       },
     };
@@ -118,7 +120,7 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
                 return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
               })
               .then((o) => !cancelled && setOutcome(o))
-              .catch((e: unknown) => console.error('profilo non aggiornato', e));
+              .catch((e: unknown) => console.error('profile not updated', e));
           }
         },
         onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
@@ -162,8 +164,8 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
       {phase.kind === 'loading' && <div class="game-center muted">{phase.step}</div>}
       {phase.kind === 'error' && (
         <div class="game-center">
-          <p class="error">Impossibile avviare la partita: {phase.message}</p>
-          <button onClick={onExit}>Torna indietro</button>
+          <p class="error">{tr('game.cannotStartTheGame', { message: phase.message })}</p>
+          <button onClick={onExit}>{tr('game.goBack')}</button>
         </div>
       )}
       {phase.kind === 'playing' && (
@@ -263,23 +265,19 @@ function PauseMenu(props: {
     <div class="pause-overlay" data-nav-root>
       <div class="pause-menu">
         <small class="kicker">{props.title}</small>
-        <h2>Pausa</h2>
+        <h2>{tr('game.pause')}</h2>
         <button class="primary" ref={first} onClick={props.onResume}>
-          Riprendi <small>(Esc / Start)</small>
+          {rich('game.resumeEscStart')}
         </button>
-        <button onClick={props.onRestart}>
-          Ricomincia <small>(R)</small>
-        </button>
-        <button onClick={props.onExit}>
-          Esci <small>(Q)</small>
-        </button>
+        <button onClick={props.onRestart}>{rich('game.restartR')}</button>
+        <button onClick={props.onExit}>{rich('game.quitQ')}</button>
         <VolumeSlider
-          label="Volume"
+          label={tr('game.volume')}
           value={props.volume}
           onChange={(v) => props.onVolume(v, props.scratchVolume)}
         />
         <VolumeSlider
-          label="Volume dello scratch"
+          label={tr('game.scratchVolume')}
           value={props.scratchVolume}
           onChange={(v) => props.onVolume(props.volume, v)}
         />

@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { ControllerProfile } from '../../core/controller/profile';
 import { getController } from '../../input/controller';
@@ -18,7 +19,8 @@ import { CaptureLog } from './CaptureLog';
 type Tab = 'device' | 'wizard' | 'live' | 'capture';
 
 function deviceLabel(d: HidDeviceInfo): string {
-  const name = [d.manufacturer, d.product].filter(Boolean).join(' ') || 'Dispositivo senza nome';
+  const name =
+    [d.manufacturer, d.product].filter(Boolean).join(' ') || tr('inspector.unnamedDevice');
   return `${name} — VID 0x${hex(d.vendorId, 4)} PID 0x${hex(d.productId, 4)}`;
 }
 
@@ -62,7 +64,7 @@ export function InspectorScreen() {
       } catch (e) {
         session.open = false;
         setOpenedPath(null);
-        setMessage(`Impossibile aprire il dispositivo: ${String(e)}`);
+        setMessage(tr('inspector.cannotOpenTheDevice', { error: String(e) }));
       }
     },
     [session],
@@ -81,7 +83,7 @@ export function InspectorScreen() {
       try {
         p = await loadProfile();
       } catch (e) {
-        setMessage(`Profilo controller non valido: ${String(e)}. Rifai la procedura guidata.`);
+        setMessage(tr('inspector.invalidControllerProfileDoThe', { error: String(e) }));
       }
       setProfile(p);
       const list = await refresh();
@@ -96,9 +98,7 @@ export function InspectorScreen() {
         await open(match);
         setTab('live');
       } else if (!p) {
-        setMessage(
-          'Nessun profilo controller salvato: collega il dongle, selezionalo qui sotto, aprilo e poi segui la procedura guidata.',
-        );
+        setMessage(tr('inspector.noControllerProfileSavedPlugIn'));
       }
     })();
     // Leaving the inspector: the app reconnects the profile's device by itself.
@@ -111,26 +111,29 @@ export function InspectorScreen() {
     <div class="inspector">
       <nav class="tabs">
         <button class={tab === 'device' ? 'active' : ''} onClick={() => setTab('device')}>
-          1 · Dispositivo
+          {tr('inspector.1Device')}
         </button>
         <button class={tab === 'wizard' ? 'active' : ''} onClick={() => setTab('wizard')}>
-          2 · Procedura guidata
+          {tr('inspector.2GuidedSetup')}
         </button>
         <button class={tab === 'live' ? 'active' : ''} onClick={() => setTab('live')}>
-          3 · Eventi decodificati
+          {tr('inspector.3DecodedEvents')}
         </button>
         <button class={tab === 'capture' ? 'active' : ''} onClick={() => setTab('capture')}>
-          4 · Log diagnostico
+          {tr('inspector.4DiagnosticLog')}
         </button>
         <span class="status">
           {openedPath ? (
             <>
-              <span class="led on" /> {selected ? deviceLabel(selected) : ''} ·{' '}
-              {session.reportsPerSec} report/s
+              <span class="led on" />{' '}
+              {tr('inspector.reportsS', {
+                device: selected ? deviceLabel(selected) : '',
+                reportsPerSec: session.reportsPerSec,
+              })}
             </>
           ) : (
             <>
-              <span class="led" /> nessun dispositivo aperto
+              <span class="led" /> {tr('inspector.noDeviceOpen')}
             </>
           )}
         </span>
@@ -142,47 +145,53 @@ export function InspectorScreen() {
       {tab === 'device' && (
         <section>
           <div class="actions">
-            <button onClick={() => void refresh()}>Aggiorna elenco</button>
+            <button onClick={() => void refresh()}>{tr('inspector.refreshList')}</button>
             <label class="check">
               <input
                 type="checkbox"
                 checked={showAll}
                 onChange={(e) => setShowAll(e.currentTarget.checked)}
               />{' '}
-              Mostra tutti i dispositivi HID (non solo i controller di gioco)
+              {tr('inspector.showEveryHidDeviceNotJust')}
             </label>
-            {openedPath && <button onClick={() => void close()}>Chiudi dispositivo</button>}
+            {openedPath && (
+              <button onClick={() => void close()}>{tr('inspector.closeDevice')}</button>
+            )}
           </div>
           {visible.length === 0 && (
-            <p class="muted">
-              Nessun controller di gioco trovato. Controlla che il dongle sia collegato, premi
-              «Aggiorna elenco» oppure spunta «Mostra tutti».
-            </p>
+            <p class="muted">{tr('inspector.noGameControllerFoundCheckThat')}</p>
           )}
           <ul class="devices">
             {visible.map((d) => (
               <li key={d.path} class={d.path === openedPath ? 'opened' : ''}>
                 <div>
                   <b>{deviceLabel(d)}</b>
-                  {matchesProfile(d, profile) && <span class="tag">profilo salvato</span>}
+                  {matchesProfile(d, profile) && (
+                    <span class="tag">{tr('inspector.profileSaved')}</span>
+                  )}
                   <div class="muted small">
-                    usage page 0x{hex(d.usagePage, 4)} · usage 0x{hex(d.usage, 4)} · interfaccia{' '}
-                    {d.interfaceNumber}
+                    {tr('inspector.usagePage0xUsage0xInterface', {
+                      usagePage: hex(d.usagePage, 4),
+                      usage: hex(d.usage, 4),
+                      interfaceNumber: d.interfaceNumber,
+                    })}
                   </div>
                 </div>
                 <button class={d.path === openedPath ? '' : 'primary'} onClick={() => void open(d)}>
-                  {d.path === openedPath ? 'Riapri' : 'Apri'}
+                  {d.path === openedPath ? tr('inspector.reopen') : tr('inspector.open')}
                 </button>
               </li>
             ))}
           </ul>
           {openedPath && (
             <>
-              <h3>Report grezzo in tempo reale</h3>
+              <h3>{tr('inspector.rawReportLive')}</h3>
               <HexView session={session} />
               <p class="muted small">
-                Report al secondo: {session.reportsPerSec} (di cui cambiati: {session.changedPerSec}
-                )
+                {tr('inspector.reportsPerSecondChanged', {
+                  reportsPerSec: session.reportsPerSec,
+                  changedPerSec: session.changedPerSec,
+                })}
               </p>
             </>
           )}
@@ -203,7 +212,7 @@ export function InspectorScreen() {
           />
           {openedPath && (
             <aside>
-              <h4>Report grezzo</h4>
+              <h4>{tr('inspector.rawReport')}</h4>
               <HexView session={session} />
             </aside>
           )}
@@ -215,7 +224,7 @@ export function InspectorScreen() {
           <CaptureLog session={session} device={selected} />
           {openedPath && (
             <aside>
-              <h4>Report grezzo</h4>
+              <h4>{tr('inspector.rawReport')}</h4>
               <HexView session={session} />
             </aside>
           )}
@@ -227,7 +236,7 @@ export function InspectorScreen() {
           {openedPath ? (
             <LiveView session={session} />
           ) : (
-            <p class="notice">Apri un dispositivo nella scheda «Dispositivo».</p>
+            <p class="notice">{tr('inspector.openADeviceInTheDevice')}</p>
           )}
         </section>
       )}

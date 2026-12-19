@@ -1,4 +1,6 @@
 /** Option fields shared by the play panel and the settings screen. */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import type { Profile } from '../../core/convert/params';
 import {
   AUDIO_OFFSET_RANGE,
@@ -34,9 +36,9 @@ export function OffsetField(props: {
 }
 
 export const SOURCE_LABEL: Record<ScratchSource, string> = {
-  song: 'Come nel chart',
-  builtin: 'Suoni integrati',
-  user: 'Miei campioni',
+  song: tr('settings.asInTheChart'),
+  builtin: tr('settings.builtInSounds'),
+  user: tr('settings.mySamples'),
 };
 
 export function ScratchOptions({
@@ -54,14 +56,14 @@ export function ScratchOptions({
   return (
     <details class="scratch-options" open={open}>
       <summary>
-        Scratch: suono {SOURCE_LABEL[settings.scratchSource].toLowerCase()}, tasto da tenere{' '}
-        {scratchNeedsButton(settings, profile) ? 'sì' : 'no'}
+        {tr('settings.scratchSoundHoldTheButton', {
+          sound: SOURCE_LABEL[settings.scratchSource].toLowerCase(),
+          yesOrNo: scratchNeedsButton(settings, profile) ? tr('settings.yes') : tr('settings.no'),
+        })}
       </summary>
       <div class="options">
         <label>
-          <span title="Come nel chart: la canzone, oppure i suoni scelti per ogni segmento nell’editor. Le altre voci sostituiscono il suono di tutti i segmenti.">
-            Suono dello scratch
-          </span>
+          <span title={tr('settings.asInTheChartTheSong')}>{tr('settings.scratchSound')}</span>
           <select
             value={settings.scratchSource}
             onChange={(e) => onSettings({ scratchSource: e.currentTarget.value as ScratchSource })}
@@ -73,8 +75,8 @@ export function ScratchOptions({
             ))}
           </select>
         </label>
-        <label title="Bisogna tenere premuto il tasto della corsia mentre si gira il piatto. Automatico: sì in Hard ed Expert.">
-          Scratch con tasto
+        <label title={tr('settings.whetherYouHaveToHoldThe')}>
+          {tr('settings.scratchWithButton')}
           <select
             value={settings.scratchWithButton}
             onChange={(e) =>
@@ -83,13 +85,15 @@ export function ScratchOptions({
               })
             }
           >
-            <option value="auto">Automatico</option>
-            <option value="on">Sì</option>
-            <option value="off">No</option>
+            <option value="auto">{tr('settings.automatic')}</option>
+            <option value="on">{tr('settings.yes2')}</option>
+            <option value="off">{tr('settings.no2')}</option>
           </select>
         </label>
         <label>
-          Volume scratch <b>{Math.round(settings.scratchVolume * 100)}%</b>
+          {rich('settings.scratchVolume', {
+            scratchVolume: Math.round(settings.scratchVolume * 100),
+          })}
           <input
             type="range"
             min={0}
@@ -99,8 +103,8 @@ export function ScratchOptions({
             onInput={(e) => onSettings({ scratchVolume: Number(e.currentTarget.value) })}
           />
         </label>
-        <label title="Quanto veloce suona il disco per un dato movimento del piatto. Si regola meglio nella Calibrazione, prova «Scratch libero».">
-          Sensibilità <b>{settings.scratchGain.toFixed(1)}</b>
+        <label title={tr('settings.howFastTheRecordPlaysFor')}>
+          {rich('settings.sensitivity', { scratchGain: settings.scratchGain.toFixed(1) })}
           <input
             type="range"
             min={SCRATCH_GAIN_RANGE.min}
@@ -110,8 +114,8 @@ export function ScratchOptions({
             onInput={(e) => onSettings({ scratchGain: Number(e.currentTarget.value) })}
           />
         </label>
-        <label title="Di quanto si abbassa la canzone durante i segmenti di scratch.">
-          Canzone durante lo scratch <b>{settings.scratchDuckDb} dB</b>
+        <label title={tr('settings.howMuchTheSongGetsQuieter')}>
+          {rich('settings.songWhileScratchingDb', { scratchDuckDb: settings.scratchDuckDb })}
           <input
             type="range"
             min={SCRATCH_DUCK_RANGE.min}
@@ -121,16 +125,13 @@ export function ScratchOptions({
             onInput={(e) => onSettings({ scratchDuckDb: Number(e.currentTarget.value) })}
           />
         </label>
-        <label
-          class="check"
-          title="Solo nelle mappe senza eventi del crossfader e nella prova di scratch libero."
-        >
+        <label class="check" title={tr('settings.onlyInMapsWithoutCrossfader')}>
           <input
             type="checkbox"
             checked={settings.faderCutsScratch}
             onChange={(e) => onSettings({ faderCutsScratch: e.currentTarget.checked })}
           />
-          Crossfader a sinistra = scratch muto (mappe senza crossfader)
+          {tr('settings.crossfaderLeftScratchMutedMaps')}
         </label>
         <label class="check">
           <input
@@ -138,7 +139,7 @@ export function ScratchOptions({
             checked={settings.scratchFree}
             onChange={(e) => onSettings({ scratchFree: e.currentTarget.checked })}
           />
-          Scratch libero anche fuori dai segmenti (senza punti)
+          {tr('settings.freeScratchOutsideTheSegments')}
         </label>
       </div>
     </details>

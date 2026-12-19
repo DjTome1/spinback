@@ -3,6 +3,8 @@
  * it returns judgement events. Times in ms of song time.
  */
 
+import { tr } from '../i18n';
+
 export interface JudgeWindows {
   perfect: number;
   great: number;
@@ -24,9 +26,9 @@ export const TIMING_WINDOWS: Record<Timing, JudgeWindows> = {
 };
 
 export const TIMING_LABEL: Record<Timing, string> = {
-  normal: 'Normale',
-  strict: 'Severa',
-  pro: 'Molto severa',
+  normal: tr('option.normal'),
+  strict: tr('option.strict'),
+  pro: tr('option.veryStrict'),
 };
 
 export const DEFAULT_WINDOWS: JudgeWindows = TIMING_WINDOWS.normal;

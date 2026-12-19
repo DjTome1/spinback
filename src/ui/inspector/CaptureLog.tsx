@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   CAPTURE_VERSION,
@@ -22,13 +24,13 @@ interface StepDef {
 const tap = (id: string, name: string): StepDef => ({
   id,
   title: name,
-  instruction: `Premi e rilascia ${name} TRE volte, lentamente (circa 1 secondo premuto, 1 secondo rilasciato). Nient'altro.`,
+  instruction: tr('inspector.pressAndReleaseThreeTimes', { name }),
   durationMs: 6500,
 });
 const chord = (id: string, names: string): StepDef => ({
   id,
   title: names,
-  instruction: `Premi INSIEME ${names}, tienili premuti 1 secondo, rilascia. Fallo DUE volte.`,
+  instruction: tr('inspector.pressTogetherHoldThemFor1', { names }),
   durationMs: 5000,
 });
 const move = (id: string, title: string, instruction: string, durationMs = 4000): StepDef => ({
@@ -39,69 +41,79 @@ const move = (id: string, title: string, instruction: string, durationMs = 4000)
 });
 
 const STEPS: StepDef[] = [
-  move('rest', 'Riposo', 'Non toccare NIENTE.', 3000),
-  tap('green', 'il tasto VERDE'),
-  tap('red', 'il tasto ROSSO'),
-  tap('blue', 'il tasto BLU'),
-  tap('euphoria', 'il tasto EUPHORIA'),
+  move('rest', tr('inspector.rest'), tr('inspector.doNotTouchAnything'), 3000),
+  tap('green', tr('inspector.theGreenButton')),
+  tap('red', tr('inspector.theRedButton')),
+  tap('blue', tr('inspector.theBlueButton')),
+  tap('euphoria', tr('inspector.theEuphoriaButton')),
   tap('start', 'START'),
   tap('select', 'SELECT'),
-  tap('ps', 'il tasto PS'),
-  tap('up', 'la croce SU'),
-  tap('down', 'la croce GIÙ'),
-  tap('left', 'la croce SINISTRA'),
-  tap('right', 'la croce DESTRA'),
-  chord('green+red', 'VERDE + ROSSO'),
-  chord('red+blue', 'ROSSO + BLU'),
-  chord('green+blue', 'VERDE + BLU'),
-  chord('green+red+blue', 'VERDE + ROSSO + BLU'),
+  tap('ps', tr('inspector.thePsButton')),
+  tap('up', tr('inspector.theDPadUp')),
+  tap('down', tr('inspector.theDPadDown')),
+  tap('left', tr('inspector.theDPadLeft')),
+  tap('right', tr('inspector.theDPadRight')),
+  chord('green+red', tr('inspector.greenRed')),
+  chord('red+blue', tr('inspector.redBlue')),
+  chord('green+blue', tr('inspector.greenBlue')),
+  chord('green+red+blue', tr('inspector.greenRedBlue')),
   move(
     'platter-fwd-slow',
-    'Piatto avanti lento',
-    'Gira il piatto in AVANTI (senso orario) LENTAMENTE e con continuità.',
+    tr('inspector.platterForwardSlow'),
+    tr('inspector.spinThePlatterForwardClockwise'),
   ),
   move(
     'platter-fwd-fast',
-    'Piatto avanti veloce',
-    'Gira il piatto in AVANTI (senso orario) VELOCE.',
+    tr('inspector.platterForwardFast'),
+    tr('inspector.spinThePlatterForwardClockwise2'),
   ),
   move(
     'platter-bwd-slow',
-    'Piatto indietro lento',
-    'Gira il piatto all’INDIETRO (antiorario) LENTAMENTE.',
+    tr('inspector.platterBackwardSlow'),
+    tr('inspector.spinThePlatterBackward'),
   ),
   move(
     'platter-bwd-fast',
-    'Piatto indietro veloce',
-    'Gira il piatto all’INDIETRO (antiorario) VELOCE.',
+    tr('inspector.platterBackwardFast'),
+    tr('inspector.spinThePlatterBackward2'),
   ),
   move(
     'platter-scratch',
-    'Scratch',
-    'Fai scratch: avanti e indietro velocemente, come un DJ, con colpi brevi.',
+    tr('inspector.scratch'),
+    tr('inspector.scratchBackAndForthQuicklyLike'),
     5000,
   ),
   move(
     'green+platter',
-    'Verde + piatto',
-    'Tieni premuto VERDE e intanto gira il piatto avanti e indietro.',
+    tr('inspector.greenPlatter'),
+    tr('inspector.holdGreenAndMeanwhileSpinThe'),
     5000,
   ),
   move(
     'fader-sweep',
-    'Crossfader: corsa completa',
-    'Muovi il crossfader LENTAMENTE da tutto a sinistra a tutto a destra e ritorno, due volte.',
+    tr('inspector.crossfaderFullTravel'),
+    tr('inspector.moveTheCrossfaderSlowlyFromFar'),
     7000,
   ),
-  move('fader-left', 'Crossfader a sinistra', 'Crossfader TUTTO A SINISTRA, fermo.', 2000),
-  move('fader-center', 'Crossfader al centro', 'Crossfader al CENTRO, fermo.', 2000),
-  move('fader-right', 'Crossfader a destra', 'Crossfader TUTTO A DESTRA, fermo.', 2000),
   move(
-    'knob-sweep',
-    'Manopola effetti',
-    'Gira la manopola effetti LENTAMENTE in senso orario per un giro completo (o fino al fine corsa), poi torna indietro allo stesso modo.',
-    8000,
+    'fader-left',
+    tr('inspector.crossfaderLeft'),
+    tr('inspector.crossfaderAllTheWayLeftStill'),
+    2000,
   ),
+  move(
+    'fader-center',
+    tr('inspector.crossfaderCentre'),
+    tr('inspector.crossfaderInTheCentreStill'),
+    2000,
+  ),
+  move(
+    'fader-right',
+    tr('inspector.crossfaderRight'),
+    tr('inspector.crossfaderAllTheWayRightStill'),
+    2000,
+  ),
+  move('knob-sweep', tr('inspector.effectsKnob'), tr('inspector.turnTheEffectsKnobSlowly'), 8000),
 ];
 
 type Phase = 'idle' | 'prepare' | 'recording' | 'review';
@@ -227,7 +239,7 @@ export function CaptureLog({ session, device }: Props) {
   });
 
   if (!device || !session.open)
-    return <p class="notice">Prima apri il dongle nella scheda «Dispositivo».</p>;
+    return <p class="notice">{tr('inspector.firstOpenTheDongleInThe')}</p>;
 
   const rec = step ? steps[step.id] : undefined;
   const changes = rec ? changedBytes(rec.reports.map(([, h]) => fromHex(h))) : [];
@@ -235,8 +247,7 @@ export function CaptureLog({ session, device }: Props) {
   return (
     <div class="wizard">
       <p class="muted small">
-        Registra i report grezzi mentre fai un'azione alla volta. Il file si salva da solo dopo ogni
-        passo{savedPath ? `: ${savedPath}` : '.'}
+        {tr('inspector.recordTheRawReportsWhileYou', { path: savedPath ? `: ${savedPath}` : '.' })}
       </p>
       {error && <p class="error">{error}</p>}
       <div class="stepper">
@@ -251,17 +262,15 @@ export function CaptureLog({ session, device }: Props) {
 
       {done ? (
         <div>
-          <h3>Log completato ✔</h3>
-          <p>
-            Salvato in <code>{savedPath}</code>. Dimmi in chat che hai finito: lo leggo io.
-          </p>
-          <button onClick={() => setIdx(0)}>Torna al primo passo</button>
+          <h3>{tr('inspector.logCompleted')}</h3>
+          <p>{rich('inspector.savedInAttachThisFileWhen', { savedPath })}</p>
+          <button onClick={() => setIdx(0)}>{tr('inspector.backToTheFirstStep')}</button>
         </div>
       ) : (
         step && (
           <>
             <h3>
-              Passo {idx + 1}/{STEPS.length}: {step.title}
+              {tr('inspector.step', { step: idx + 1, count: STEPS.length, title: step.title })}
             </h3>
             <p class="instruction">{step.instruction}</p>
             {(phase === 'prepare' || phase === 'recording') && (
@@ -269,25 +278,27 @@ export function CaptureLog({ session, device }: Props) {
                 <div class={`recbar ${phase}`}>
                   <div style={{ width: `${Math.min(1, progress) * 100}%` }} />
                 </div>
-                <p>{phase === 'prepare' ? 'Preparati…' : '● Registrazione in corso'}</p>
+                <p>{phase === 'prepare' ? tr('inspector.getReady') : tr('inspector.recording')}</p>
               </div>
             )}
             {phase === 'review' && rec && (
               <div class="result">
-                <p class="muted small">{rec.reports.length} report ricevuti.</p>
+                <p class="muted small">
+                  {tr('inspector.reportsReceived', { count: rec.reports.length })}
+                </p>
                 {changes.length === 0 ? (
-                  <p class="warn">Nessun byte è cambiato.</p>
+                  <p class="warn">{tr('inspector.noByteChanged')}</p>
                 ) : (
                   <table class="summary">
                     <tbody>
                       {changes.map((c) => (
                         <tr key={c.byte}>
-                          <td>byte {c.byte}</td>
+                          <td>{tr('inspector.byte', { byte: c.byte })}</td>
                           <td>
-                            <code>bit {bits(c.mask)}</code>
+                            <code>{tr('inspector.bit', { bits: bits(c.mask) })}</code>
                           </td>
                           <td class="muted small">
-                            valori: {c.values.map((v) => hex(v)).join(' ')}
+                            {tr('inspector.values', { map: c.values.map((v) => hex(v)).join(' ') })}
                           </td>
                         </tr>
                       ))}
@@ -299,19 +310,19 @@ export function CaptureLog({ session, device }: Props) {
             <div class="actions">
               {phase === 'idle' && (
                 <button class="primary" onClick={() => void start()}>
-                  Registra (Invio)
+                  {tr('inspector.recordEnter')}
                 </button>
               )}
               {phase === 'review' && (
                 <>
                   <button class="primary" onClick={advance}>
-                    Avanti (Invio)
+                    {tr('inspector.nextEnter')}
                   </button>
-                  <button onClick={() => void start()}>Ripeti (R)</button>
+                  <button onClick={() => void start()}>{tr('inspector.repeatR')}</button>
                 </>
               )}
               {(phase === 'idle' || phase === 'review') && (
-                <button onClick={advance}>Salta (S)</button>
+                <button onClick={advance}>{tr('inspector.skipS')}</button>
               )}
             </div>
           </>

@@ -6,6 +6,7 @@
  * on strong accents: big chords in the original or strong low-band onsets. Pure and
  * deterministic.
  */
+import { tr } from '../i18n';
 import { noveltyAt, onsetsIn, type AudioAnalysis } from '../audio/analysis';
 import type { FaderEvent, FaderPos, ScratchSegment } from '../chart/types';
 import type { ConverterParams, FaderDensity } from '../convert/params';
@@ -204,13 +205,19 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
   bars.forEach((b, i) => {
     if (b.index % rule.phraseBars === 0) {
       const big = b.index % (rule.phraseBars * 2) === 0;
-      add(i, big ? 1.2 : 1, big ? 'inizio di frase lunga' : 'inizio di frase');
-    } else if (rule.halfPhrases && half >= 2 && b.index % half === 0) add(i, 0.5, 'metà frase');
+      add(
+        i,
+        big ? 1.2 : 1,
+        big ? tr('generate.startOfALongPhrase') : tr('generate.startOfAPhrase'),
+      );
+    } else if (rule.halfPhrases && half >= 2 && b.index % half === 0)
+      add(i, 0.5, tr('generate.middleOfAPhrase'));
   });
   // Kiai changes are not always on a downbeat: nearest measure start.
   for (const k of kiai) {
-    if (k.start >= first && k.start <= last) add(nearestBar(k.start), 2, 'inizio del kiai');
-    if (k.end >= first && k.end < last) add(nearestBar(k.end), 1.5, 'fine del kiai');
+    if (k.start >= first && k.start <= last)
+      add(nearestBar(k.start), 2, tr('generate.startOfTheKiai'));
+    if (k.end >= first && k.end < last) add(nearestBar(k.end), 1.5, tr('generate.endOfTheKiai'));
   }
   if (analysis) {
     const values = bars.map((b) => noveltyAt(analysis, b.time, NOVELTY_BARS * b.length));
@@ -225,7 +232,7 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
     values.forEach((v, i) => {
       if (v < threshold) return;
       if (values.slice(Math.max(0, i - 2), i + 3).some((y) => y > v)) return;
-      add(i, 1 + v / max, `cambio di energia (novità ${v.toFixed(1)} dB)`);
+      add(i, 1 + v / max, tr('generate.changeOfEnergyNoveltyDb', { novelty: v.toFixed(1) }));
     });
   }
 
@@ -290,7 +297,8 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
     for (let i = 1; i <= notes.length; i++) {
       if (i < notes.length && notes[i]!.time - notes[rowStart]!.time <= ROW_TOLERANCE_MS) continue;
       const cols = new Set(notes.slice(rowStart, i).map((n) => n.column)).size;
-      if (cols >= bigChord) accents.set(notes[rowStart]!.time, `accordo di ${cols} note`);
+      if (cols >= bigChord)
+        accents.set(notes[rowStart]!.time, tr('generate.chordOfNotes', { cols }));
       rowStart = i;
     }
     if (analysis)
@@ -298,7 +306,7 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
         if (o.s >= KICK_STRENGTH) {
           const t = grid.snap(o.t, 2);
           if (Math.abs(t - o.t) <= 35 && !accents.has(t))
-            accents.set(t, `cassa forte (${o.s.toFixed(2)})`);
+            accents.set(t, tr('generate.strongKick', { strength: o.s.toFixed(2) }));
         }
     const inKiai = (t: number) => kiai.some((k) => t >= k.start && t < k.end);
     let lastSpike = -Infinity;
@@ -320,7 +328,11 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
       if (clash) continue;
       // Spikes need a place to come back to: none before the first move.
       if (moves.length === 0 || t < moves[0]!.time + FADER_MIN_GAP_MS) continue;
-      spikes.push({ time: t, returnTime, reasons: [kiaiHere ? `${why}, nel kiai` : why] });
+      spikes.push({
+        time: t,
+        returnTime,
+        reasons: [kiaiHere ? tr('generate.inTheKiai', { why }) : why],
+      });
       lastSpike = t;
       lastReturn = returnTime;
     }
@@ -362,7 +374,7 @@ export function generateFader(input: FaderGenInput): FaderGenResult {
   return { events, info };
 }
 
-/** Fader invariants (spec §9.2); Italian messages, empty = valid. */
+/** Fader invariants (spec §9.2); messages, empty = valid. */
 export function validateFader(
   events: readonly FaderEvent[],
   params: ConverterParams,
@@ -374,21 +386,24 @@ export function validateFader(
   let busyUntil = -Infinity;
   for (const e of events) {
     if (e.time < busyUntil + FADER_MIN_GAP_MS - 0.5)
-      errors.push(`${e.id}: meno di ${FADER_MIN_GAP_MS} ms dall'evento precedente`);
+      errors.push(tr('generate.lessThanMsAfterThePrevious', { id: e.id, min: FADER_MIN_GAP_MS }));
     if (e.kind === 'move') {
-      if (e.to === pos) errors.push(`${e.id}: move verso la posizione in cui si è già`);
+      if (e.to === pos) errors.push(tr('generate.moveToThePositionItIs', { id: e.id }));
       pos = e.to;
       busyUntil = e.time;
     } else {
-      if (free) errors.push(`${e.id}: spike in ${params.profile}`);
+      if (free) errors.push(tr('generate.spikeIn', { id: e.id, profile: params.profile }));
       if (e.returnTime === undefined || e.returnTime <= e.time || !e.returnTo)
-        errors.push(`${e.id}: spike senza ritorno valido`);
-      if (e.returnTo !== pos) errors.push(`${e.id}: lo spike non torna alla posizione attuale`);
-      if (e.to === e.returnTo) errors.push(`${e.id}: spike verso la posizione attuale`);
+        errors.push(tr('generate.spikeWithoutAValidReturn', { id: e.id }));
+      if (e.returnTo !== pos) errors.push(tr('generate.theSpikeDoesNotReturnTo', { id: e.id }));
+      if (e.to === e.returnTo)
+        errors.push(tr('generate.spikeTowardsTheCurrentPosition', { id: e.id }));
       busyUntil = e.returnTime ?? e.time;
     }
     if (free && scratchSegments.some((s) => e.time >= s.start && e.time <= s.end))
-      errors.push(`${e.id}: evento fader dentro un segmento di scratch in ${params.profile}`);
+      errors.push(
+        tr('generate.crossfaderEventInsideAScratch', { id: e.id, profile: params.profile }),
+      );
   }
   return errors.slice(0, 20);
 }

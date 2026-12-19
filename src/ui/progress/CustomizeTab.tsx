@@ -2,6 +2,7 @@
  * Customization: one category at a time in a side panel, while the rest of the window shows
  * the choice on the real scene or on the real track.
  */
+import { tr } from '../../core/i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { achievementById } from '../../core/progress/achievements';
 import {
@@ -20,13 +21,15 @@ import { Avatar } from './Avatar';
 import { CUSTOMIZE_VIEW, type CustomizeView } from './customizeFocus';
 
 function unlockText(u: Unlock): string {
-  if (u.type === 'level') return `Livello ${u.level}`;
+  if (u.type === 'level') return tr('career.level', { level: u.level });
   if (u.type === 'achievement') {
     const a = achievementById(u.id);
     // A secret achievement stays secret here too.
-    return a?.hidden ? 'Achievement segreto' : `Achievement «${a?.name ?? u.id}»`;
+    return a?.hidden
+      ? tr('career.secretAchievement')
+      : tr('career.achievement', { name: a?.name ?? u.id });
   }
-  return 'Libero';
+  return tr('career.free');
 }
 
 function Thumb({ spec }: { spec: ThumbSpec }) {
@@ -110,7 +113,7 @@ export function CustomizeTab({
   const all = cosmeticsOf(kind);
   return (
     <div class="customize-tab">
-      <nav class="kind-list" aria-label="Categorie">
+      <nav class="kind-list" aria-label={tr('career.categories')}>
         {COSMETIC_KINDS.map((k) => {
           const items = cosmeticsOf(k.kind);
           const got = items.filter((c) => isUnlocked(c, player)).length;
@@ -141,12 +144,16 @@ export function CustomizeTab({
                 class={`cosmetic ${open ? '' : 'locked'} ${current === c.id ? 'equipped' : ''}`}
                 disabled={!open}
                 onClick={() => equip(c.id)}
-                title={open ? c.name : `Bloccato: ${unlockText(c.unlock)}`}
+                title={open ? c.name : tr('career.locked', { unlockText: unlockText(c.unlock) })}
               >
                 <CosmeticPreview c={c} />
                 {c.kind !== 'title' && <span class="cosmetic-name">{c.name}</span>}
                 <small class="cosmetic-unlock">
-                  {current === c.id ? 'In uso' : open ? 'Scegli' : `🔒 ${unlockText(c.unlock)}`}
+                  {current === c.id
+                    ? tr('career.inUse')
+                    : open
+                      ? tr('career.choose')
+                      : `🔒 ${unlockText(c.unlock)}`}
                 </small>
               </button>
             );

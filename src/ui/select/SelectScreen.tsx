@@ -5,6 +5,8 @@
  * from the original star rating; charts over 1000 elements are not offered.
  * Turntable: green plays, red goes back, blue cycles the profile, Euphoria toggles the preview.
  */
+import { currentLocale, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getPreview } from '../../audio/preview';
 import { PROFILES } from '../../core/convert/params';
@@ -28,20 +30,20 @@ import { SongDetails } from './SongDetails';
 import { SongGrid } from './SongGrid';
 
 const SORT_LABEL: Record<SongSort, string> = {
-  title: 'Titolo',
-  artist: 'Artista',
+  title: tr('select.title'),
+  artist: tr('select.artist'),
   bpm: 'BPM',
-  difficulty: 'Difficoltà',
-  length: 'Durata, dalle brevi',
-  lengthDesc: 'Durata, dalle lunghe',
+  difficulty: tr('select.difficulty'),
+  length: tr('select.lengthShortestFirst'),
+  lengthDesc: tr('select.lengthLongestFirst'),
 };
 const COMPLETION_LABEL: Record<CompletionFilter, string> = {
-  all: 'Tutti',
-  played: 'Giocati',
-  unplayed: 'Da giocare',
+  all: tr('select.all2'),
+  played: tr('select.played'),
+  unplayed: tr('select.notPlayed'),
 };
 const KEYS_LABEL = (k: KeysFilter) =>
-  k === 'all' ? 'Tutti i tasti' : k === 'many' ? '8K+' : `${k}K`;
+  k === 'all' ? tr('select.anyKeys') : k === 'many' ? '8K+' : `${k}K`;
 const PREVIEW_DELAY_MS = 380;
 
 export interface SelectProps {
@@ -216,12 +218,10 @@ export function SelectScreen(props: SelectProps) {
       onKeyDown={onKeyDown}
     >
       <header class="select-head">
-        <button class="back" onClick={props.onBack} title="Torna al menu (Esc, rosso)">
-          ‹ Menu
+        <button class="back" onClick={props.onBack} title={tr('select.backToTheMenuEscRed')}>
+          {tr('select.menu')}
         </button>
-        <h1 class="screen-title">
-          Scegli il <span>brano</span>
-        </h1>
+        <h1 class="screen-title">{rich('select.chooseASong')}</h1>
         <nav class="cat-tabs">
           {(['all', 'easy', 'medium', 'hard'] as const).map((c) => (
             <button
@@ -234,37 +234,37 @@ export function SelectScreen(props: SelectProps) {
           ))}
         </nav>
         <div class="select-tools">
-          <div class="view-toggle" title="Vista (V)">
+          <div class="view-toggle" title={tr('select.viewV')}>
             <button
               class={!grid ? 'active' : ''}
               onClick={() => onSettings({ selectView: 'crate' })}
               tabIndex={-1}
             >
-              Dischi
+              {tr('select.records')}
             </button>
             <button
               class={grid ? 'active' : ''}
               onClick={() => onSettings({ selectView: 'grid' })}
               tabIndex={-1}
             >
-              Griglia
+              {tr('select.grid')}
             </button>
           </div>
           <input
             ref={searchRef}
             type="search"
-            placeholder="Cerca titolo, artista, mapper…  ( / )"
+            placeholder={tr('select.searchTitleArtistMapper')}
             value={search}
             onInput={(e) => setSearch(e.currentTarget.value)}
           />
           <select
             value={sort}
             onChange={(e) => onSettings({ selectSort: e.currentTarget.value as SongSort })}
-            title="Ordina per"
+            title={tr('select.sortBy')}
           >
             {(Object.keys(SORT_LABEL) as SongSort[]).map((k) => (
               <option key={k} value={k}>
-                Ordina: {SORT_LABEL[k]}
+                {tr('select.sort', { order: SORT_LABEL[k] })}
               </option>
             ))}
           </select>
@@ -298,20 +298,22 @@ export function SelectScreen(props: SelectProps) {
         <div class="select-progress">
           {lib.scanning ? (
             <>
-              Scansione della libreria
+              {tr('select.scanningTheLibrary')}
               {lib.scanProgress && (
                 <>
                   {' '}
-                  {lib.scanProgress.done.toLocaleString('it')}/
-                  {lib.scanProgress.total.toLocaleString('it')}
+                  {lib.scanProgress.done.toLocaleString(currentLocale())}/
+                  {lib.scanProgress.total.toLocaleString(currentLocale())}
                 </>
               )}
               …
             </>
           ) : (
             <>
-              Analisi delle mappe (stelle e note): {lib.stats.done.toLocaleString('it')} /{' '}
-              {lib.stats.total.toLocaleString('it')} — solo la prima volta
+              {tr('select.analysingTheMapsStarsAndNotes', {
+                done: lib.stats.done.toLocaleString(currentLocale()),
+                total: lib.stats.total.toLocaleString(currentLocale()),
+              })}
             </>
           )}
           <span class="bar">
@@ -333,22 +335,23 @@ export function SelectScreen(props: SelectProps) {
       <div class="select-main">
         {noFolders ? (
           <div class="select-empty">
-            <h2>Nessuna cartella di mappe</h2>
-            <p>
-              Aggiungi la cartella delle tue mappe osu!mania (per esempio <code>osu!\Songs</code>, o
-              cartelle con file <code>.osz</code>). I file originali non vengono mai modificati.
-            </p>
+            <h2>{tr('select.noMapFolders')}</h2>
+            <p>{rich('select.addTheFolderWithYourOsu')}</p>
             <button class="primary" onClick={props.onOpenSettings}>
-              Apri le impostazioni
+              {tr('select.openTheSettings')}
             </button>
           </div>
         ) : songs.length === 0 ? (
           <div class="select-empty">
-            <h2>{lib.diffs.length === 0 && analysing ? 'Analisi in corso…' : 'Nessun brano'}</h2>
+            <h2>
+              {lib.diffs.length === 0 && analysing
+                ? tr('select.analysisInProgress')
+                : tr('select.noSongs')}
+            </h2>
             <p class="muted">
               {lib.diffs.length === 0 && analysing
-                ? 'I brani compaiono man mano che vengono analizzati.'
-                : 'Nessun brano con questi filtri. Le mappe con più di 1000 note in tutti i profili non sono giocabili.'}
+                ? tr('select.songsShowUpAsTheyAre')
+                : tr('select.noSongsMatchTheseFiltersMaps')}
             </p>
           </div>
         ) : (
@@ -390,20 +393,19 @@ export function SelectScreen(props: SelectProps) {
       <footer class="select-foot muted small">
         <span>
           {grid ? (
-            <>
-              <kbd>frecce</kbd> brano · <kbd>[ ]</kbd> / piatto difficoltà ·{' '}
-            </>
+            <>{rich('select.arrowsSongPlatterDifficulty')} </>
           ) : (
-            <>
-              <kbd>↑↓</kbd> / piatto brano · <kbd>←→</kbd> difficoltà ·{' '}
-            </>
+            <>{rich('select.platterSongDifficulty')} </>
           )}
-          <kbd>P</kbd> / blu profilo · <kbd>Spazio</kbd> / euphoria anteprima · <kbd>Invio</kbd> /
-          verde gioca · <kbd>Esc</kbd> / rosso indietro · <kbd>V</kbd> vista
+          {rich('select.pBlueProfileSpaceEuphoria')}
         </span>
         <span>
-          {songs.length.toLocaleString('it')} brani ·{' '}
-          {songs.reduce((n, s) => n + s.diffs.length, 0).toLocaleString('it')} difficoltà
+          {tr('select.songsDifficulties', {
+            songs: songs.length.toLocaleString(currentLocale()),
+            difficulties: songs
+              .reduce((n, s) => n + s.diffs.length, 0)
+              .toLocaleString(currentLocale()),
+          })}
         </span>
       </footer>
     </div>

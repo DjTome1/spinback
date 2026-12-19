@@ -3,6 +3,7 @@
  * near the bottom), drawn on a 2D canvas. Columns: bars ruler, waveform, the three lanes,
  * scratch segments, crossfader (L/C/R) and kiai. Also the hit test for the pointer.
  */
+import { tr } from '../core/i18n';
 import { peakBetween, type Waveform } from '../core/audio/waveform';
 import type {
   ChartNote,
@@ -49,12 +50,12 @@ function buildColumns(): Column[] {
     cols.push({ ...c, x });
     x += c.w + gap;
   };
-  add({ kind: 'ruler', w: 58, label: 'Battute' });
-  add({ kind: 'wave', w: 110, label: 'Onda' }, GAP);
-  (['V', 'R', 'B'] as const).forEach((label, i) =>
+  add({ kind: 'ruler', w: 58, label: tr('editor.bars') });
+  add({ kind: 'wave', w: 110, label: tr('editor.wave') }, GAP);
+  [...tr('editor.laneLetters')].forEach((label, i) =>
     add({ kind: 'lane', lane: i as Lane, w: 66, label }, i === 2 ? GAP : 0),
   );
-  add({ kind: 'scratch', w: 46, label: 'Scratch' }, GAP);
+  add({ kind: 'scratch', w: 46, label: tr('editor.scratch') }, GAP);
   (['L', 'C', 'R'] as const).forEach((pos, i) =>
     add({ kind: 'fader', pos, w: 30, label: pos }, i === 2 ? GAP : 0),
   );
@@ -274,7 +275,7 @@ function drawWaveform(ctx: CanvasRenderingContext2D, s: DrawState) {
     ctx.fillRect(col.x, yA - 2, col.w, 4);
     ctx.font = '10px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('suono scratch', col.x + 4, yA - 6);
+    ctx.fillText(tr('editor.scratchSound'), col.x + 4, yA - 6);
   }
 }
 

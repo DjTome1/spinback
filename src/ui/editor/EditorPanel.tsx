@@ -1,4 +1,6 @@
 /** Editor side panel: selection tools, sound of a scratch segment, regeneration, warnings. */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useState } from 'preact/hooks';
 import { getAudioEngine } from '../../audio/engine';
 import { fragmentFor, playFragment, type UserSample } from '../../audio/scratch';
@@ -15,10 +17,10 @@ export interface RegenParams {
 }
 
 const DENSITY_LABEL: Record<FaderDensity, string> = {
-  low: 'pochi (1 ogni 16 battute)',
-  medium: 'normali (1 ogni 8)',
-  high: 'tanti (1 ogni 6) + spike',
-  highSpikes: 'tantissimi (1 ogni 4) + più spike',
+  low: tr('editor.few1Every16Bars'),
+  medium: tr('editor.normal1Every8'),
+  high: tr('editor.many1Every6Spikes'),
+  highSpikes: tr('editor.lots1Every4MoreSpikes'),
 };
 const SAMPLE_LEN = { min: 60, max: 1000 };
 
@@ -46,47 +48,51 @@ export function EditorPanel(p: Props) {
   return (
     <aside class="editor-panel">
       <section>
-        <h3>Selezione</h3>
+        <h3>{tr('editor.selection')}</h3>
         <p class="small muted">
           {any
             ? [
-                notes && `${notes} note`,
-                strokes && `${strokes} colpi`,
-                segs && `${segs} segmenti`,
-                fader && `${fader} crossfader`,
+                notes && tr('editor.notes', { notes }),
+                strokes && tr('editor.strokes', { strokes }),
+                segs && tr('editor.segments', { segs }),
+                fader && tr('editor.crossfader', { fader }),
               ]
                 .filter(Boolean)
                 .join(' · ')
-            : 'Niente: clicca un elemento o trascina un riquadro (strumento Seleziona).'}
+            : tr('editor.nothingClickAnElementOrDrag')}
         </p>
         <div class="editor-buttons">
-          <button disabled={!any} onClick={actions.delete} title="Canc">
-            Elimina
+          <button disabled={!any} onClick={actions.delete} title={tr('editor.del')}>
+            {tr('editor.delete')}
           </button>
-          <button disabled={!any} onClick={actions.mirror} title="M: verde ↔ blu, L ↔ R">
-            Specchia
+          <button disabled={!any} onClick={actions.mirror} title={tr('editor.mGreenBlueLR')}>
+            {tr('editor.mirror')}
           </button>
           <button disabled={notes < 2} onClick={actions.toScratch} title="X">
-            Note → scratch
+            {tr('editor.notesScratch')}
           </button>
           <button disabled={strokes + segs === 0} onClick={actions.toNotes} title="N">
-            Scratch → note
+            {tr('editor.scratchNotes')}
           </button>
-          <button disabled={strokes === 0} onClick={actions.strokeDir} title="D: su → giù → libero">
-            Direzione colpi
+          <button
+            disabled={strokes === 0}
+            onClick={actions.strokeDir}
+            title={tr('editor.dUpDownFree')}
+          >
+            {tr('editor.strokeDirection')}
           </button>
           <button disabled={!any} onClick={actions.copy} title="Ctrl+C">
-            Copia
+            {tr('editor.copy')}
           </button>
-          <button onClick={actions.paste} title="Ctrl+V: incolla al cursore">
-            Incolla
+          <button onClick={actions.paste} title={tr('editor.ctrlVPasteAtTheCursor')}>
+            {tr('editor.paste')}
           </button>
           <button
             disabled={!any}
             onClick={actions.unlock}
-            title="Toglie il blocco: rigenerando, questi elementi possono cambiare di nuovo"
+            title={tr('editor.removesTheLockTheseElementsCan')}
           >
-            Sblocca
+            {tr('editor.unlock')}
           </button>
         </div>
       </section>
@@ -103,14 +109,19 @@ export function EditorPanel(p: Props) {
       )}
 
       <section>
-        <h3>Rigenera intorno ai blocchi</h3>
+        <h3>{tr('editor.regenerateAroundTheLocks')}</h3>
         <p class="small muted">
-          Gli elementi modificati a mano (pallino bianco) restano dove sono; il resto viene
-          rigenerato e si adatta. Profilo <b>{chart.meta.profile}</b>
-          {p.usedAnalysis ? ', con l’analisi audio.' : ', senza analisi audio.'}
+          {rich('editor.elementsEditedByHandWhiteDot', {
+            profile: chart.meta.profile,
+            analysis: p.usedAnalysis
+              ? tr('editor.withTheAudioAnalysis')
+              : tr('editor.withoutAudioAnalysis'),
+          })}
         </p>
         <label class="stack">
-          Scratch: <b>{Math.round(p.regen.scratchCoverage * 100)}%</b> della canzone
+          {rich('editor.scratchOfTheSong', {
+            scratchCoverage: Math.round(p.regen.scratchCoverage * 100),
+          })}
           <input
             type="range"
             min={0}
@@ -123,7 +134,7 @@ export function EditorPanel(p: Props) {
           />
         </label>
         <label class="stack">
-          Crossfader
+          {tr('editor.crossfader2')}
           <select
             value={p.regen.faderDensity}
             onChange={(e) =>
@@ -137,9 +148,13 @@ export function EditorPanel(p: Props) {
             ))}
           </select>
         </label>
-        <label class="stack" title="Note al secondo al massimo, su finestre di 2 s">
-          Densità note:{' '}
-          <b>{p.regen.maxNps === null ? 'senza limite' : `max ${p.regen.maxNps} al secondo`}</b>
+        <label class="stack" title={tr('editor.maximumNotesPerSecondOver2')}>
+          {rich('editor.noteDensity', {
+            density:
+              p.regen.maxNps === null
+                ? tr('editor.noLimit')
+                : tr('editor.maxPerSecond', { maxNps: p.regen.maxNps }),
+          })}
           <input
             type="range"
             min={2}
@@ -153,23 +168,30 @@ export function EditorPanel(p: Props) {
           />
         </label>
         <button class="primary" onClick={actions.regenerate}>
-          Rigenera
+          {tr('editor.regenerate')}
         </button>
       </section>
 
       <section>
-        <h3>Chart</h3>
+        <h3>{tr('editor.chart')}</h3>
         <p class="small">
-          {chart.notes.length} note ({chart.notes.filter((n) => n.endTime !== undefined).length}{' '}
-          hold) · {chart.scratches.length} colpi in {chart.scratchSegments.length} segmenti ·{' '}
-          {chart.fader.length} crossfader · {chart.euphoria.length} frasi euphoria ·{' '}
-          {chart.effects.length} zone manopola · <b>{lockedCount(chart)}</b> bloccati
+          {rich('editor.notesHoldsStrokesInSegments', {
+            notes: chart.notes.length,
+            holds: chart.notes.filter((n) => n.endTime !== undefined).length,
+            strokes: chart.scratches.length,
+            segments: chart.scratchSegments.length,
+            moves: chart.fader.length,
+            phrases: chart.euphoria.length,
+            zones: chart.effects.length,
+            locked: lockedCount(chart),
+          })}
         </p>
         {p.warnings.length > 0 ? (
           <details class="editor-warnings">
             <summary class="small">
-              ⚠ {p.warnings.length >= 20 ? '20+' : p.warnings.length} regole non rispettate
-              (permesse, ma da controllare)
+              {tr('editor.rulesNotFollowedAllowedBut', {
+                count: p.warnings.length >= 20 ? '20+' : p.warnings.length,
+              })}
             </summary>
             <ul class="small">
               {p.warnings.map((w, i) => (
@@ -178,36 +200,20 @@ export function EditorPanel(p: Props) {
             </ul>
           </details>
         ) : (
-          <p class="small muted">Tutte le regole del profilo rispettate.</p>
+          <p class="small muted">{tr('editor.everyRuleOfTheProfileIs')}</p>
         )}
       </section>
 
       <details class="editor-help small">
-        <summary>Comandi</summary>
+        <summary>{tr('editor.controls')}</summary>
         <ul>
-          <li>
-            <b>Seleziona (1)</b>: clic = seleziona, Maiusc/Ctrl+clic = aggiungi, trascina = sposta
-            (anche di corsia), trascina il vuoto = riquadro. Trascina la fine di una hold per
-            allungarla.
-          </li>
-          <li>
-            <b>Disegna (2)</b>: clic in una corsia = nota, trascina in su = hold; dentro un segmento
-            di scratch = colpo. Nel crossfader: clic = move verso L/C/R, Maiusc+clic = spike.
-          </li>
-          <li>Tasto destro = elimina. Alt = senza aggancio alla griglia.</li>
-          <li>
-            Rotella = scorre (Maiusc: di una battuta), Ctrl+rotella o +/− = zoom, ↑/↓ PagSu/PagGiù =
-            sposta il cursore, ←/→ = sposta le note selezionate di corsia.
-          </li>
-          <li>
-            Spazio = play/pausa, T = prova da qui, Ctrl+Z/Y = annulla/ripeti, Ctrl+C/X/V, Ctrl+A,
-            Ctrl+S, M specchia, X note → scratch, N scratch → note, D direzione, Esc deseleziona.
-          </li>
-          <li>Clic sul righello o sull’onda = sposta il cursore.</li>
-          <li>
-            Ultima colonna: kiai (arancio), frasi euphoria (azzurro) e zone della manopola (viola).
-            Si rigenerano da sole con il chart.
-          </li>
+          <li>{rich('editor.select1ClickSelectShiftCtrl')}</li>
+          <li>{rich('editor.draw2ClickInALane')}</li>
+          <li>{tr('editor.rightClickDeleteAltNoSnapping')}</li>
+          <li>{tr('editor.wheelScrollShiftOneBarCtrl')}</li>
+          <li>{tr('editor.spacePlayPauseTTestFrom')}</li>
+          <li>{tr('editor.clickOnTheRulerOrThe')}</li>
+          <li>{tr('editor.lastColumnKiaiOrangeEuphoria')}</li>
         </ul>
       </details>
     </aside>
@@ -239,37 +245,33 @@ function SegmentSound(props: {
   };
   return (
     <section>
-      <h3>Suono del segmento</h3>
+      <h3>{tr('editor.soundOfTheSegment')}</h3>
       <div class="seg">
         <button class={sample.source === 'song' ? 'active' : ''} onClick={() => setSource('song')}>
-          Canzone
+          {tr('editor.song')}
         </button>
         <button
           class={sample.source === 'builtin' ? 'active' : ''}
           onClick={() => setSource('builtin')}
         >
-          Integrato
+          {tr('editor.builtIn')}
         </button>
         <button
           class={sample.source === 'user' ? 'active' : ''}
           disabled={props.userSamples.length === 0}
           title={
-            props.userSamples.length === 0
-              ? 'Metti dei file audio in %APPDATA%\\Spinback\\samples'
-              : undefined
+            props.userSamples.length === 0 ? tr('editor.putAudioFilesInAppdataSpinback') : undefined
           }
           onClick={() => setSource('user')}
         >
-          Mio campione
+          {tr('editor.mySample')}
         </button>
       </div>
       {sample.source === 'song' && (
         <>
-          <p class="small muted">
-            Trascina il riquadro giallo sull’onda per scegliere il punto della canzone.
-          </p>
+          <p class="small muted">{tr('editor.dragTheYellowBoxOnThe')}</p>
           <label class="stack">
-            Inizio <b>{(sample.anchorMs / 1000).toFixed(3)} s</b>
+            {rich('editor.startS', { anchorMs: (sample.anchorMs / 1000).toFixed(3) })}
             <input
               type="number"
               step={1}
@@ -281,7 +283,7 @@ function SegmentSound(props: {
             />
           </label>
           <label class="stack">
-            Lunghezza <b>{sample.lengthMs} ms</b>
+            {rich('editor.lengthMs', { lengthMs: sample.lengthMs })}
             <input
               type="range"
               min={SAMPLE_LEN.min}
@@ -318,12 +320,12 @@ function SegmentSound(props: {
         </select>
       )}
       <div class="editor-buttons">
-        <button onClick={listen}>▶ Ascolta</button>
+        <button onClick={listen}>{tr('editor.listen')}</button>
       </div>
       <p class="small muted">
         {props.live
-          ? 'Gira il piatto per scratchare questo suono dal vivo.'
-          : 'In pausa puoi scratchare il suono col piatto.'}
+          ? tr('editor.spinThePlatterToScratchThis')
+          : tr('editor.whilePausedYouCanScratchThe')}
       </p>
     </section>
   );

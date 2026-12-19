@@ -31,11 +31,12 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "shortDescription": "Mappe osu!mania a 3 corsie per il giradischi",
+    "shortDescription": "osu!mania maps on three lanes, for a turntable controller",
     "category": "Game",
     "windows": {
       "nsis": {
-        "languages": ["Italian"],
+        "languages": ["English", "Italian"],
+        "displayLanguageSelector": false,
         "installMode": "currentUser"
       }
     },

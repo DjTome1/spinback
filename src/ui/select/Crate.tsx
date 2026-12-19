@@ -3,6 +3,7 @@
  * player, the others lean back above and below it (CSS 3D). Only a window of sleeves around
  * the selection is rendered, so thousands of songs cost nothing.
  */
+import { tr } from '../../core/i18n';
 import type { SongGroup } from '../../core/library/songs';
 import { useCover } from './covers';
 
@@ -33,7 +34,7 @@ export function SleeveFace({ song }: { song: SongGroup }) {
         ))}
       </span>
       {best && (
-        <span class={`sleeve-grade grade-${best.grade}`} title="Il tuo miglior voto">
+        <span class={`sleeve-grade grade-${best.grade}`} title={tr('select.yourBestGrade')}>
           {best.fullCombo ? 'FC' : best.grade}
         </span>
       )}

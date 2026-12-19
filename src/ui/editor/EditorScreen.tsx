@@ -4,6 +4,8 @@
  * sound of each segment (with live scratching on the turntable while paused), playback at
  * 25–100 %, regeneration around the locked elements, test from the cursor, autosave.
  */
+import { currentLocale, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getAudioEngine } from '../../audio/engine';
 import { fragmentFor, loadUserSamples, ScratchVoice, type UserSample } from '../../audio/scratch';
@@ -77,7 +79,7 @@ interface Props {
 
 export function EditorScreen(props: Props) {
   const [ctx, setCtx] = useState<ChartContext | null>(null);
-  const [step, setStep] = useState('Avvio…');
+  const [step, setStep] = useState(tr('editor.starting'));
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -91,8 +93,8 @@ export function EditorScreen(props: Props) {
   if (error)
     return (
       <div class="game-center">
-        <p class="error">Impossibile aprire l’editor: {error}</p>
-        <button onClick={props.onExit}>Torna alla libreria</button>
+        <p class="error">{tr('editor.cannotOpenTheEditor', { error })}</p>
+        <button onClick={props.onExit}>{tr('editor.backToTheLibrary')}</button>
       </div>
     );
   if (!ctx) return <div class="game-center muted">{step}</div>;
@@ -155,7 +157,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   const [clicks, setClicks] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
-  const [savedAt, setSavedAt] = useState<string | null>(ctx.edited ? 'file salvato' : null);
+  const [savedAt, setSavedAt] = useState<string | null>(ctx.edited ? tr('editor.fileSaved') : null);
   const [userSamples, setUserSamples] = useState<UserSample[]>([]);
   // Last chart written to disk (or, never saved, the one opened: no changes yet).
   const saved = useRef<SpinbackChart>(ctx.chart);
@@ -225,16 +227,16 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   };
   const undo = () => {
     const s = history.current.undo();
-    if (!s) return flash('niente da annullare');
+    if (!s) return flash(tr('editor.nothingToUndo'));
     setChart(history.current.current);
-    flash(`Annullato: ${s.label}`);
+    flash(tr('editor.undone', { label: s.label }));
     redraw();
   };
   const redo = () => {
     const s = history.current.redo();
-    if (!s) return flash('niente da ripetere');
+    if (!s) return flash(tr('editor.nothingToRedo'));
     setChart(history.current.current);
-    flash(`Ripetuto: ${s.label}`);
+    flash(tr('editor.redone', { label: s.label }));
     redraw();
   };
 
@@ -243,11 +245,13 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     try {
       const path = await writeChart(ctx.request.songId, ctx.request.id, current);
       saved.current = current;
-      setSavedAt(new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
-      if (!quiet) flash(`Salvato in ${path}`);
+      setSavedAt(
+        new Date().toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' }),
+      );
+      if (!quiet) flash(tr('editor.savedIn', { path }));
       return true;
     } catch (e) {
-      flash(`Salvataggio non riuscito: ${String(e)}`, true);
+      flash(tr('editor.savingFailed', { error: String(e) }), true);
       return false;
     }
   };
@@ -322,7 +326,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           setVoiceReady(true);
         }
       })
-      .catch((e) => console.warn('scratch dal vivo non disponibile:', e));
+      .catch((e) => console.warn('live scratch unavailable:', e));
     void loadUserSamples(engine).then((u) => !cancelled && setUserSamples(u));
     const controller = getController();
     const cal = normalizeCalibration(controller.state.profile?.calibration);
@@ -452,7 +456,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     if (e.button === 2) {
       if (hit.kind === 'empty' || hit.kind === 'anchor') return;
       const sel = selection.has(hit.id) ? selection : new Set([hit.id]);
-      apply('Elimina', deleteItems(base, sel));
+      apply(tr('editor.delete'), deleteItems(base, sel));
       return;
     }
     if (e.button !== 0) return;
@@ -492,7 +496,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
         itemTime: hit.time,
         downT: tOf(view.current, y),
         downLane: hit.kind === 'note' ? hit.lane : null,
-        label: 'Sposta',
+        label: tr('editor.move'),
       };
       return;
     }
@@ -506,7 +510,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     if (tool === 'draw' && col.kind === 'lane') {
       const lane = col.lane!;
       if (lane !== 1 && segmentAt(base, t, lane)) {
-        apply('Aggiungi colpo', addStroke(base, t, lane));
+        apply(tr('editor.addStroke'), addStroke(base, t, lane));
         return;
       }
       drag.current = { kind: 'create', base, time: t, lane, end: t };
@@ -516,7 +520,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     }
     if (tool === 'draw' && col.kind === 'fader') {
       apply(
-        e.shiftKey ? 'Aggiungi spike' : 'Aggiungi move',
+        e.shiftKey ? tr('editor.addSpike') : tr('editor.addMove'),
         addFader(base, t, e.shiftKey ? 'spike' : 'move', col.pos!, grid),
       );
       return;
@@ -619,7 +623,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
       case 'create':
         ghost.current = null;
         apply(
-          d.end > d.time ? 'Aggiungi hold' : 'Aggiungi nota',
+          d.end > d.time ? tr('editor.addHold') : tr('editor.addNote'),
           addNote(d.base, {
             time: d.time,
             lane: d.lane,
@@ -628,10 +632,10 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
         );
         break;
       case 'resize':
-        if (p) apply('Lunghezza hold', { chart: p, select: [d.id] });
+        if (p) apply(tr('editor.holdLength'), { chart: p, select: [d.id] });
         break;
       case 'anchor':
-        if (p) apply('Ancoraggio del suono', { chart: p });
+        if (p) apply(tr('editor.soundAnchor'), { chart: p });
         break;
       case 'move':
         if (p) apply(d.label, { chart: p, select: [...selection] });
@@ -658,33 +662,38 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   // --- actions
   const sel = () => selection;
   const actions = {
-    delete: () => apply('Elimina', deleteItems(history.current.current, sel())),
-    mirror: () => apply('Specchia', mirrorItems(history.current.current, sel())),
-    toScratch: () => apply('Note → scratch', notesToScratch(history.current.current, sel(), grid)),
-    toNotes: () => apply('Scratch → note', scratchToNotes(history.current.current, sel())),
-    strokeDir: () => apply('Direzione dei colpi', cycleStrokeDir(history.current.current, sel())),
-    unlock: () => apply('Sblocca', unlockItems(history.current.current, sel())),
+    delete: () => apply(tr('editor.delete'), deleteItems(history.current.current, sel())),
+    mirror: () => apply(tr('editor.mirror'), mirrorItems(history.current.current, sel())),
+    toScratch: () =>
+      apply(tr('editor.notesScratch'), notesToScratch(history.current.current, sel(), grid)),
+    toNotes: () => apply(tr('editor.scratchNotes'), scratchToNotes(history.current.current, sel())),
+    strokeDir: () =>
+      apply(tr('editor.strokeDirection2'), cycleStrokeDir(history.current.current, sel())),
+    unlock: () => apply(tr('editor.unlock'), unlockItems(history.current.current, sel())),
     copy: () => {
       clipboard.current = copyItems(history.current.current, sel());
       flash(
-        clipboard.current ? 'Copiato (note e crossfader)' : 'Niente da copiare',
+        clipboard.current ? tr('editor.copiedNotesAndCrossfader') : tr('editor.nothingToCopy'),
         !clipboard.current,
       );
     },
     cut: () => {
       clipboard.current = copyItems(history.current.current, sel());
-      if (clipboard.current) apply('Taglia', deleteItems(history.current.current, sel()));
+      if (clipboard.current) apply(tr('editor.cut'), deleteItems(history.current.current, sel()));
     },
     paste: () => {
-      if (!clipboard.current) return flash('Appunti vuoti', true);
+      if (!clipboard.current) return flash(tr('editor.clipboardEmpty'), true);
       apply(
-        'Incolla',
+        tr('editor.paste'),
         pasteItems(history.current.current, clipboard.current, snapT(view.current.cursor)),
       );
     },
     selectAll: () => setSelection(new Set(allIds(history.current.current))),
     setSample: (segId: string, sample: SpinbackChart['scratchSegments'][number]['sample']) =>
-      apply('Suono del segmento', setSegmentSample(history.current.current, segId, sample)),
+      apply(
+        tr('editor.soundOfTheSegment'),
+        setSegmentSample(history.current.current, segId, sample),
+      ),
     regenerate: () => {
       const current = history.current.current;
       const { chart: next, report } = regenerateChart({
@@ -695,9 +704,15 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
         overrides: regenOverrides(regen),
         analysis: ctx.analysis,
       });
-      if (apply('Rigenera intorno ai blocchi', { chart: next, select: [] }))
+      if (apply(tr('editor.regenerateAroundTheLocks'), { chart: next, select: [] }))
         flash(
-          `Rigenerato: ${report.lockedNotes} note, ${report.lockedSegments} segmenti e ${report.lockedFader} crossfader bloccati tenuti; ${report.movedNotes} note spostate e ${report.droppedNotes} tolte per far posto.`,
+          tr('editor.regeneratedNotesSegmentsAnd', {
+            lockedNotes: report.lockedNotes,
+            lockedSegments: report.lockedSegments,
+            lockedFader: report.lockedFader,
+            movedNotes: report.movedNotes,
+            droppedNotes: report.droppedNotes,
+          }),
         );
     },
     test: () => {
@@ -753,7 +768,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
       else if (k === 'end') seek(durationMs);
       else if (k === 'arrowleft' || k === 'arrowright')
         apply(
-          'Sposta',
+          tr('editor.move'),
           moveItems(history.current.current, selection, 0, k === 'arrowleft' ? -1 : 1),
         );
       else if (k === '+' || k === '=') {
@@ -773,8 +788,8 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   return (
     <div class="editor-screen" hidden={!active}>
       <header class="editor-toolbar">
-        <button onClick={() => void actions.exit()} title="Salva se serve e torna alla libreria">
-          ← Libreria
+        <button onClick={() => void actions.exit()} title={tr('editor.saveIfNeededAndGoBack')}>
+          {tr('editor.library')}
         </button>
         <div class="editor-title">
           <b>
@@ -783,16 +798,16 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           <span class="muted">[{ctx.map.metadata.version}]</span>
           <span class="badge">{meta.profile}</span>
         </div>
-        <div class="seg" title="Strumento (1 / 2)">
+        <div class="seg" title={tr('editor.toolKeys')}>
           <button class={tool === 'select' ? 'active' : ''} onClick={() => setTool('select')}>
-            Seleziona <small>1</small>
+            {rich('editor.select1')}
           </button>
           <button class={tool === 'draw' ? 'active' : ''} onClick={() => setTool('draw')}>
-            Disegna <small>2</small>
+            {rich('editor.draw2')}
           </button>
         </div>
-        <label class="inline" title="Griglia di aggancio">
-          Griglia
+        <label class="inline" title={tr('editor.snapGrid')}>
+          {tr('editor.grid')}
           <select value={snap} onChange={(e) => setSnap(Number(e.currentTarget.value))}>
             {SNAPS.map((s) => (
               <option key={s} value={s}>
@@ -801,23 +816,23 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
             ))}
           </select>
         </label>
-        <button class="primary" onClick={() => void togglePlay()} title="Spazio">
-          {playing ? '❚❚ Pausa' : '▶ Play'}
+        <button class="primary" onClick={() => void togglePlay()} title={tr('editor.space')}>
+          {playing ? tr('editor.pauseButton') : '▶ Play'}
         </button>
-        <div class="seg" title="Velocità di riproduzione">
+        <div class="seg" title={tr('editor.playbackSpeed')}>
           {RATES.map((r) => (
             <button key={r} class={rate === r ? 'active' : ''} onClick={() => setRate(r)}>
               {r * 100}%
             </button>
           ))}
         </div>
-        <label class="check inline" title="Un clic su ogni nota durante la riproduzione">
+        <label class="check inline" title={tr('editor.aClickOnEveryNoteDuring')}>
           <input
             type="checkbox"
             checked={clicks}
             onChange={(e) => setClicks(e.currentTarget.checked)}
           />
-          Clic
+          {tr('editor.click')}
         </label>
         <button onClick={undo} disabled={!history.current.undoLabel} title="Ctrl+Z">
           ↶
@@ -825,14 +840,18 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
         <button onClick={redo} disabled={!history.current.redoLabel} title="Ctrl+Y">
           ↷
         </button>
-        <button onClick={() => void save()} title="Ctrl+S (salvataggio automatico ogni 30 s)">
-          Salva
+        <button onClick={() => void save()} title={tr('editor.ctrlSSavedAutomaticallyEvery30')}>
+          {tr('editor.save')}
         </button>
-        <button onClick={actions.test} title="T: gioca da dove si trova il cursore">
-          ▶ Prova da qui
+        <button onClick={actions.test} title={tr('editor.tPlayFromTheCursor')}>
+          {tr('editor.testFromHere')}
         </button>
         <span class="muted small editor-save">
-          {dirty ? 'modifiche non salvate' : savedAt ? `salvato (${savedAt})` : 'nessuna modifica'}
+          {dirty
+            ? tr('editor.unsavedChanges')
+            : savedAt
+              ? tr('editor.saved', { savedAt })
+              : tr('editor.noChanges')}
         </span>
       </header>
       <div class="editor-body">

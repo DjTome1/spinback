@@ -1,4 +1,5 @@
 /** Reading, writing and checking saved charts (`.spinback.json`). */
+import { tr } from '../i18n';
 import { validateChart } from '../convert/validate';
 import { validateFader } from '../generate/faderGen';
 import { validateScratches } from '../generate/scratchGen';
@@ -8,21 +9,23 @@ const ARRAYS = ['timing', 'notes', 'scratches', 'scratchSegments', 'fader', 'eff
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
-/** Parses a saved chart; throws an Italian message if it is not one. */
+/** Parses a saved chart; throws a readable message if it is not one. */
 export function parseChart(text: string): SpinbackChart {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch (e) {
-    throw new Error(`chart non leggibile: ${String(e)}`, { cause: e });
+    throw new Error(tr('chart.chartCannotBeRead', { error: String(e) }), { cause: e });
   }
-  if (!isObj(raw)) throw new Error('chart non valido');
+  if (!isObj(raw)) throw new Error(tr('chart.invalidChart'));
   if (raw.formatVersion !== CHART_FORMAT_VERSION)
-    throw new Error(`versione del chart non supportata: ${String(raw.formatVersion)}`);
+    throw new Error(
+      tr('chart.unsupportedChartVersion', { formatVersion: String(raw.formatVersion) }),
+    );
   for (const k of ARRAYS)
-    if (!Array.isArray(raw[k])) throw new Error(`chart non valido: manca "${k}"`);
+    if (!Array.isArray(raw[k])) throw new Error(tr('chart.invalidChartIsMissing', { field: k }));
   for (const k of ['source', 'audio', 'meta', 'generator'])
-    if (!isObj(raw[k])) throw new Error(`chart non valido: manca "${k}"`);
+    if (!isObj(raw[k])) throw new Error(tr('chart.invalidChartIsMissing', { field: k }));
   const notes = raw.notes as unknown[];
   for (const n of notes)
     if (
@@ -31,9 +34,9 @@ export function parseChart(text: string): SpinbackChart {
       (n.lane !== 0 && n.lane !== 1 && n.lane !== 2) ||
       (n.endTime !== undefined && typeof n.endTime !== 'number')
     )
-      throw new Error('chart non valido: nota malformata');
+      throw new Error(tr('chart.invalidChartMalformedNote'));
   if (raw.removed !== undefined && !Array.isArray(raw.removed))
-    throw new Error('chart non valido: "removed"');
+    throw new Error(tr('chart.invalidChartRemoved'));
   return raw as unknown as SpinbackChart;
 }
 
@@ -42,7 +45,7 @@ export function serializeChart(chart: SpinbackChart): string {
 }
 
 /**
- * Rule violations of a (possibly hand-edited) chart, in Italian. The editor shows them as
+ * Rule violations of a (possibly hand-edited) chart, as texts. The editor shows them as
  * warnings: what the user placed by hand is allowed, just pointed out.
  */
 export function chartWarnings(chart: SpinbackChart): string[] {

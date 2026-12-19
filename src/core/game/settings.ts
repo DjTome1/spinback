@@ -1,9 +1,12 @@
 /** Game options stored under `game` in settings.json. */
 import { PROFILES, type Profile } from '../convert/params';
+import { isLanguage, type LanguageChoice } from '../i18n';
 import { DEFAULT_HUD, normalizeHud, type HudSettings } from './hudSettings';
 import { TIMINGS, type Timing } from './judge';
 
 export interface GameSettings {
+  /** Language of the interface; changing it reloads the page. */
+  language: LanguageChoice;
   /** Note scroll speed in pixels per second. */
   scrollSpeed: number;
   /** Added to the audio time (spec §10.1); set by calibration (M4) or by hand. */
@@ -100,6 +103,7 @@ export function scratchNeedsButton(s: GameSettings, profile: Profile): boolean {
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  language: 'auto',
   scrollSpeed: 1000,
   audioOffsetMs: 0,
   visualOffsetMs: 0,
@@ -151,6 +155,7 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
       ? (o.keys as GameSettings['keys'])
       : d.keys;
   return {
+    language: isLanguage(o.language) ? o.language : d.language,
     scrollSpeed: num(o.scrollSpeed, d.scrollSpeed, SCROLL_SPEED_RANGE.min, SCROLL_SPEED_RANGE.max),
     audioOffsetMs: num(
       o.audioOffsetMs,

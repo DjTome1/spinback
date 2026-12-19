@@ -5,6 +5,7 @@ mod hid;
 mod library;
 mod paths;
 mod settings;
+mod text;
 
 use tauri::Manager;
 

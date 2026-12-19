@@ -3,6 +3,8 @@
  * visual delay, a live timing check with a metronome, free scratch; offsets shown on top
  * with a reset to the defaults. Everything is saved at once and used by the next play.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useState } from 'preact/hooks';
 import type { GameSettings } from '../../core/game/settings';
 import { getController } from '../../input/controller';
@@ -15,11 +17,11 @@ import { TimingCheck } from './TimingCheck';
 type Tab = 'controller' | 'audio' | 'visual' | 'check' | 'scratch';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'controller', label: '1 · Controller' },
-  { id: 'audio', label: '2 · Audio e input' },
-  { id: 'visual', label: '3 · Video' },
-  { id: 'check', label: '4 · Prova del tempo' },
-  { id: 'scratch', label: '5 · Scratch libero' },
+  { id: 'controller', label: tr('calibration.1Controller') },
+  { id: 'audio', label: tr('calibration.2AudioAndInput') },
+  { id: 'visual', label: tr('calibration.3Video') },
+  { id: 'check', label: tr('calibration.4TimingCheck') },
+  { id: 'scratch', label: tr('calibration.5FreeScratch') },
 ];
 
 interface Props {
@@ -37,25 +39,26 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
   const status = (() => {
     switch (state.status) {
       case 'starting':
-        return <span class="muted">Avvio…</span>;
+        return <span class="muted">{tr('calibration.starting')}</span>;
       case 'noProfile':
-        return <span class="error">Nessun profilo del giradischi: fai prima la mappatura.</span>;
+        return <span class="error">{tr('calibration.noTurntableProfileDoTheMapping')}</span>;
       case 'searching':
-        return (
-          <span class="muted">
-            Giradischi non collegato: inserisci il dongle e accendi il giradischi (lo cerco da solo
-            ogni 2 secondi). Intanto puoi calibrare l’audio con la tastiera.
-          </span>
-        );
+        return <span class="muted">{tr('calibration.turntableNotConnectedPlugInThe')}</span>;
       case 'manual':
-        return <span class="muted">Il giradischi è usato dall’HID Inspector.</span>;
+        return <span class="muted">{tr('calibration.theTurntableIsInUseBy')}</span>;
       case 'connected': {
         const rtt = getController().syncRttMs;
         return (
           <span>
-            <span class="led on" /> {state.device?.product ?? 'Giradischi'} collegato
+            <span class="led on" />{' '}
+            {tr('calibration.connected', {
+              product: state.device?.product ?? tr('calibration.turntable'),
+            })}
             {Number.isFinite(rtt) && (
-              <span class="muted small"> · orologi sincronizzati (±{(rtt / 2).toFixed(1)} ms)</span>
+              <span class="muted small">
+                {' '}
+                {tr('calibration.clocksInSyncMs', { rtt: (rtt / 2).toFixed(1) })}
+              </span>
             )}
           </span>
         );
@@ -74,16 +77,14 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
         <span class="status">{status}</span>
       </nav>
       <div class="calib-summary small">
+        <span>{rich('calibration.audioOffsetMs', { audioOffsetMs: settings.audioOffsetMs })}</span>
         <span>
-          Offset audio <b>{settings.audioOffsetMs} ms</b>
+          {rich('calibration.visualOffsetMs', { visualOffsetMs: settings.visualOffsetMs })}
         </span>
-        <span>
-          Offset visivo <b>{settings.visualOffsetMs} ms</b>
-        </span>
-        <span class="muted">salvati e usati in ogni partita</span>
+        <span class="muted">{tr('calibration.savedAndUsedInEveryGame')}</span>
         {confirmReset ? (
           <span class="calib-reset">
-            Riportare entrambi a 0 ms?{' '}
+            {tr('calibration.setBothBackTo0Ms')}{' '}
             <button
               class="danger"
               onClick={() => {
@@ -91,18 +92,18 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
                 setConfirmReset(false);
               }}
             >
-              Sì, ripristina
+              {tr('calibration.yesRestore')}
             </button>{' '}
-            <button onClick={() => setConfirmReset(false)}>Annulla</button>
+            <button onClick={() => setConfirmReset(false)}>{tr('calibration.cancel')}</button>
           </span>
         ) : (
           <button
             class="calib-reset"
             disabled={isDefault}
             onClick={() => setConfirmReset(true)}
-            title="Offset audio e visivo a 0 ms"
+            title={tr('calibration.audioAndVisualOffsetTo0')}
           >
-            Ripristina i valori predefiniti
+            {tr('calibration.restoreDefaultValues')}
           </button>
         )}
       </div>
@@ -113,13 +114,16 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
           <ControllerCalibration key={state.profile.createdAt} profile={state.profile} />
         ) : (
           <section class="calib-step">
-            <p>Per calibrare il controller serve il giradischi collegato con un profilo salvato.</p>
-            <button onClick={onOpenInspector}>Apri l’HID Inspector (mappatura)</button>
+            <p>{tr('calibration.toCalibrateTheControllerYou')}</p>
+            <button onClick={onOpenInspector}>
+              {tr('calibration.openTheHidInspectorMapping')}
+            </button>
           </section>
         ))}
       {tab === 'controller' && state.status === 'connected' && (
         <p class="muted small">
-          Tasti sbagliati? <button onClick={onOpenInspector}>Rifai la mappatura</button>
+          {tr('calibration.wrongButtons')}{' '}
+          <button onClick={onOpenInspector}>{tr('calibration.doTheMappingAgain')}</button>
         </p>
       )}
       {tab === 'audio' && <AudioOffsetTest settings={settings} onSettings={onSettings} />}

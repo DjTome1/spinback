@@ -1,11 +1,13 @@
 /**
- * Builds a controller profile from a diagnostic capture ("Log diagnostico" tab),
+ * Builds a controller profile from a diagnostic capture ("Diagnostic log" tab),
  * using the same heuristics as the mapping wizard.
  *
  *   npm run profile:from-capture -- <capture.json> [output.json] [--platter=fast|slow]
  *
  * Without an output path it prints the profile to stdout.
  */
+import './language';
+import { tr } from '../src/core/i18n';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fromHex, type HidCapture } from '../src/core/controller/capture';
 import { validateProfile } from '../src/core/controller/profile';
@@ -21,12 +23,13 @@ const args = process.argv.slice(2);
 const speed = args.find((a) => a.startsWith('--platter='))?.split('=')[1] ?? 'fast';
 const [input, output] = args.filter((a) => !a.startsWith('--'));
 if (!input) {
-  console.error('uso: profileFromCapture <capture.json> [output.json] [--platter=fast|slow]');
+  console.error(tr('cli.usageProfile'));
   process.exit(1);
 }
 
 const capture = JSON.parse(readFileSync(input, 'utf8')) as HidCapture;
-if (capture.kind !== 'spinback-hid-capture') throw new Error(`${input}: non è un log diagnostico`);
+if (capture.kind !== 'spinback-hid-capture')
+  throw new Error(tr('cli.notADiagnosticLog', { input }));
 
 /** Capture step id → wizard step id. */
 const STEP_MAP: Record<string, StepId> = {
@@ -59,13 +62,13 @@ for (const step of capture.steps) {
 const analysis = analyzeRecordings(recordings);
 const profile = assembleProfile(capture.device, analysis);
 const problems = validateProfile(profile);
-if (problems.length) throw new Error(`profilo non valido: ${problems.join('; ')}`);
+if (problems.length) throw new Error(tr('cli.invalidProfile', { problems: problems.join('; ') }));
 for (const w of profileWarnings(profile, analysis)) console.error(`⚠ ${w}`);
 
 const json = JSON.stringify(profile, null, 2);
 if (output) {
   writeFileSync(output, json);
-  console.error(`profilo scritto in ${output}`);
+  console.error(tr('cli.profileWritten', { path: output }));
 } else {
   console.log(json);
 }

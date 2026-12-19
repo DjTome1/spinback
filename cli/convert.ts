@@ -1,19 +1,22 @@
 /**
  * Converter CLI (M2, scratch M5). Read-only: never writes next to the maps.
  *
- *   npm run convert -- "<cartella | .osu | .osz>" [altri percorsi] [opzioni]
+ *   npm run convert -- "<folder | .osu | .osz>" [more paths] [options]
  *
- * Opzioni:
- *   --profile=auto|easy|medium|hard|expert|all   profilo (default auto; all = tutti e 4)
- *   --explain        elenca le note tolte (diradamento) e scartate (DP) con il motivo
- *   --summary        niente riga per difficoltà, solo il riepilogo e le mappe problematiche
- *   --scratches      elenca i segmenti di scratch (battute, corsia, colpi, punteggio, motivi,
- *                    ancoraggio del suono); usa l'analisi audio salvata dall'app se c'è
- *                    (%APPDATA%/Spinback/cache/analysis), altrimenti solo i pattern delle note
- *   --fader          elenca gli eventi del crossfader (move/spike, posizioni, motivi)
- *   --limit=N        si ferma dopo N difficoltà
- *   --out=file.json  salva il riepilogo e i problemi in JSON
+ * Options:
+ *   --profile=auto|easy|medium|hard|expert|all   profile (default auto; all = all four)
+ *   --explain        lists the notes removed (thinning) and dropped (DP), with the reason
+ *   --summary        no line per difficulty, only the totals and the maps with problems
+ *   --scratches      lists the scratch segments (times, lane, strokes, score, reasons, sound
+ *                    anchor); uses the audio analysis saved by the app if there is one
+ *                    (%APPDATA%/Spinback/cache/analysis), otherwise only the note patterns
+ *   --fader          lists the crossfader events (move/spike, positions, reasons)
+ *   --limit=N        stops after N difficulties
+ *   --out=file.json  saves totals and problems as JSON
+ *   --lang=it|en     language of the output (default: the system one)
  */
+import './language';
+import { tr } from '../src/core/i18n';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
@@ -44,6 +47,13 @@ interface Options {
   out?: string;
 }
 
+/** Something went wrong in a conversion (not just an odd map): the exit code is 1. */
+let failed = false;
+const failure = (text: string) => {
+  failed = true;
+  return text;
+};
+
 function parseArgs(argv: string[]): Options {
   const opts: Options = {
     paths: [],
@@ -66,7 +76,7 @@ function parseArgs(argv: string[]): Options {
         if (value === 'all') opts.profiles = [...PROFILES];
         else if (value === 'auto' || PROFILES.includes(value as Profile))
           opts.profiles = [value as Profile];
-        else throw new Error(`profilo sconosciuto: ${value}`);
+        else throw new Error(tr('cli.unknownProfile', { value }));
         break;
       case 'explain':
         opts.explain = true;
@@ -86,12 +96,13 @@ function parseArgs(argv: string[]): Options {
       case 'out':
         opts.out = value;
         break;
+      case 'lang':
+        break; // read by ./language
       default:
-        throw new Error(`opzione sconosciuta: ${a}`);
+        throw new Error(tr('cli.unknownOption', { option: a }));
     }
   }
-  if (opts.paths.length === 0)
-    throw new Error('uso: npm run convert -- "<cartella | .osu | .osz>" [opzioni]');
+  if (opts.paths.length === 0) throw new Error(tr('cli.usageNpmRunConvertFolderOsu'));
   return opts;
 }
 
@@ -207,13 +218,35 @@ const mmss = (ms: number) => {
 
 function scratchLines(g: GeneratedChart): string[] {
   const out = [
-    `    scratch: ${g.scratchSegments.length} segmenti, ${g.scratches.length} colpi, copertura ${(100 * g.scratchCoverage).toFixed(1)}%, note sostituite ${g.scratchReplaced} · ${g.usedAnalysis ? 'con analisi audio' : 'solo pattern (analisi audio non in cache: gioca la mappa una volta nell’app)'}`,
+    tr('cli.scratchesSegmentsStrokes', {
+      segments: g.scratchSegments.length,
+      strokes: g.scratches.length,
+      coverage: (100 * g.scratchCoverage).toFixed(1),
+      replaced: g.scratchReplaced,
+      analysis: g.usedAnalysis
+        ? tr('cli.withAudioAnalysis')
+        : tr('cli.patternsOnlyNoAudioAnalysisIn'),
+    }),
   ];
   for (const s of g.scratchInfo) {
-    const lane = s.lane === 0 ? 'verde' : 'blu';
+    const lane = s.lane === 0 ? tr('cli.green') : tr('cli.blue');
     out.push(
-      `    ${s.id.padEnd(4)} ${mmss(s.start)}–${mmss(s.end)} · ${s.beats} battit${s.beats === 1 ? 'o' : 'i'} · ${lane} · ${s.hits} colpi · punteggio ${s.score.toFixed(2)} · ${s.reasons.join(', ')}`,
-      `         suono: ${mmss(s.anchorMs)} per ${s.lengthMs} ms — ${s.anchorWhy}`,
+      tr('cli.strokesScore', {
+        id: s.id.padEnd(4),
+        start: mmss(s.start),
+        end: mmss(s.end),
+        beats: s.beats,
+        beatWord: s.beats === 1 ? tr('cli.beat') : tr('cli.beats'),
+        lane,
+        hits: s.hits,
+        score: s.score.toFixed(2),
+        reasons: s.reasons.join(', '),
+      }),
+      tr('cli.soundForMs', {
+        mmss: mmss(s.anchorMs),
+        lengthMs: s.lengthMs,
+        anchorWhy: s.anchorWhy,
+      }),
     );
   }
   return out;
@@ -222,7 +255,12 @@ function scratchLines(g: GeneratedChart): string[] {
 function faderLines(g: GeneratedChart): string[] {
   const moves = g.fader.filter((e) => e.kind === 'move').length;
   const out = [
-    `    crossfader: ${moves} move, ${g.fader.length - moves} spike · euphoria: ${g.euphoria.length} frasi · zone effetti: ${g.effects.length}`,
+    tr('cli.crossfaderMovesSpikesEuphoria', {
+      moves,
+      spikes: g.fader.length - moves,
+      phrases: g.euphoria.length,
+      zones: g.effects.length,
+    }),
   ];
   for (const f of g.faderInfo)
     out.push(
@@ -240,12 +278,17 @@ function line(label: string, r: ConversionReport, ms: number): string {
   return [
     `${r.keyCount}K`,
     `${r.profile.padEnd(6)}`,
-    `note ${r.notesBefore}→${r.notesAfter}`,
+    tr('cli.notes', { notesBefore: r.notesBefore, notesAfter: r.notesAfter }),
     `NPS ${f1(r.npsBefore.avg)}/${f1(r.npsBefore.peak)}→${f1(r.npsAfter.avg)}/${f1(r.npsAfter.peak)}`,
-    `V/R/B ${lanes}%`,
-    `jack creati ${r.jacksCreated}`,
-    `accordi ${r.chordsBefore}→${r.chordsAfter}`,
-    `hold ${r.holdsBefore}→${r.holdsAfter} (corte ${r.holdsShortened}, a tap ${r.holdsToTaps})`,
+    tr('cli.lanes', { lanes }),
+    tr('cli.jacksCreated', { jacksCreated: r.jacksCreated }),
+    tr('cli.chords', { chordsBefore: r.chordsBefore, chordsAfter: r.chordsAfter }),
+    tr('cli.holdsShortToTaps', {
+      holdsBefore: r.holdsBefore,
+      holdsAfter: r.holdsAfter,
+      holdsShortened: r.holdsShortened,
+      holdsToTaps: r.holdsToTaps,
+    }),
     `${ms.toFixed(0)} ms`,
     `  ${label}`,
   ].join(' · ');
@@ -286,7 +329,7 @@ function main() {
   outer: for (const root of opts.paths) {
     for (const src of sources(root)) {
       if ('error' in src) {
-        problems.push({ label: src.label, reasons: [`lettura: ${src.error}`] });
+        problems.push({ label: src.label, reasons: [tr('cli.reading', { error: src.error })] });
         continue;
       }
       if (difficulties >= opts.limit) break outer;
@@ -323,7 +366,11 @@ function main() {
         try {
           res = convertBeatmap(map, { osuMd5: md5, profile }, opts.explain);
         } catch (e) {
-          problems.push({ label: src.label, profile, reasons: [`errore: ${(e as Error).stack}`] });
+          problems.push({
+            label: src.label,
+            profile,
+            reasons: [failure(tr('cli.error', { stack: (e as Error).stack }))],
+          });
           continue;
         }
         const ms = performance.now() - t0;
@@ -346,12 +393,13 @@ function main() {
         r.laneCounts.forEach((c, l) => (sp.lanes[l]! += c));
 
         const errors = validateChart({ notes: res.notes, params: res.params, originalTimes });
-        if (errors.length) reasons.push(`invarianti: ${errors.slice(0, 3).join('; ')}`);
+        if (errors.length)
+          reasons.push(failure(tr('cli.invariants', { errors: errors.slice(0, 3).join('; ') })));
         let gen: GeneratedChart | null = null;
         try {
           gen = generateChart(map, res, analysis);
         } catch (e) {
-          reasons.push(`errore: scratch: ${(e as Error).stack}`);
+          reasons.push(failure(tr('cli.errorScratch', { stack: (e as Error).stack })));
         }
         if (gen) {
           scratchSegments += gen.scratchSegments.length;
@@ -364,10 +412,20 @@ function main() {
             res.params.scratchMinIntervalMs,
           );
           if (scratchErrors.length)
-            reasons.push(`invarianti: scratch: ${scratchErrors.slice(0, 3).join('; ')}`);
+            reasons.push(
+              failure(
+                tr('cli.invariantsScratch', {
+                  scratchErrors: scratchErrors.slice(0, 3).join('; '),
+                }),
+              ),
+            );
           const faderErrors = validateFader(gen.fader, res.params, gen.scratchSegments);
           if (faderErrors.length)
-            reasons.push(`invarianti: fader: ${faderErrors.slice(0, 3).join('; ')}`);
+            reasons.push(
+              failure(
+                tr('cli.invariantsFader', { faderErrors: faderErrors.slice(0, 3).join('; ') }),
+              ),
+            );
           for (const f of gen.fader) {
             if (f.kind === 'move') faderMoves++;
             else faderSpikes++;
@@ -381,19 +439,26 @@ function main() {
             res.params,
           );
           if (extrasErrors.length)
-            reasons.push(`invarianti: extra: ${extrasErrors.slice(0, 3).join('; ')}`);
+            reasons.push(
+              failure(
+                tr('cli.invariantsExtras', { extrasErrors: extrasErrors.slice(0, 3).join('; ') }),
+              ),
+            );
           euphoriaPhrases += gen.euphoria.length;
           effectZones += gen.effects.length;
         }
-        if (ms > SLOW_MS) reasons.push(`lenta: ${ms.toFixed(0)} ms`);
+        if (ms > SLOW_MS) reasons.push(tr('cli.slowMs', { ms: ms.toFixed(0) }));
         const wanted = r.notesBefore - r.thinned - r.chordReduced;
         if (wanted > 0 && r.droppedByReducer / wanted > HIGH_DROP_SHARE)
           reasons.push(
-            `scartate dal DP: ${pct(r.droppedByReducer, wanted)} (${r.droppedByReducer} note)`,
+            tr('cli.droppedByTheDpNotes', {
+              pct: pct(r.droppedByReducer, wanted),
+              droppedByReducer: r.droppedByReducer,
+            }),
           );
         if (r.notesBefore > 0 && r.notesAfter === 0)
-          reasons.push('vuota: nessuna nota dopo la conversione');
-        if (map.notes.length === 0) reasons.push('vuota: mappa senza note');
+          reasons.push(tr('cli.emptyNoNotesAfterTheConversion'));
+        if (map.notes.length === 0) reasons.push(tr('cli.emptyMapWithoutNotes'));
         if (reasons.length) problems.push({ label: src.label, profile: r.profile, reasons });
 
         if (!opts.summary) {
@@ -409,23 +474,42 @@ function main() {
   }
 
   const elapsed = (performance.now() - started) / 1000;
-  console.log('\n=== Riepilogo ===');
+  console.log(tr('cli.summary'));
+  console.log(tr('cli.sumDifficulties', { difficulties, duplicates, nonMania }));
+  console.log(tr('cli.sumConversions', { conversions, profiles: JSON.stringify(profileCount) }));
   console.log(
-    `difficoltà mania: ${difficulties} (duplicati saltati ${duplicates}, non mania ${nonMania})`,
+    tr('cli.sumTime', {
+      total: elapsed.toFixed(1),
+      mean: (totalMs / (conversions || 1)).toFixed(1),
+      max: maxMs.toFixed(0),
+      map: maxMsLabel,
+    }),
   );
-  console.log(`conversioni: ${conversions}, profili: ${JSON.stringify(profileCount)}`);
   console.log(
-    `tempo: totale ${elapsed.toFixed(1)} s, conversione media ${(totalMs / (conversions || 1)).toFixed(1)} ms, massima ${maxMs.toFixed(0)} ms (${maxMsLabel})`,
+    tr('cli.sumScratches', {
+      segments: scratchSegments,
+      strokes: scratchStrokes,
+      analysed: scratchWithAnalysis,
+      conversions,
+    }),
   );
-  console.log(
-    `scratch: ${scratchSegments} segmenti, ${scratchStrokes} colpi${opts.scratches || opts.fader ? `, con analisi audio ${scratchWithAnalysis}/${conversions}` : ''}`,
-  );
-  console.log(`crossfader: ${faderMoves} move, ${faderSpikes} spike`);
-  console.log(`euphoria: ${euphoriaPhrases} frasi · zone effetti: ${effectZones}`);
+  console.log(tr('cli.sumFader', { moves: faderMoves, spikes: faderSpikes }));
+  console.log(tr('cli.sumExtras', { phrases: euphoriaPhrases, zones: effectZones }));
   for (const [profile, sp] of Object.entries(sums)) {
     const lanes = sp.lanes.map((c) => pct(c, sp.after)).join('/');
     console.log(
-      `${profile.padEnd(6)} note ${sp.before} → ${sp.after} (diradate ${pct(sp.thinned, sp.before)}, tolte dagli accordi ${pct(sp.chord, sp.before)}, scartate dal DP ${pct(sp.dropped, sp.before)}) · V/R/B ${lanes} · hold→tap ${sp.holdsToTaps} · jack creati ${sp.jacks} (${pct(sp.jacks, sp.after)})`,
+      tr('cli.sumProfile', {
+        profile: profile.padEnd(6),
+        before: sp.before,
+        after: sp.after,
+        thinned: pct(sp.thinned, sp.before),
+        chords: pct(sp.chord, sp.before),
+        dropped: pct(sp.dropped, sp.before),
+        lanes,
+        taps: sp.holdsToTaps,
+        jacks: sp.jacks,
+        jackShare: pct(sp.jacks, sp.after),
+      }),
     );
   }
   const byKind = new Map<string, number>();
@@ -435,11 +519,14 @@ function main() {
       byKind.set(kind, (byKind.get(kind) ?? 0) + 1);
     }
   console.log(
-    `mappe problematiche: ${problems.length} ${JSON.stringify(Object.fromEntries(byKind))}`,
+    tr('cli.sumProblems', {
+      count: problems.length,
+      kinds: JSON.stringify(Object.fromEntries(byKind)),
+    }),
   );
   for (const p of problems.slice(0, 40))
     console.log(`  - ${p.label}${p.profile ? ` [${p.profile}]` : ''}: ${p.reasons.join(' | ')}`);
-  if (problems.length > 40) console.log(`  … e altre ${problems.length - 40}`);
+  if (problems.length > 40) console.log(tr('cli.sumMore', { count: problems.length - 40 }));
   if (opts.out) {
     writeFileSync(
       opts.out,
@@ -449,11 +536,9 @@ function main() {
         2,
       ),
     );
-    console.log(`salvato ${opts.out}`);
+    console.log(tr('cli.saved', { path: opts.out }));
   }
-  process.exitCode = problems.some((p) => p.reasons.some((r) => /^(errore|invarianti)/.test(r)))
-    ? 1
-    : 0;
+  process.exitCode = failed ? 1 : 0;
 }
 
 main();

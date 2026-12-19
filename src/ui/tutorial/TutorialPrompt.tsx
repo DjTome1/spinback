@@ -1,4 +1,5 @@
 /** First start: offers the tutorial once over the main menu (M11). */
+import { tr } from '../../core/i18n';
 import { useAutoFocus } from '../menuNav';
 
 export function TutorialPrompt(props: { onStart: () => void; onLater: () => void }) {
@@ -15,19 +16,16 @@ export function TutorialPrompt(props: { onStart: () => void; onLater: () => void
       }}
     >
       <div class="tut-prompt-box screen-glass">
-        <small class="kicker">Benvenuto in Spinback</small>
-        <h2>È la prima volta?</h2>
-        <p>
-          Il tutorial ti insegna a giocare in pochi minuti: corsie, note, combo, scratch, crossfader
-          ed Euphoria, con un esercizio pratico per ogni cosa.
-        </p>
+        <small class="kicker">{tr('tutorial.welcomeToSpinback')}</small>
+        <h2>{tr('tutorial.firstTimeHere')}</h2>
+        <p>{tr('tutorial.theTutorialTeachesYouToPlay')}</p>
         <div class="tut-actions">
           <button class="primary" ref={first} onClick={props.onStart}>
-            Inizia il tutorial
+            {tr('tutorial.startTheTutorial')}
           </button>
-          <button onClick={props.onLater}>Più tardi</button>
+          <button onClick={props.onLater}>{tr('tutorial.later')}</button>
         </div>
-        <p class="muted small">Lo trovi sempre nel menu principale, alla voce «Tutorial».</p>
+        <p class="muted small">{tr('tutorial.youCanAlwaysFindItIn')}</p>
       </div>
     </div>
   );

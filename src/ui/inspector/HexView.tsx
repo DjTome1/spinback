@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n';
 import { useState } from 'preact/hooks';
 import { hex } from '../../input/hidBridge';
 import type { HidSession } from '../../input/hidSession';
@@ -11,7 +12,7 @@ export function HexView({ session }: { session: HidSession }) {
   const now = performance.now();
 
   if (report.length === 0)
-    return <p class="muted">Nessun report ricevuto. Muovi qualcosa sul controller.</p>;
+    return <p class="muted">{tr('inspector.noReportsReceivedMoveSomething')}</p>;
 
   const sel = selected !== null ? report[selected] : undefined;
   return (
@@ -45,9 +46,7 @@ export function HexView({ session }: { session: HidSession }) {
           <code>{sel.toString(2).padStart(8, '0')}</code>
         </p>
       )}
-      <p class="muted small">
-        Clicca un byte per vederne il valore in binario. Lunghezza report: {report.length} byte.
-      </p>
+      <p class="muted small">{tr('inspector.clickAByteToSeeIts', { count: report.length })}</p>
     </div>
   );
 }

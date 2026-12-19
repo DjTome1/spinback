@@ -3,6 +3,7 @@
  * analysis, and the chart — the one saved by the editor for this profile if there is one,
  * otherwise converted and generated on the fly.
  */
+import { tr } from '../../core/i18n';
 import { getAnalysis } from '../../audio/analysis';
 import { getAudioEngine } from '../../audio/engine';
 import type { AudioAnalysis } from '../../core/audio/analysis';
@@ -86,49 +87,46 @@ export async function loadChartContext(
   onStep: (step: string) => void,
   { forPlay = true }: { forPlay?: boolean } = {},
 ): Promise<ChartContext> {
-  onStep('Preparazione della mappa…');
+  onStep(tr('game.preparingTheMap'));
   let resolved: Awaited<ReturnType<typeof resolveMap>>;
   let text: string;
   try {
     [resolved, text] = await Promise.all([resolveMap(req.id), readOsu(req.id)]);
   } catch (e) {
-    throw new Error(
-      `la mappa non si trova o non si legge più (${String(e)}). Se l’hai spostata o cancellata, aggiorna la libreria.`,
-      { cause: e },
-    );
+    throw new Error(tr('game.theMapCannotBeFoundOr', { error: String(e) }), { cause: e });
   }
   let map: OsuBeatmap;
   try {
     map = parseOsu(text);
   } catch (e) {
-    throw new Error(`il file .osu è rovinato o non valido: ${(e as Error).message}`, { cause: e });
+    throw new Error(tr('game.theOsuFileIsDamagedOr', { message: (e as Error).message }), {
+      cause: e,
+    });
   }
-  if (map.notes.length === 0) throw new Error('la mappa non contiene note');
-  if (!map.general.audioFilename) throw new Error('la mappa non indica un file audio');
+  if (map.notes.length === 0) throw new Error(tr('game.theMapHasNoNotes'));
+  if (!map.general.audioFilename) throw new Error(tr('game.theMapDoesNotNameAn'));
   let profile: Profile;
   if (forPlay) {
     const stats = getMapStats().get(req.id) ?? computeMapStats(map, req.id);
     const playable = resolvePlayableProfile(req.profile, stats);
     if (!playable)
-      throw new Error(
-        `con questo profilo il chart supera ${MAX_PLAYABLE_NOTES} note: non è giocabile (scegli un profilo più facile)`,
-      );
+      throw new Error(tr('game.withThisProfileTheChartHas', { limit: MAX_PLAYABLE_NOTES }));
     profile = playable;
   } else profile = resolveProfile(map, req);
   const audioPath = joinPath(resolved.folder, map.general.audioFilename);
-  onStep('Caricamento dell’audio…');
+  onStep(tr('game.loadingTheAudio'));
   const { buffer, md5 } = await getAudioEngine().loadFileWithHash(audioPath);
-  onStep('Analisi dell’audio…');
+  onStep(tr('game.analysingTheAudio'));
   const analysis = await getAnalysis(md5, buffer, (f) =>
-    onStep(`Analisi dell’audio… ${Math.round(f * 100)}% (solo la prima volta)`),
+    onStep(tr('game.analysingTheAudioFirstTimeOnly', { percent: Math.round(f * 100) })),
   );
-  onStep('Conversione a 3 corsie, scratch e crossfader…');
+  onStep(tr('game.convertingTo3LanesScratchesAnd'));
   let warning: string | undefined;
   let saved: SpinbackChart | null = null;
   try {
     saved = await readSavedChart(req.songId, req.id, profile);
   } catch (e) {
-    warning = `chart modificato non leggibile, uso quello generato (${String(e)})`;
+    warning = tr('game.theEditedChartCannotBeRead', { error: String(e) });
   }
   const base = {
     request: req,
@@ -142,7 +140,10 @@ export async function loadChartContext(
   };
   if (saved && forPlay && chartElements(saved) > MAX_PLAYABLE_NOTES)
     throw new Error(
-      `il chart modificato nell’editor ha ${chartElements(saved)} note, oltre il limite di ${MAX_PLAYABLE_NOTES}`,
+      tr('game.theChartEditedInTheEditor', {
+        chartElements: chartElements(saved),
+        limit: MAX_PLAYABLE_NOTES,
+      }),
     );
   if (saved) {
     const report = convertBeatmap(map, { osuMd5: req.id, profile }).report;

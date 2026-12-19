@@ -3,6 +3,7 @@
  * ends (only for knobs with end stops), platter dead zone, scratch threshold and direction.
  * Saved into `controller-profile.json` (fader/knob raw ends + `calibration`).
  */
+import { tr } from '../../core/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   DEFAULT_CALIBRATION,
@@ -32,36 +33,44 @@ type PlatterStep = 'still' | 'scratches' | 'up';
 type StepId = RawStep | PlatterStep;
 
 const STEP: Record<StepId, { title: string; text: string; ms: number }> = {
-  faderMin: { title: 'Fader a sinistra', text: 'Porta il crossfader tutto a sinistra.', ms: 800 },
-  faderCenter: {
-    title: 'Fader al centro',
-    text: 'Porta il crossfader al centro (lo scatto).',
+  faderMin: {
+    title: tr('calibration.faderLeft'),
+    text: tr('calibration.moveTheCrossfaderAllTheWay'),
     ms: 800,
   },
-  faderMax: { title: 'Fader a destra', text: 'Porta il crossfader tutto a destra.', ms: 800 },
+  faderCenter: {
+    title: tr('calibration.faderCentre'),
+    text: tr('calibration.moveTheCrossfaderToTheCentre'),
+    ms: 800,
+  },
+  faderMax: {
+    title: tr('calibration.faderRight'),
+    text: tr('calibration.moveTheCrossfaderAllTheWay2'),
+    ms: 800,
+  },
   knobMin: {
-    title: 'Manopola al minimo',
-    text: 'Gira la manopola effetti tutta a sinistra.',
+    title: tr('calibration.knobAtMinimum'),
+    text: tr('calibration.turnTheEffectsKnobAllThe'),
     ms: 800,
   },
   knobMax: {
-    title: 'Manopola al massimo',
-    text: 'Gira la manopola effetti tutta a destra.',
+    title: tr('calibration.knobAtMaximum'),
+    text: tr('calibration.turnTheEffectsKnobAllThe2'),
     ms: 800,
   },
   still: {
-    title: 'Piatto fermo',
-    text: 'Non toccare il piatto per 2 secondi (misuro il rumore a riposo).',
+    title: tr('calibration.platterAtRest'),
+    text: tr('calibration.doNotTouchThePlatterFor'),
     ms: 2000,
   },
   scratches: {
-    title: '5 scratch normali',
-    text: 'Fai 5 scratch avanti e indietro come li faresti giocando (né piano né fortissimo).',
+    title: tr('calibration.5NormalScratches'),
+    text: tr('calibration.make5ScratchesBackAndForth'),
     ms: 10_000,
   },
   up: {
-    title: 'Direzione «su»',
-    text: 'Fai 3 o 4 scratch solo IN SU: spingi il disco in avanti, lontano da te, e torna a mano alzata.',
+    title: tr('calibration.upDirection'),
+    text: tr('calibration.make3Or4ScratchesUp'),
     ms: 4000,
   },
 };
@@ -173,10 +182,7 @@ export function ControllerCalibration({ profile }: Props) {
       } else if (id === 'scratches') {
         const strokes = detectStrokes(platter, deadzone);
         if (strokes.length < 4)
-          return fail(
-            id,
-            `ho visto solo ${strokes.length} movimenti: muovi il piatto un po’ di più`,
-          );
+          return fail(id, tr('calibration.onlyMovementsSeenMoveThe', { count: strokes.length }));
         setMeasures((m) => ({
           ...m,
           threshold: scratchThreshold(strokes, deadzone),
@@ -184,14 +190,11 @@ export function ControllerCalibration({ profile }: Props) {
         }));
       } else if (id === 'up') {
         const dir = movementDirection(platter, deadzone);
-        if (dir === 0)
-          return fail(
-            id,
-            'direzione non chiara: fai gli scratch solo in su, staccando la mano al ritorno',
-          );
+        if (dir === 0) return fail(id, tr('calibration.directionNotClearScratchUpOnly'));
         setMeasures((m) => ({ ...m, invert: dir < 0 }));
       } else {
-        if (rawValues.length === 0) return fail(id, 'nessuna lettura dal controller: è collegato?');
+        if (rawValues.length === 0)
+          return fail(id, tr('calibration.noReadingsFromTheControllerIs'));
         setMeasures((m) => ({ ...m, [id]: Math.round(median(rawValues)) }));
       }
     }
@@ -201,19 +204,24 @@ export function ControllerCalibration({ profile }: Props) {
     const m = measures;
     switch (id) {
       case 'still':
-        return m.deadzone !== undefined ? `zona morta ${(m.deadzone * 100).toFixed(1)}%` : null;
+        return m.deadzone !== undefined
+          ? tr('calibration.deadZone', { deadzone: (m.deadzone * 100).toFixed(1) })
+          : null;
       case 'scratches':
         return m.threshold !== undefined
-          ? `soglia scratch ${(m.threshold * 100).toFixed(0)}% (${m.strokes} movimenti)`
+          ? tr('calibration.scratchThresholdMovements', {
+              threshold: (m.threshold * 100).toFixed(0),
+              strokes: m.strokes,
+            })
           : null;
       case 'up':
         return m.invert !== undefined
           ? m.invert
-            ? 'su = velocità negativa (invertito)'
-            : 'su = velocità positiva'
+            ? tr('calibration.upNegativeSpeedReversed')
+            : tr('calibration.upPositiveSpeed')
           : null;
       default:
-        return m[id] !== undefined ? `valore grezzo ${m[id]}` : null;
+        return m[id] !== undefined ? tr('calibration.rawValue', { value: m[id] }) : null;
     }
   };
 
@@ -245,9 +253,9 @@ export function ControllerCalibration({ profile }: Props) {
     try {
       const path = await saveProfile(next);
       controller.setProfile(next);
-      setSaveMsg(`Calibrazione salvata in ${path}`);
+      setSaveMsg(tr('calibration.calibrationSavedIn', { path }));
     } catch (e) {
-      setSaveMsg(`Errore nel salvataggio: ${String(e)}`);
+      setSaveMsg(tr('calibration.errorWhileSaving', { error: String(e) }));
     }
   };
 
@@ -260,34 +268,25 @@ export function ControllerCalibration({ profile }: Props) {
       controller.setProfile(next);
       setMeasures({});
       setLefty(DEFAULT_CALIBRATION.lefty);
-      setSaveMsg('Calibrazione del giradischi riportata ai valori predefiniti.');
+      setSaveMsg(tr('calibration.turntableCalibrationRestoredTo'));
     } catch (e) {
-      setSaveMsg(`Errore nel salvataggio: ${String(e)}`);
+      setSaveMsg(tr('calibration.errorWhileSaving', { error: String(e) }));
     }
   };
 
   return (
     <div class="calib-controller">
       <section class="calib-step">
-        <h3>Prova dei comandi</h3>
-        <p class="muted small">
-          Premi ogni tasto e muovi piatto, fader e manopola: devono accendersi i comandi giusti. Se
-          qualcosa non torna, rifai la mappatura nell’HID Inspector.
-        </p>
+        <h3>{tr('calibration.controlCheck')}</h3>
+        <p class="muted small">{tr('calibration.pressEveryButtonAndMovePlatter')}</p>
         <LiveView session={session} />
       </section>
 
       <section class="calib-step">
-        <h3>Misure</h3>
-        <p class="muted small">
-          Per ogni riga: metti il comando come indicato, poi premi «Misura» (anche col tasto verde
-          del giradischi).
-        </p>
+        <h3>{tr('calibration.measurements')}</h3>
+        <p class="muted small">{tr('calibration.forEachRowPlaceTheControl')}</p>
         {!knobHasEnds && knob && (
-          <p class="muted small">
-            La manopola effetti gira senza fine corsa: non ha un minimo e un massimo da misurare, il
-            gioco userà solo i suoi movimenti.
-          </p>
+          <p class="muted small">{tr('calibration.theEffectsKnobTurnsWithoutEnd')}</p>
         )}
         <ol class="measures">
           {steps.map((id) => {
@@ -305,45 +304,45 @@ export function ControllerCalibration({ profile }: Props) {
                   {errors[id] && <div class="small error">{errors[id]}</div>}
                 </div>
                 <button onClick={() => measure(id)} disabled={running !== null}>
-                  {result ? 'Ripeti' : 'Misura'}
+                  {result ? tr('calibration.repeat') : tr('calibration.measure')}
                 </button>
               </li>
             );
           })}
         </ol>
-        {faderError && <p class="error small">Crossfader: {faderError}</p>}
+        {faderError && <p class="error small">{tr('calibration.crossfader', { faderError })}</p>}
         <label class="check">
           <input
             type="checkbox"
             checked={lefty}
             onChange={(e) => setLefty(e.currentTarget.checked)}
           />{' '}
-          Mancino (crossfader e manopola a sinistra del piatto: il fader viene specchiato)
+          {tr('calibration.leftHandedCrossfaderAndKnobTo')}
         </label>
         <div class="actions">
           <button class="primary" onClick={() => void save()} disabled={running !== null}>
-            Salva calibrazione
+            {tr('calibration.saveCalibration')}
           </button>
           {missing.length > 0 && (
             <span class="muted small">
-              Non misurati: {missing.map((s) => STEP[s].title).join(', ')} (restano i valori
-              attuali).
+              {tr('calibration.notMeasuredCurrentValuesAre', {
+                map: missing.map((s) => STEP[s].title).join(', '),
+              })}
             </span>
           )}
         </div>
         <div class="actions">
           {confirmReset ? (
             <span class="small">
-              Zona morta, soglia dello scratch, direzione e mancino tornano ai valori predefiniti
-              (la mappatura dei tasti resta).{' '}
+              {tr('calibration.deadZoneScratchThreshold')}{' '}
               <button class="danger" onClick={() => void reset()}>
-                Sì, ripristina
+                {tr('calibration.yesRestore')}
               </button>{' '}
-              <button onClick={() => setConfirmReset(false)}>Annulla</button>
+              <button onClick={() => setConfirmReset(false)}>{tr('calibration.cancel')}</button>
             </span>
           ) : (
             <button onClick={() => setConfirmReset(true)} disabled={running !== null}>
-              Ripristina i valori predefiniti
+              {tr('calibration.restoreDefaultValues')}
             </button>
           )}
         </div>

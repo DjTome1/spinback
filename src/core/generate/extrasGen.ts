@@ -7,6 +7,7 @@
  * - Effects (hard/expert): the longest holds (≥ 2 beats and ≥ 800 ms) become knob zones,
  *   at most one every `effectEveryBars` measures, never inside scratch segments.
  */
+import { tr } from '../i18n';
 import type { ChartNote, ChartScratch, EffectZone, ScratchSegment } from '../chart/types';
 import type { ConverterParams } from '../convert/params';
 import type { OsuBeatmap } from '../osu/types';
@@ -127,26 +128,29 @@ export function validateExtras(
     (a, b) => a - b,
   );
   euphoria.forEach((p, i) => {
-    if (!(p.end > p.start)) errors.push(`euphoria ${i}: fine ${p.end} ≤ inizio ${p.start}`);
+    if (!(p.end > p.start))
+      errors.push(tr('generate.euphoriaEndStart', { index: i, end: p.end, start: p.start }));
     const prev = euphoria[i - 1];
-    if (prev && p.start < prev.end) errors.push(`euphoria ${i}: sovrapposta alla precedente`);
+    if (prev && p.start < prev.end)
+      errors.push(tr('generate.euphoriaOverlapsThePreviousOne', { index: i }));
     if (countIn(times, p.start, p.end) < MIN_PHRASE_ELEMENTS)
-      errors.push(`euphoria ${i}: meno di ${MIN_PHRASE_ELEMENTS} elementi`);
+      errors.push(tr('generate.euphoriaFewerThanElements', { index: i, min: MIN_PHRASE_ELEMENTS }));
   });
   if (params.effectEveryBars === null && effects.length > 0)
-    errors.push(`zone effetti nel profilo ${params.profile}`);
+    errors.push(tr('generate.effectZonesInTheProfile', { profile: params.profile }));
   const ids = new Set<string>();
   effects.forEach((z, i) => {
-    if (ids.has(z.id)) errors.push(`effetto ${z.id}: id duplicato`);
+    if (ids.has(z.id)) errors.push(tr('generate.effectDuplicateId', { id: z.id }));
     ids.add(z.id);
     if (z.end - z.start < MIN_EFFECT_MS)
-      errors.push(`effetto ${z.id}: più corto di ${MIN_EFFECT_MS} ms`);
+      errors.push(tr('generate.effectShorterThanMs', { id: z.id, min: MIN_EFFECT_MS }));
     const prev = effects[i - 1];
-    if (prev && z.start < prev.end) errors.push(`effetto ${z.id}: sovrapposto al precedente`);
+    if (prev && z.start < prev.end)
+      errors.push(tr('generate.effectOverlapsThePreviousOne', { id: z.id }));
     if (scratchSegments.some((s) => z.start < s.end && s.start < z.end))
-      errors.push(`effetto ${z.id}: dentro uno scratch`);
+      errors.push(tr('generate.effectInsideAScratch', { id: z.id }));
     if (!notes.some((n) => n.time === z.start && n.endTime === z.end))
-      errors.push(`effetto ${z.id}: senza la sua hold`);
+      errors.push(tr('generate.effectWithoutItsHold', { id: z.id }));
   });
   return errors;
 }

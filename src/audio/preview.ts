@@ -7,7 +7,8 @@
  * The menu's jukebox uses the same player in `full` mode: the whole song, with pause, seek
  * and a callback at its end.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { tr } from '../core/i18n';
+import { invoke } from '../native';
 import { getAudioEngine } from './engine';
 
 const FADE_IN_S = 1;
@@ -126,7 +127,7 @@ class PreviewPlayer {
     this.duration = 0;
     const fadeDone = this.fadeOutCurrent(FADE_OUT_S);
     if (!track.audioFilename) {
-      this.set('error', 'la mappa non indica un file audio');
+      this.set('error', tr('audio.theMapDoesNotNameAn'));
       return;
     }
     this.set('loading');

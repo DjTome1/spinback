@@ -5,6 +5,7 @@ use crate::hid::profile::ControllerProfile;
 use crate::hid::reader::{self, HidMessage, ReaderConfig};
 use crate::hid::{HidDeviceDto, HidState};
 use crate::paths::{self, CONTROLLER_PROFILE_FILE};
+use crate::text::msg;
 use serde::Serialize;
 use std::ffi::CString;
 use tauri::ipc::Channel;
@@ -24,7 +25,7 @@ pub fn app_data_dir(app: AppHandle) -> Result<String, String> {
 pub fn hid_list_devices(state: State<'_, HidState>) -> Result<Vec<HidDeviceDto>, String> {
     state.with_api(|api| {
         api.refresh_devices()
-            .map_err(|e| format!("enumerazione HID fallita: {e}"))?;
+            .map_err(|e| msg("hidEnumeration", &[&e]))?;
         let mut list: Vec<HidDeviceDto> = api.device_list().map(HidDeviceDto::from).collect();
         list.sort_by(|a, b| {
             (a.vendor_id, a.product_id, &a.path).cmp(&(b.vendor_id, b.product_id, &b.path))
@@ -51,16 +52,16 @@ pub fn hid_open(
     on_message: Channel<HidMessage>,
 ) -> Result<OpenedDevice, String> {
     state.stop_reader();
-    let cpath = CString::new(path.clone()).map_err(|_| "percorso non valido".to_string())?;
+    let cpath = CString::new(path.clone()).map_err(|_| msg("invalidPath", &[]))?;
     let (device, vendor_id, product_id) = state.with_api(|api| {
         let info = api
             .device_list()
             .find(|d| d.path().to_string_lossy() == path)
             .map(|d| (d.vendor_id(), d.product_id()))
-            .ok_or_else(|| "dispositivo non trovato: aggiorna l'elenco".to_string())?;
+            .ok_or_else(|| msg("deviceNotFound", &[]))?;
         let dev = api
             .open_path(&cpath)
-            .map_err(|e| format!("impossibile aprire il dispositivo: {e}"))?;
+            .map_err(|e| msg("cannotOpenDevice", &[&e]))?;
         Ok((dev, info.0, info.1))
     })?;
     let decoding = state
@@ -91,10 +92,10 @@ fn read_profile(app: &AppHandle) -> Result<Option<ControllerProfile>, String> {
     if !path.exists() {
         return Ok(None);
     }
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| format!("impossibile leggere {}: {e}", path.display()))?;
+    let text =
+        std::fs::read_to_string(&path).map_err(|e| msg("cannotRead", &[&path.display(), &e]))?;
     let profile: ControllerProfile =
-        serde_json::from_str(&text).map_err(|e| format!("{} non valido: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| msg("invalidFile", &[&path.display(), &e]))?;
     profile.validate()?;
     Ok(Some(profile))
 }
@@ -144,12 +145,11 @@ pub fn capture_save(app: AppHandle, file_name: String, contents: String) -> Resu
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
         && !file_name.contains("..");
     if !valid {
-        return Err(format!("nome file non valido: {file_name}"));
+        return Err(msg("invalidFileName", &[&file_name]));
     }
-    serde_json::from_str::<serde_json::Value>(&contents)
-        .map_err(|e| format!("log non valido: {e}"))?;
+    serde_json::from_str::<serde_json::Value>(&contents).map_err(|e| msg("invalidLog", &[&e]))?;
     let dir = paths::spinback_dir(&app)?.join("hid-captures");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| msg("cannotCreate", &[&dir.display(), &e]))?;
     let path = dir.join(file_name);
     paths::write_atomic(&path, contents.as_bytes())?;
     Ok(path.display().to_string())
@@ -172,10 +172,10 @@ fn valid_cache_key(key: &str) -> bool {
 
 fn cache_path(app: &AppHandle, kind: &str, key: &str) -> Result<std::path::PathBuf, String> {
     if !CACHE_KINDS.contains(&kind) || !valid_cache_key(key) {
-        return Err(format!("voce di cache non valida: {kind}/{key}"));
+        return Err(msg("invalidCacheEntry", &[&kind, &key]));
     }
     let dir = paths::spinback_dir(app)?.join("cache").join(kind);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| msg("cannotCreate", &[&dir.display(), &e]))?;
     Ok(dir.join(format!("{key}.json")))
 }
 
@@ -186,7 +186,7 @@ pub fn cache_read(app: AppHandle, kind: String, key: String) -> Result<Option<St
     match std::fs::read_to_string(&path) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("impossibile leggere {}: {e}", path.display())),
+        Err(e) => Err(msg("cannotRead", &[&path.display(), &e])),
     }
 }
 
@@ -198,7 +198,7 @@ pub fn cache_write(
     contents: String,
 ) -> Result<(), String> {
     serde_json::from_str::<serde_json::Value>(&contents)
-        .map_err(|e| format!("dati di cache non validi: {e}"))?;
+        .map_err(|e| msg("invalidCacheData", &[&e]))?;
     paths::write_atomic(&cache_path(&app, &kind, &key)?, contents.as_bytes())
 }
 
@@ -206,9 +206,9 @@ pub fn cache_write(
 #[tauri::command]
 pub fn samples_list(app: AppHandle) -> Result<Vec<String>, String> {
     let dir = paths::spinback_dir(&app)?.join("samples");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| msg("cannotCreate", &[&dir.display(), &e]))?;
     let mut out: Vec<String> = std::fs::read_dir(&dir)
-        .map_err(|e| format!("impossibile leggere {}: {e}", dir.display()))?
+        .map_err(|e| msg("cannotRead", &[&dir.display(), &e]))?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| {
             p.is_file()
@@ -268,7 +268,7 @@ pub fn settings_set_value(
     value: serde_json::Value,
 ) -> Result<Settings, String> {
     if key.is_empty() || key == "mapFolders" {
-        return Err(format!("chiave non modificabile: {key:?}"));
+        return Err(msg("keyNotEditable", &[&format!("{key:?}")]));
     }
     let dir = paths::spinback_dir(&app)?;
     let mut s = settings::load(&dir);
@@ -316,7 +316,7 @@ fn with_index<T>(
     }
     match guard.as_ref() {
         Some(index) => f(index),
-        None => Err("indice non disponibile".into()),
+        None => Err(msg("noIndex", &[])),
     }
 }
 
@@ -336,7 +336,7 @@ pub fn library_entry(
     with_index(&app, &state, |index| {
         library::find_entry(index, &id)
             .cloned()
-            .ok_or_else(|| format!("mappa {id} non trovata: riscansiona la libreria"))
+            .ok_or_else(|| msg("mapNotFound", &[&id]))
     })
 }
 
@@ -358,7 +358,7 @@ pub async fn library_scan(
     on_progress: Channel<ScanProgress>,
 ) -> Result<LibraryView, String> {
     if state.scanning.swap(true, Ordering::SeqCst) {
-        return Err("scansione già in corso".into());
+        return Err(msg("scanRunning", &[]));
     }
     let result = async {
         let dir = paths::spinback_dir(&app)?;
@@ -379,7 +379,7 @@ pub async fn library_scan(
             library::scan(&roots, &previous, &cb)
         })
         .await
-        .map_err(|e| format!("scansione interrotta: {e}"))?;
+        .map_err(|e| msg("scanStopped", &[&e]))?;
         let json = serde_json::to_vec(&index).map_err(|e| e.to_string())?;
         paths::write_atomic(&dir.join(library::INDEX_FILE), &json)?;
         *state.index.lock().map_err(|_| "library state poisoned")? = Some(index);
@@ -400,7 +400,7 @@ pub fn library_read_osu(
     let entry = with_index(&app, &state, |index| {
         library::find_entry(index, &id)
             .cloned()
-            .ok_or_else(|| format!("mappa {id} non trovata: riscansiona la libreria"))
+            .ok_or_else(|| msg("mapNotFound", &[&id]))
     })?;
     library::read_osu_text(&entry)
 }
@@ -415,7 +415,7 @@ pub async fn library_resolve(
     let entry = with_index(&app, &state, |index| {
         library::find_entry(index, &id)
             .cloned()
-            .ok_or_else(|| format!("mappa {id} non trovata: riscansiona la libreria"))
+            .ok_or_else(|| msg("mapNotFound", &[&id]))
     })?;
     let imported = paths::spinback_dir(&app)?.join("imported");
     tauri::async_runtime::spawn_blocking(move || library::resolve_map(&entry, &imported))
@@ -458,7 +458,7 @@ pub async fn library_read_file(
     let entry = with_index(&app, &state, |index| {
         library::find_entry(index, &id)
             .cloned()
-            .ok_or_else(|| format!("mappa {id} non trovata: riscansiona la libreria"))
+            .ok_or_else(|| msg("mapNotFound", &[&id]))
     })?;
     let bytes = tauri::async_runtime::spawn_blocking(move || library::read_map_file(&entry, &name))
         .await
@@ -473,10 +473,10 @@ const STORE_NAMES: &[&str] = &["records", "progress", "profile"];
 
 fn store_path(app: &AppHandle, name: &str) -> Result<std::path::PathBuf, String> {
     if !STORE_NAMES.contains(&name) {
-        return Err(format!("dati del giocatore non validi: {name}"));
+        return Err(msg("invalidPlayerData", &[&name]));
     }
     let dir = paths::spinback_dir(app)?.join("player");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| msg("cannotCreate", &[&dir.display(), &e]))?;
     Ok(dir.join(format!("{name}.json")))
 }
 
@@ -486,7 +486,7 @@ pub fn store_read(app: AppHandle, name: String) -> Result<Option<String>, String
     match std::fs::read_to_string(&path) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("impossibile leggere {}: {e}", path.display())),
+        Err(e) => Err(msg("cannotRead", &[&path.display(), &e])),
     }
 }
 
@@ -494,7 +494,7 @@ pub fn store_read(app: AppHandle, name: String) -> Result<Option<String>, String
 #[tauri::command]
 pub fn store_write(app: AppHandle, name: String, contents: String) -> Result<(), String> {
     serde_json::from_str::<serde_json::Value>(&contents)
-        .map_err(|e| format!("dati del giocatore non validi: {e}"))?;
+        .map_err(|e| msg("invalidPlayerData", &[&e]))?;
     let path = store_path(&app, &name)?;
     if path.is_file() {
         let _ = std::fs::copy(&path, path.with_extension("bak.json"));

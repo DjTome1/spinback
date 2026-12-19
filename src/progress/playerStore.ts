@@ -3,7 +3,7 @@
  * through `recordFinishedPlay` (statistics, experience, achievements); the screens read it
  * with `usePlayer()` and change name, avatar and cosmetics with `updatePlayer`.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../native';
 import { useEffect, useState } from 'preact/hooks';
 import {
   completionOf,

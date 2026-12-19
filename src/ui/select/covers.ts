@@ -2,7 +2,7 @@
  * Map covers (the `.osu` background image), read through the library (folder or inside the
  * `.osz`, never extracted), shrunk to a small JPEG and kept in an LRU of object URLs.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../native';
 import { useEffect, useState } from 'preact/hooks';
 
 const COVER_WIDTH = 480;

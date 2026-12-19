@@ -3,6 +3,7 @@
  * Chain: song source → "error" low-pass → "fader" low-pass (wrong crossfader zone) →
  * knob filter (effect zones) → duck gain (scratch segments) → song gain → master → output. The scratch voice (`scratch.ts`) joins at the master.
  */
+import { tr } from '../core/i18n';
 import { comboBreakSample } from '../core/audio/synth';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import type { ClockSample } from '../core/game/clock';
@@ -154,21 +155,19 @@ export class AudioEngine {
       try {
         res = await fetch(convertFileSrc(path));
       } catch (e) {
-        throw new Error(`file audio non leggibile: ${name}`, { cause: e });
+        throw new Error(tr('audio.audioFileCannotBeRead', { name }), { cause: e });
       }
-      if (res.status === 404) throw new Error(`file audio mancante: ${name} (in ${path})`);
-      if (!res.ok) throw new Error(`file audio non leggibile (errore ${res.status}): ${path}`);
+      if (res.status === 404) throw new Error(tr('audio.audioFileMissingIn', { name, path }));
+      if (!res.ok)
+        throw new Error(tr('audio.audioFileCannotBeReadError', { status: res.status, path }));
       const bytes = await res.arrayBuffer();
-      if (bytes.byteLength === 0) throw new Error(`file audio vuoto: ${name}`);
+      if (bytes.byteLength === 0) throw new Error(tr('audio.emptyAudioFile', { name }));
       const md5 = md5Hex(new Uint8Array(bytes));
       // decodeAudioData detaches `bytes`: hash first.
       try {
         return { buffer: await this.ctx.decodeAudioData(bytes), md5 };
       } catch (e) {
-        throw new Error(
-          `il file audio ${name} non si può decodificare (formato non supportato o file rovinato)`,
-          { cause: e },
-        );
+        throw new Error(tr('audio.theAudioFileCannotBeDecoded', { name }), { cause: e });
       }
     })();
     p.catch(() => this.cache.delete(path));

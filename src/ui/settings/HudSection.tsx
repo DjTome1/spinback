@@ -2,6 +2,8 @@
  * "Partita: grafica e HUD" in the settings (M10): what the HUD shows and where, its size,
  * effects, lane colours, camera, note size, feedback sounds.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import {
   CAMERA_LABEL,
   CAMERA_VIEWS,
@@ -37,10 +39,10 @@ export function HudSection({
 
   return (
     <section>
-      <h3>Partita: grafica e HUD</h3>
+      <h3>{tr('settings.gameGraphicsAndHud')}</h3>
       <div class="settings-grid">
         <label>
-          Colori delle corsie
+          {tr('settings.laneColours')}
           <select
             value={hud.laneColors}
             onChange={(e) => set({ laneColors: e.currentTarget.value as LanePalette })}
@@ -58,7 +60,7 @@ export function HudSection({
           </span>
         </label>
         <label>
-          Inquadratura della pista
+          {tr('settings.trackCamera')}
           <select
             value={hud.camera}
             onChange={(e) => set({ camera: e.currentTarget.value as CameraView })}
@@ -71,7 +73,7 @@ export function HudSection({
           </select>
         </label>
         <label>
-          Effetti (scintille, luci, sfondo)
+          {tr('settings.effectsSparksLightsBackground')}
           <select
             value={hud.effects}
             onChange={(e) => set({ effects: e.currentTarget.value as HudEffects })}
@@ -84,7 +86,7 @@ export function HudSection({
           </select>
         </label>
         <label>
-          Dimensione delle note <b>{Math.round(hud.noteSize * 100)}%</b>
+          {rich('settings.noteSize', { noteSize: Math.round(hud.noteSize * 100) })}
           <input
             type="range"
             min={NOTE_SIZE_RANGE.min}
@@ -95,7 +97,7 @@ export function HudSection({
           />
         </label>
         <label>
-          Dimensione dell’HUD <b>{Math.round(hud.scale * 100)}%</b>
+          {rich('settings.hudSize', { scale: Math.round(hud.scale * 100) })}
           <input
             type="range"
             min={HUD_SCALE_RANGE.min}
@@ -106,13 +108,13 @@ export function HudSection({
           />
         </label>
         <label>
-          Punteggio e moltiplicatore
+          {tr('settings.scoreAndMultiplier')}
           <select
             value={hud.side}
             onChange={(e) => set({ side: e.currentTarget.value as HudSettings['side'] })}
           >
-            <option value="right">a destra (Euphoria a sinistra)</option>
-            <option value="left">a sinistra (Euphoria a destra)</option>
+            <option value="right">{tr('settings.onTheRightEuphoriaOnThe')}</option>
+            <option value="left">{tr('settings.onTheLeftEuphoriaOnThe')}</option>
           </select>
         </label>
         <label class="check">
@@ -121,7 +123,7 @@ export function HudSection({
             checked={hud.banners}
             onChange={(e) => set({ banners: e.currentTarget.checked })}
           />
-          Scritte per combo, Euphoria e scratch perfetti
+          {tr('settings.messagesForCombosEuphoriaAnd')}
         </label>
         <label class="check">
           <input
@@ -129,10 +131,10 @@ export function HudSection({
             checked={hud.feedbackSounds}
             onChange={(e) => set({ feedbackSounds: e.currentTarget.checked })}
           />
-          Suono quando si rompe una combo di almeno 10
+          {tr('settings.soundWhenAComboOf10')}
         </label>
       </div>
-      <p class="muted small">Elementi visibili durante la partita:</p>
+      <p class="muted small">{tr('settings.shownWhileYouPlay')}</p>
       <div class="hud-show">
         {(Object.keys(HUD_SHOW_LABEL) as (keyof HudShow)[]).map((k) => (
           <label class="check" key={k}>
@@ -146,7 +148,7 @@ export function HudSection({
         ))}
       </div>
       <button class="small" onClick={() => onSettings({ hud: DEFAULT_HUD })}>
-        Ripristina grafica e HUD predefiniti
+        {tr('settings.restoreDefaultGraphicsAndHud')}
       </button>
     </section>
   );

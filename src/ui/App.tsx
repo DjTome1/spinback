@@ -1,3 +1,5 @@
+import { tr, type MessageKey } from '../core/i18n';
+import { rich } from './rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPreview } from '../audio/preview';
 import { getController } from '../input/controller';
@@ -49,11 +51,11 @@ const PRESET: Record<Screen, CameraPreset> = {
   progress: 'select',
 };
 
-const FRAME_TITLE: Partial<Record<Screen, [string, string]>> = {
-  calibration: ['Calibra', 'zione'],
-  settings: ['Impo', 'stazioni'],
-  inspector: ['HID ', 'Inspector'],
-  progress: ['Carri', 'era'],
+const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
+  calibration: 'app.titleCalibration',
+  settings: 'app.titleSettings',
+  inspector: 'app.titleInspector',
+  progress: 'app.titleCareer',
 };
 
 export function App() {
@@ -103,9 +105,7 @@ export function App() {
   if (!inTauri())
     return (
       <div class="app">
-        <p class="notice">
-          Questa pagina va aperta dentro l’app desktop: avviala con <code>npm run tauri dev</code>.
-        </p>
+        <p class="notice">{rich('app.thisPageHasToBeOpened')}</p>
       </div>
     );
 
@@ -200,13 +200,10 @@ export function App() {
           >
             <div class={`frame-screen screen-glass ${view ? 'frame-side' : ''}`}>
               <header class="frame-head">
-                <button class="back" onClick={back} title="Torna al menu (Esc, rosso)">
-                  ‹ Menu
+                <button class="back" onClick={back} title={tr('app.backToTheMenuEscRed')}>
+                  {tr('app.menu')}
                 </button>
-                <h1 class="screen-title">
-                  {frame[0]}
-                  <span>{frame[1]}</span>
-                </h1>
+                <h1 class="screen-title">{rich(frame)}</h1>
               </header>
               <div class="frame-body">
                 {screen === 'calibration' && (

@@ -2,16 +2,17 @@
  * Built-in scratch samples, synthesised procedurally (spec §8.4): no audio taken from
  * records or games. Each is a short mono sound, normalised to a 0.8 peak.
  */
+import { tr } from '../i18n';
 import { createRng } from '../util/rng';
 
 export const BUILTIN_SAMPLES = ['ahh', 'stab', 'noise', 'whoop'] as const;
 export type BuiltinSample = (typeof BUILTIN_SAMPLES)[number];
 
 export const BUILTIN_LABEL: Record<BuiltinSample, string> = {
-  ahh: 'Vocale «ahh»',
-  stab: 'Accordo',
-  noise: 'Rumore filtrato',
-  whoop: 'Fischio in salita',
+  ahh: tr('audio.ahhVocal'),
+  stab: tr('audio.chord'),
+  noise: tr('audio.filteredNoise'),
+  whoop: tr('audio.risingWhistle'),
 };
 
 /** Two-pole resonator (band-pass) state for formant filtering. */

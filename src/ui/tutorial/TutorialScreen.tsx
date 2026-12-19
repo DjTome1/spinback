@@ -3,6 +3,8 @@
  * and an exercise on the real highway (normal game session, synthesised beat). The goal of
  * the exercise is followed live; reaching it completes the lesson.
  */
+import { tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { beatLoopBuffer } from '../../audio/beatLoop';
 import { getPreview } from '../../audio/preview';
@@ -52,8 +54,17 @@ const emptyCounts = (): Counts => ({
   maxCombo: 0,
 });
 
+/** Labels on the interface (drawn by tutorial.css), as CSS strings. */
+const CALLOUTS = {
+  '--callout-score': JSON.stringify(tr('tutorial.calloutScore')),
+  '--callout-multiplier': JSON.stringify(tr('tutorial.calloutMultiplier')),
+  '--callout-euphoria': JSON.stringify(tr('tutorial.calloutEuphoria')),
+  '--callout-song': JSON.stringify(tr('tutorial.calloutSong')),
+  '--callout-hitline': JSON.stringify(tr('tutorial.calloutHitLine')),
+};
+
 /** `**bold**` → <b>. */
-function rich(text: string) {
+function bold(text: string) {
   return text
     .split(/(\*\*[^*]+\*\*)/)
     .map((part, i) =>
@@ -155,8 +166,8 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
         demo: mode === 'demo',
         info: {
           title: lesson.title,
-          artist: 'Tutorial',
-          version: mode === 'demo' ? 'Dimostrazione' : 'Esercizio',
+          artist: tr('tutorial.tutorial'),
+          version: mode === 'demo' ? tr('tutorial.demo') : tr('tutorial.exercise'),
           tags: [],
         },
       },
@@ -194,7 +205,7 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
             if (!cancelled)
               setPhase({
                 kind: 'lesson',
-                note: lesson.practice ? 'Ora tocca a te: premi «Prova».' : undefined,
+                note: lesson.practice ? tr('tutorial.nowItsYourTurnPressTry') : undefined,
               });
             if (!lesson.practice) complete(lesson.id);
             return;
@@ -217,7 +228,8 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
       })
       .catch((e) => {
         console.error('tutorial', e);
-        if (!cancelled) setPhase({ kind: 'lesson', note: `Errore: ${String(e)}` });
+        if (!cancelled)
+          setPhase({ kind: 'lesson', note: tr('tutorial.error', { error: String(e) }) });
       });
     return () => {
       cancelled = true;
@@ -273,11 +285,14 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
         </div>
       )}
       {playing && (
-        <div class={`game-screen tut-play ${lesson.callouts ? 'tut-callouts' : ''}`}>
+        <div
+          class={`game-screen tut-play ${lesson.callouts ? 'tut-callouts' : ''}`}
+          style={lesson.callouts ? CALLOUTS : undefined}
+        >
           <div class="game-host" ref={host} />
           {phase.mode === 'practice' && progress && (
             <div class={`tut-goal ${progress.done ? 'done' : ''}`}>
-              <small>{progress.done ? 'Obiettivo raggiunto!' : 'Obiettivo'}</small>
+              <small>{progress.done ? tr('tutorial.goalReached') : tr('tutorial.goal')}</small>
               <b>{progress.label}</b>
               {lesson.practice?.goal.kind !== 'accuracy' && (
                 <div class="tut-goal-bar">
@@ -292,9 +307,9 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
           )}
           {phase.mode === 'demo' && (
             <div class="tut-goal demo">
-              <small>Dimostrazione</small>
-              <b>Guarda: la partita si gioca da sola</b>
-              <p>Esc: pausa (da lì torni alla lezione)</p>
+              <small>{tr('tutorial.demo')}</small>
+              <b>{tr('tutorial.watchTheGamePlaysItself')}</b>
+              <p>{tr('tutorial.escPauseFromThereYouCan')}</p>
             </div>
           )}
           {paused && (
@@ -313,9 +328,7 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
 function LessonList(props: { index: number; done: string[]; onPick: (i: number) => void }) {
   return (
     <nav class="tut-list screen-glass">
-      <h2 class="screen-title">
-        Tuto<span>rial</span>
-      </h2>
+      <h2 class="screen-title">{rich('tutorial.tutoRial')}</h2>
       <ol>
         {LESSONS.map((l, i) => (
           <li key={l.id}>
@@ -354,17 +367,17 @@ function LessonCard(props: {
   return (
     <section class="tut-card screen-glass">
       <small class="kicker">
-        Lezione {props.index + 1} di {LESSONS.length}
+        {tr('tutorial.lessonOf', { index: props.index + 1, count: LESSONS.length })}
       </small>
       <h2>{lesson.title}</h2>
       <div class="tut-body">
         {lesson.body(props.ctx).map((p, i) => (
-          <p key={i}>{rich(p)}</p>
+          <p key={i}>{bold(p)}</p>
         ))}
       </div>
       {lesson.practice && (
         <p class="tut-goal-line">
-          <span>Obiettivo</span> {goalLabel(lesson.practice.goal)}
+          <span>{tr('tutorial.goal')}</span> {goalLabel(lesson.practice.goal)}
         </p>
       )}
       {props.note && <p class="notice small">{props.note}</p>}
@@ -375,7 +388,7 @@ function LessonCard(props: {
             ref={primary === 'practice' ? first : undefined}
             onClick={props.onPractice}
           >
-            Prova
+            {tr('tutorial.tryIt')}
           </button>
         )}
         {lesson.demo && (
@@ -384,7 +397,7 @@ function LessonCard(props: {
             ref={primary === 'demo' ? first : undefined}
             onClick={props.onDemo}
           >
-            Guarda la dimostrazione
+            {tr('tutorial.watchTheDemo')}
           </button>
         )}
         <button
@@ -392,11 +405,15 @@ function LessonCard(props: {
           ref={primary === 'next' ? first : undefined}
           onClick={props.onNext}
         >
-          {last ? 'Fine' : hasPractice ? 'Salta ›' : 'Avanti ›'}
+          {last
+            ? tr('tutorial.finish')
+            : hasPractice
+              ? tr('tutorial.skipNext')
+              : tr('tutorial.next')}
         </button>
-        {props.onPrev && <button onClick={props.onPrev}>‹ Indietro</button>}
+        {props.onPrev && <button onClick={props.onPrev}>{tr('tutorial.back')}</button>}
         <button class="link" onClick={props.onExit}>
-          Esci dal tutorial
+          {tr('tutorial.leaveTheTutorial')}
         </button>
       </div>
     </section>
@@ -419,13 +436,15 @@ function OutcomeCard(props: {
   return (
     <section class={`tut-card screen-glass tut-outcome ${props.success ? 'ok' : 'ko'}`}>
       <small class="kicker">{props.lesson.title}</small>
-      <h2>{props.success ? 'Ben fatto!' : 'Quasi…'}</h2>
+      <h2>{props.success ? tr('tutorial.wellDone') : tr('tutorial.almost')}</h2>
       <p>
         {props.success
-          ? 'Obiettivo raggiunto: lezione completata.'
-          : `Obiettivo non raggiunto${
-              props.progress ? ` (${props.progress.value} su ${props.progress.target})` : ''
-            }: riprova, con calma.`}
+          ? tr('tutorial.goalReachedLessonCompleted')
+          : tr('tutorial.goalNotReachedTryAgainTake', {
+              progress: props.progress
+                ? tr('tutorial.of', { value: props.progress.value, target: props.progress.target })
+                : '',
+            })}
       </p>
       <ul class="tut-counts">
         <li class="perfect">
@@ -440,30 +459,26 @@ function OutcomeCard(props: {
         <li class="miss">
           <b>{g.miss}</b> Miss
         </li>
-        <li>
-          <b>{props.counts.maxCombo}</b> combo massima
-        </li>
+        <li>{rich('tutorial.maxCombo', { maxCombo: props.counts.maxCombo })}</li>
         {props.accuracy !== null && (
-          <li>
-            <b>{(props.accuracy * 100).toFixed(1)} %</b> precisione
-          </li>
+          <li>{rich('tutorial.accuracy', { accuracy: (props.accuracy * 100).toFixed(1) })}</li>
         )}
       </ul>
       <div class="tut-actions">
         {props.success ? (
           <>
             <button class="primary" ref={first} onClick={props.onNext}>
-              {props.last ? 'Fine' : 'Lezione successiva ›'}
+              {props.last ? tr('tutorial.finish') : tr('tutorial.nextLesson')}
             </button>
-            <button onClick={props.onRetry}>Rifai l’esercizio</button>
+            <button onClick={props.onRetry}>{tr('tutorial.repeatTheExercise')}</button>
           </>
         ) : (
           <>
             <button class="primary" ref={first} onClick={props.onRetry}>
-              Riprova
+              {tr('tutorial.tryAgain')}
             </button>
-            <button onClick={props.onBack}>Rileggi la lezione</button>
-            <button onClick={props.onNext}>Salta ›</button>
+            <button onClick={props.onBack}>{tr('tutorial.readTheLessonAgain')}</button>
+            <button onClick={props.onNext}>{tr('tutorial.skip')}</button>
           </>
         )}
       </div>
@@ -476,12 +491,12 @@ function TutorialPause(props: { onResume: () => void; onRestart: () => void; onB
   return (
     <div class="pause-overlay" data-nav-root>
       <div class="pause-menu">
-        <h2>Pausa</h2>
+        <h2>{tr('tutorial.pause')}</h2>
         <button class="primary" ref={first} onClick={props.onResume}>
-          Riprendi <small>(Esc / Start)</small>
+          {rich('tutorial.resumeEscStart')}
         </button>
-        <button onClick={props.onRestart}>Ricomincia</button>
-        <button onClick={props.onBack}>Torna alla lezione</button>
+        <button onClick={props.onRestart}>{tr('tutorial.restart')}</button>
+        <button onClick={props.onBack}>{tr('tutorial.backToTheLesson')}</button>
       </div>
     </div>
   );

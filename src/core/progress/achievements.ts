@@ -3,6 +3,7 @@
  * record book say) and tells how far the player is: `progress → {value, target}`; reached
  * when `value >= target`. Unlocks are stored in the profile with their date.
  */
+import { tr } from '../i18n';
 import { CATEGORIES, type Category } from '../convert/params';
 import type { RecordBook } from './records';
 import { longestStreak, streak, type PlayerProfile } from './player';
@@ -10,20 +11,20 @@ import { longestStreak, streak, type PlayerProfile } from './player';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export const RARITY_LABEL: Record<Rarity, string> = {
-  common: 'Comune',
-  rare: 'Raro',
-  epic: 'Epico',
-  legendary: 'Leggendario',
+  common: tr('achievement.common'),
+  rare: tr('achievement.rare'),
+  epic: tr('achievement.epic'),
+  legendary: tr('achievement.legendary'),
 };
 
 export type AchievementGroup = 'career' | 'skill' | 'mechanics' | 'library' | 'habits';
 
 export const GROUP_LABEL: Record<AchievementGroup, string> = {
-  career: 'Carriera',
-  skill: 'Abilità',
-  mechanics: 'Meccaniche',
-  library: 'Libreria',
-  habits: 'Abitudini',
+  career: tr('achievement.career'),
+  skill: tr('achievement.skill'),
+  mechanics: tr('achievement.mechanics'),
+  library: tr('achievement.library'),
+  habits: tr('achievement.habits'),
 };
 
 export interface Completion {
@@ -76,8 +77,8 @@ function categoryAchievements(cat: Category, icon: string): Achievement[] {
   return [
     {
       id: `clear10-${cat}`,
-      name: `Dieci ${CATEGORY_NAME[cat]}`,
-      description: `Completa 10 difficoltà diverse della categoria ${CATEGORY_NAME[cat]}.`,
+      name: tr('achievement.ten', { category: CATEGORY_NAME[cat] }),
+      description: tr('achievement.complete10Different', { category: CATEGORY_NAME[cat] }),
       icon,
       rarity: cat === 'hard' ? 'rare' : 'common',
       group: 'library',
@@ -85,8 +86,10 @@ function categoryAchievements(cat: Category, icon: string): Achievement[] {
     },
     {
       id: `clearall-${cat}`,
-      name: `Tutto ${CATEGORY_NAME[cat]}`,
-      description: `Completa tutte le difficoltà ${CATEGORY_NAME[cat]} della tua libreria.`,
+      name: tr('achievement.all', { category: CATEGORY_NAME[cat] }),
+      description: tr('achievement.completeEveryDifficultyInYour', {
+        category: CATEGORY_NAME[cat],
+      }),
       icon,
       rarity: 'legendary',
       group: 'library',
@@ -102,8 +105,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // Career
   {
     id: 'plays-1',
-    name: 'Prima serata',
-    description: 'Finisci la tua prima canzone.',
+    name: tr('achievement.openingNight'),
+    description: tr('achievement.finishYourFirstSong'),
     icon: '♪',
     rarity: 'common',
     group: 'career',
@@ -111,8 +114,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'plays-10',
-    name: 'Habitué',
-    description: 'Finisci 10 canzoni.',
+    name: tr('achievement.regular'),
+    description: tr('achievement.finish10Songs'),
     icon: '♫',
     rarity: 'common',
     group: 'career',
@@ -120,8 +123,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'plays-50',
-    name: 'In consolle',
-    description: 'Finisci 50 canzoni.',
+    name: tr('achievement.behindTheDecks'),
+    description: tr('achievement.finish50Songs'),
     icon: '◉',
     rarity: 'rare',
     group: 'career',
@@ -129,8 +132,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'plays-200',
-    name: 'Residenza fissa',
-    description: 'Finisci 200 canzoni.',
+    name: tr('achievement.residency'),
+    description: tr('achievement.finish200Songs'),
     icon: '✺',
     rarity: 'epic',
     group: 'career',
@@ -138,8 +141,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'notes-1k',
-    name: 'Mille colpi',
-    description: 'Colpisci 1.000 note.',
+    name: tr('achievement.aThousandHits'),
+    description: tr('achievement.hit1000Notes'),
     icon: '•',
     rarity: 'common',
     group: 'career',
@@ -147,8 +150,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'notes-10k',
-    name: 'Diecimila',
-    description: 'Colpisci 10.000 note.',
+    name: tr('achievement.tenThousand'),
+    description: tr('achievement.hit10000Notes'),
     icon: '⁂',
     rarity: 'rare',
     group: 'career',
@@ -156,8 +159,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'notes-100k',
-    name: 'Centomila',
-    description: 'Colpisci 100.000 note.',
+    name: tr('achievement.oneHundredThousand'),
+    description: tr('achievement.hit100000Notes'),
     icon: '✶',
     rarity: 'legendary',
     group: 'career',
@@ -165,8 +168,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'record',
-    name: 'Meglio di ieri',
-    description: 'Batti un tuo record personale.',
+    name: tr('achievement.betterThanYesterday'),
+    description: tr('achievement.beatOneOfYourPersonalRecords'),
     icon: '↑',
     rarity: 'common',
     group: 'career',
@@ -174,8 +177,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'record-25',
-    name: 'Sempre più su',
-    description: 'Batti i tuoi record personali 25 volte.',
+    name: tr('achievement.onwardsAndUpwards'),
+    description: tr('achievement.beatYourPersonalRecords25Times'),
     icon: '⇈',
     rarity: 'rare',
     group: 'career',
@@ -184,8 +187,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // Skill
   {
     id: 'fc-1',
-    name: 'Senza sbavature',
-    description: 'Fai un Full Combo: nessun errore in tutta la canzone.',
+    name: tr('achievement.flawless'),
+    description: tr('achievement.getAFullComboNoMistakes'),
     icon: '★',
     rarity: 'rare',
     group: 'skill',
@@ -193,8 +196,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'fc-10',
-    name: 'Collezionista di FC',
-    description: 'Fai 10 Full Combo.',
+    name: tr('achievement.fcCollector'),
+    description: tr('achievement.get10FullCombos'),
     icon: '✪',
     rarity: 'epic',
     group: 'skill',
@@ -202,8 +205,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'fc-50',
-    name: 'Macchina',
-    description: 'Fai 50 Full Combo.',
+    name: tr('achievement.machine'),
+    description: tr('achievement.get50FullCombos'),
     icon: '❂',
     rarity: 'legendary',
     group: 'skill',
@@ -211,8 +214,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'combo-100',
-    name: 'Catena da 100',
-    description: 'Arriva a una combo di 100.',
+    name: tr('achievement.chainOf100'),
+    description: tr('achievement.reachAComboOf100'),
     icon: '×',
     rarity: 'common',
     group: 'skill',
@@ -220,8 +223,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'combo-500',
-    name: 'Catena da 500',
-    description: 'Arriva a una combo di 500.',
+    name: tr('achievement.chainOf500'),
+    description: tr('achievement.reachAComboOf500'),
     icon: '✕',
     rarity: 'rare',
     group: 'skill',
@@ -229,8 +232,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'combo-1000',
-    name: 'Catena infinita',
-    description: 'Arriva a una combo di 1000.',
+    name: tr('achievement.endlessChain'),
+    description: tr('achievement.reachAComboOf1000'),
     icon: '∞',
     rarity: 'epic',
     group: 'skill',
@@ -238,8 +241,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'acc-95',
-    name: 'Orecchio fino',
-    description: 'Finisci una mappa di almeno 100 elementi con precisione ≥ 95 %.',
+    name: tr('achievement.sharpEar'),
+    description: tr('achievement.finishAMapOfAtLeast'),
     icon: '◎',
     rarity: 'rare',
     group: 'skill',
@@ -247,8 +250,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'acc-98',
-    name: 'Metronomo umano',
-    description: 'Finisci una mappa di almeno 100 elementi con precisione ≥ 98 %.',
+    name: tr('achievement.humanMetronome'),
+    description: tr('achievement.finishAMapOfAtLeast2'),
     icon: '◈',
     rarity: 'epic',
     group: 'skill',
@@ -256,8 +259,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'perfect-run',
-    name: 'Tutto Perfect',
-    description: 'Finisci una mappa di almeno 50 elementi solo con Perfect.',
+    name: tr('achievement.allPerfect'),
+    description: tr('achievement.finishAMapOfAtLeast3'),
     icon: '♛',
     rarity: 'legendary',
     group: 'skill',
@@ -265,8 +268,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'stars-4fc',
-    name: 'Mani d’acciaio',
-    description: 'Fai un Full Combo su una mappa da almeno 4★.',
+    name: tr('achievement.handsOfSteel'),
+    description: tr('achievement.getAFullComboOnA'),
     icon: '⚡',
     rarity: 'epic',
     group: 'skill',
@@ -274,8 +277,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'stars-5',
-    name: 'Vertigine',
-    description: 'Finisci una mappa da almeno 5★.',
+    name: tr('achievement.vertigo'),
+    description: tr('achievement.finishAMapOfAtLeast4'),
     icon: '▲',
     rarity: 'epic',
     group: 'skill',
@@ -283,8 +286,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'expert-1',
-    name: 'Profilo Expert',
-    description: 'Finisci una canzone col profilo Expert.',
+    name: tr('achievement.expertProfile'),
+    description: tr('achievement.finishASongWithTheExpert'),
     icon: '◆',
     rarity: 'rare',
     group: 'skill',
@@ -293,8 +296,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // Mechanics
   {
     id: 'scratch-100',
-    name: 'Primi graffi',
-    description: 'Colpisci 100 scratch.',
+    name: tr('achievement.firstScratches'),
+    description: tr('achievement.hit100Scratches'),
     icon: '⟲',
     rarity: 'common',
     group: 'mechanics',
@@ -302,8 +305,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'scratch-1000',
-    name: 'Giradischi rovente',
-    description: 'Colpisci 1.000 scratch.',
+    name: tr('achievement.redHotTurntable'),
+    description: tr('achievement.hit1000Scratches'),
     icon: '⟳',
     rarity: 'epic',
     group: 'mechanics',
@@ -311,8 +314,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'segments-10',
-    name: 'Scratch perfetti',
-    description: 'Colpisci per intero 10 segmenti di scratch.',
+    name: tr('achievement.perfectScratches'),
+    description: tr('achievement.hitEveryStrokeIn10Scratch'),
     icon: '≈',
     rarity: 'rare',
     group: 'mechanics',
@@ -320,8 +323,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'fader-100',
-    name: 'Mano sul fader',
-    description: 'Colpisci 100 movimenti del crossfader.',
+    name: tr('achievement.handOnTheFader'),
+    description: tr('achievement.hit100CrossfaderMoves'),
     icon: '⇆',
     rarity: 'rare',
     group: 'mechanics',
@@ -329,8 +332,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'holds-100',
-    name: 'Tieni duro',
-    description: 'Porta a termine 100 note lunghe.',
+    name: tr('achievement.holdOnTight'),
+    description: tr('achievement.complete100LongNotes'),
     icon: '▮',
     rarity: 'common',
     group: 'mechanics',
@@ -338,8 +341,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'euphoria-10',
-    name: 'Euforico',
-    description: 'Attiva l’Euphoria 10 volte.',
+    name: tr('achievement.euphoric'),
+    description: tr('achievement.activateEuphoria10Times'),
     icon: '✧',
     rarity: 'rare',
     group: 'mechanics',
@@ -348,8 +351,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // Library
   {
     id: 'maps-50',
-    name: 'Cassa piena',
-    description: 'Completa 50 difficoltà diverse.',
+    name: tr('achievement.fullCrate'),
+    description: tr('achievement.complete50Different'),
     icon: '▦',
     rarity: 'rare',
     group: 'library',
@@ -361,8 +364,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // Habits
   {
     id: 'tutorial',
-    name: 'Ripasso fatto',
-    description: 'Completa tutte le lezioni del tutorial.',
+    name: tr('achievement.homeworkDone'),
+    description: tr('achievement.completeEveryLessonOfThe'),
     icon: '✎',
     rarity: 'common',
     group: 'habits',
@@ -370,8 +373,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'time-1h',
-    name: 'Un’ora di musica',
-    description: 'Gioca per un’ora in tutto.',
+    name: tr('achievement.anHourOfMusic'),
+    description: tr('achievement.playForOneHourInTotal'),
     icon: '◷',
     rarity: 'common',
     group: 'habits',
@@ -379,8 +382,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'time-5h',
-    name: 'Maratona',
-    description: 'Gioca per cinque ore in tutto.',
+    name: tr('achievement.marathon'),
+    description: tr('achievement.playForFiveHoursInTotal'),
     icon: '◶',
     rarity: 'rare',
     group: 'habits',
@@ -388,8 +391,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'streak-3',
-    name: 'Tre sere di fila',
-    description: 'Gioca tre giorni di fila.',
+    name: tr('achievement.threeNightsInARow'),
+    description: tr('achievement.playThreeDaysInARow'),
     icon: '③',
     rarity: 'common',
     group: 'habits',
@@ -397,8 +400,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'streak-7',
-    name: 'Una settimana in consolle',
-    description: 'Gioca sette giorni di fila.',
+    name: tr('achievement.aWeekBehindTheDecks'),
+    description: tr('achievement.playSevenDaysInARow'),
     icon: '⑦',
     rarity: 'epic',
     group: 'habits',
@@ -406,8 +409,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   {
     id: 'night',
-    name: 'Dopo la chiusura',
-    description: 'Finisci una canzone tra mezzanotte e le cinque.',
+    name: tr('achievement.afterClosingTime'),
+    description: tr('achievement.finishASongBetweenMidnightAnd'),
     icon: '☾',
     rarity: 'rare',
     group: 'habits',

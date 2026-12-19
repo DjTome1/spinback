@@ -43,7 +43,7 @@ Qualche punto da cui partire:
 | Conversione a 3 corsie migliore                      | `src/core/convert/`                                                                  |
 | Scratch e crossfader generati meglio                 | `src/core/generate/`                                                                 |
 | Altri controller (giradischi Xbox o Wii, MIDI, ...)  | `src-tauri/src/hid/`, `src/core/controller/`, `src/input/`                           |
-| Traduzioni (per ora l'app è solo in italiano)        | `src/ui/`, `src/core/tutorial/lessons.ts`, `src/game/hud.ts`                         |
+| Traduzioni (per ora italiano e inglese)              | `src/locales/`, vedi [sotto](#tradurla)                                              |
 
 Prima di una pull request lancia `npm run check`: deve passare. Non aggiungere mappe, canzoni o materiale
 preso da DJ Hero, osu! o altri giochi: nel repository ci va solo roba originale o con licenza libera.
@@ -51,6 +51,17 @@ preso da DJ Hero, osu! o altri giochi: nel repository ci va solo roba originale 
 [`CLAUDE.md`](CLAUDE.md) è la mappa del codice e raccoglie tutte le decisioni prese finora;
 [`SPEC.md`](SPEC.md) è la specifica iniziale. Se vuoi contribuire usando un'AI va benissimo, ovviamente:
 basta che provi la modifica prima di mandarla.
+
+### Tradurla
+
+Tutti i testi dell'app stanno in un file per lingua, `src/locales/<lingua>.json`. Per aggiungerne una:
+
+1. copia `en.json` con il codice della tua lingua, per esempio `fr.json`, e traduci i valori a destra.
+   Lascia come sono le chiavi, i `{nomi}`, i `<tag>` e gli `**`;
+2. importalo e aggiungi la sua riga a `LANGUAGES` in `src/core/i18n/index.ts`.
+
+I testi mancanti compaiono in inglese, quindi anche mezza traduzione è utile. `npm test` ti dice se si è
+perso un segnaposto.
 
 ## Cosa c'è nel gioco
 
@@ -61,6 +72,7 @@ basta che provi la modifica prima di mandarla.
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
 - Editor per ritoccare i chart generati.
+- Interfaccia in italiano e in inglese.
 
 I tuoi file di osu! vengono solo letti, mai modificati.
 
@@ -114,6 +126,9 @@ L'installer finisce in `src-tauri/target/release/bundle/nsis/`. Lancialo, poi ap
 Start. Non è firmato, quindi Windows può mostrare l'avviso "PC protetto da Windows".
 
 ## Primo avvio
+
+L'app segue la lingua di Windows: italiano, oppure inglese per tutte le altre. Si cambia in cima alle
+**Impostazioni**.
 
 1. **Impostazioni**: aggiungi la cartella con le tue mappe e aspetta la scansione. Con una libreria grande
    la prima volta ci vuole qualche minuto.

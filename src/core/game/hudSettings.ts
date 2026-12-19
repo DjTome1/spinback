@@ -4,6 +4,8 @@
  * settings.json. None of these touch timing: they only change the drawing.
  */
 
+import { tr } from '../i18n';
+
 export const HUD_EFFECTS = ['full', 'reduced', 'off'] as const;
 export type HudEffects = (typeof HUD_EFFECTS)[number];
 export const LANE_PALETTES = ['classic', 'vivid', 'colorblind'] as const;
@@ -20,19 +22,19 @@ export const PALETTE_COLORS: Record<LanePalette, readonly [number, number, numbe
 };
 
 export const PALETTE_LABEL: Record<LanePalette, string> = {
-  classic: 'Classici',
-  vivid: 'Neon',
-  colorblind: 'Daltonismo',
+  classic: tr('option.classic'),
+  vivid: tr('option.neon'),
+  colorblind: tr('option.colourBlind'),
 };
 export const EFFECTS_LABEL: Record<HudEffects, string> = {
-  full: 'Pieni',
-  reduced: 'Ridotti',
-  off: 'Spenti (prestazioni)',
+  full: tr('option.full'),
+  reduced: tr('option.reduced'),
+  off: tr('option.offPerformance'),
 };
 export const CAMERA_LABEL: Record<CameraView, string> = {
-  low: 'Bassa',
-  standard: 'Normale',
-  high: 'Alta',
+  low: tr('option.low'),
+  standard: tr('option.normal'),
+  high: tr('option.high'),
 };
 
 export interface HudShow {
@@ -50,15 +52,15 @@ export interface HudShow {
 }
 
 export const HUD_SHOW_LABEL: Record<keyof HudShow, string> = {
-  score: 'Punteggio',
-  accuracy: 'Precisione',
-  combo: 'Combo',
-  multiplier: 'Moltiplicatore',
-  progress: 'Avanzamento del brano',
-  offsetMs: 'Anticipo/ritardo in ms',
-  title: 'Titolo del brano',
+  score: tr('option.score'),
+  accuracy: tr('option.accuracy'),
+  combo: tr('option.combo'),
+  multiplier: tr('option.multiplier'),
+  progress: tr('option.songProgress'),
+  offsetMs: tr('option.earlyLateInMs'),
+  title: tr('option.songTitle'),
   fps: 'FPS',
-  hints: 'Promemoria dei tasti',
+  hints: tr('option.keyReminder'),
 };
 
 export interface HudSettings {

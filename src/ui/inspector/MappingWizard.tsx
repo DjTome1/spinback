@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AxisDetection, ButtonCandidate, Report } from '../../core/controller/detect';
 import {
@@ -27,22 +28,40 @@ const SAMPLE_INTERVAL_MS = 10;
 const isButtonStep = (s: StepId): s is ButtonId => (BUTTON_IDS as readonly string[]).includes(s);
 
 function describeButton(c: ButtonCandidate): string {
-  const kind = c.kind === 'hat' ? 'croce (hat)' : c.kind === 'bit' ? 'bit' : 'multi-bit';
-  return `byte ${c.mapping.byte} · maschera 0x${hex(c.mapping.mask)} · valore 0x${hex(c.mapping.value)} · ${kind} · ${Math.round(c.matchRatio * 100)}%`;
+  const kind = c.kind === 'hat' ? tr('inspector.dPadHat') : c.kind === 'bit' ? 'bit' : 'multi-bit';
+  return tr('inspector.byteMask0xValue0x', {
+    byte: c.mapping.byte,
+    mask: hex(c.mapping.mask),
+    value: hex(c.mapping.value),
+    kind,
+    matchRatio: Math.round(c.matchRatio * 100),
+  });
 }
 
 function describeAxis(a: AxisMapping): string {
   const where =
     a.width === 16
-      ? `byte ${a.byte}-${a.byte + 1} (${a.littleEndian ? 'little' : 'big'} endian, maschera 0x${hex(a.bitMask, 4)})`
+      ? tr('inspector.byteEndianMask0x', {
+          byte: a.byte,
+          lastByte: a.byte + 1,
+          order: a.littleEndian ? 'little' : 'big',
+          mask: hex(a.bitMask, 4),
+        })
       : `byte ${a.byte}`;
-  const enc = a.encoding === 'twosComplement' ? ' · con segno (complemento a 2)' : '';
-  const wraps = a.wraps ? ' · senza fine corsa' : '';
-  return `${where}${enc}${wraps} · min ${a.min} · centro ${a.center} · max ${a.max}`;
+  const enc = a.encoding === 'twosComplement' ? tr('inspector.signedTwosComplement') : '';
+  const wraps = a.wraps ? tr('inspector.noEndStop') : '';
+  return tr('inspector.minCentreMax', {
+    where,
+    enc,
+    wraps,
+    min: a.min,
+    center: a.center,
+    max: a.max,
+  });
 }
 
 function AxisResult({ det, label }: { det: AxisDetection | null; label: string }) {
-  if (!det) return <p class="error">{label}: nessun cambiamento rilevato. Ripeti.</p>;
+  if (!det) return <p class="error">{tr('inspector.noChangeDetectedRepeat', { label })}</p>;
   return (
     <div>
       <p>
@@ -159,7 +178,7 @@ export function MappingWizard({ session, device, onSaved }: Props) {
   });
 
   if (!device || !session.open)
-    return <p class="notice">Prima seleziona e apri il dongle nella scheda «Dispositivo».</p>;
+    return <p class="notice">{tr('inspector.firstSelectAndOpenTheDongle')}</p>;
 
   if (done) {
     const profile = assembleProfile(
@@ -177,15 +196,15 @@ export function MappingWizard({ session, device, onSaved }: Props) {
     const save = async () => {
       try {
         const path = await saveProfile(profile);
-        setSaveMsg(`Profilo salvato in ${path}`);
+        setSaveMsg(tr('inspector.profileSavedIn', { path }));
         onSaved(path, profile);
       } catch (e) {
-        setSaveMsg(`Errore nel salvataggio: ${String(e)}`);
+        setSaveMsg(tr('inspector.errorWhileSaving', { error: String(e) }));
       }
     };
     return (
       <div class="wizard">
-        <h3>Riepilogo mappatura</h3>
+        <h3>{tr('inspector.mappingSummary')}</h3>
         <table class="summary">
           <tbody>
             {BUTTON_IDS.map((id) => (
@@ -193,21 +212,33 @@ export function MappingWizard({ session, device, onSaved }: Props) {
                 <td>{STEP_TEXT[id].title}</td>
                 <td>
                   {profile.buttons[id] ? (
-                    `byte ${profile.buttons[id].byte} · maschera 0x${hex(profile.buttons[id].mask)} · valore 0x${hex(profile.buttons[id].value)}`
+                    tr('inspector.byteMask0xValue0x2', {
+                      byte: profile.buttons[id].byte,
+                      mask: hex(profile.buttons[id].mask),
+                      value: hex(profile.buttons[id].value),
+                    })
                   ) : (
-                    <span class="muted">non mappato</span>
+                    <span class="muted">{tr('inspector.notMapped')}</span>
                   )}
                 </td>
               </tr>
             ))}
             {(['platter', 'fader', 'knob'] as const).map((id) => (
               <tr key={id}>
-                <td>{{ platter: 'Piatto', fader: 'Crossfader', knob: 'Manopola' }[id]}</td>
+                <td>
+                  {
+                    {
+                      platter: tr('inspector.platter'),
+                      fader: tr('inspector.crossfader2'),
+                      knob: tr('inspector.knob'),
+                    }[id]
+                  }
+                </td>
                 <td>
                   {profile.axes[id] ? (
                     describeAxis(profile.axes[id])
                   ) : (
-                    <span class="muted">non mappato</span>
+                    <span class="muted">{tr('inspector.notMapped')}</span>
                   )}
                 </td>
               </tr>
@@ -221,10 +252,10 @@ export function MappingWizard({ session, device, onSaved }: Props) {
         ))}
         <div class="actions">
           <button class="primary" onClick={() => void save()}>
-            Salva profilo
+            {tr('inspector.saveProfile')}
           </button>
-          <button onClick={back}>Indietro</button>
-          <button onClick={restart}>Ricomincia</button>
+          <button onClick={back}>{tr('inspector.back')}</button>
+          <button onClick={restart}>{tr('inspector.startOver')}</button>
         </div>
         {saveMsg && <p class="notice">{saveMsg}</p>}
       </div>
@@ -247,8 +278,8 @@ export function MappingWizard({ session, device, onSaved }: Props) {
         ))}
       </div>
       <h3>
-        Passo {stepIdx + 1}/{STEP_ORDER.length}: {text.title}
-        {OPTIONAL_STEPS.has(step) && <small class="muted"> (facoltativo)</small>}
+        {tr('inspector.step2', { step: stepIdx + 1, count: STEP_ORDER.length, title: text.title })}
+        {OPTIONAL_STEPS.has(step) && <small class="muted"> {tr('inspector.optional')}</small>}
       </h3>
       <p class="instruction">{text.instruction}</p>
 
@@ -257,25 +288,28 @@ export function MappingWizard({ session, device, onSaved }: Props) {
           <div class={`recbar ${phase}`}>
             <div style={{ width: `${Math.min(1, progress) * 100}%` }} />
           </div>
-          <p>{phase === 'prepare' ? 'Preparati…' : '● Registrazione in corso: mantieni!'}</p>
+          <p>
+            {phase === 'prepare' ? tr('inspector.getReady') : tr('inspector.recordingKeepGoing')}
+          </p>
         </div>
       )}
 
       {phase === 'review' && rec && (
         <div class="result">
-          <p class="muted small">{rec.length} campioni registrati.</p>
+          <p class="muted small">{tr('inspector.samplesRecorded', { count: rec.length })}</p>
           {step === 'baseline' && analysis.baseline && (
             <p>
-              Report a riposo di {analysis.baseline.mode.length} byte. Byte rumorosi (ignorati):{' '}
-              {analysis.baseline.noise.flatMap((n, i) => (n ? [i] : [])).join(', ') || 'nessuno'}.
+              {tr('inspector.reportAtRestBytesNoisyBytes', {
+                count: analysis.baseline.mode.length,
+                noisy:
+                  analysis.baseline.noise.flatMap((n, i) => (n ? [i] : [])).join(', ') ||
+                  tr('inspector.none'),
+              })}
             </p>
           )}
           {isButtonStep(step) &&
             (candidates.length === 0 ? (
-              <p class="error">
-                Non ho visto cambiare niente. Tieni premuto il tasto per tutta la registrazione e
-                ripeti (R), oppure salta (S).
-              </p>
+              <p class="error">{tr('inspector.nothingChangedHoldTheButtonFor')}</p>
             ) : (
               <div class="candidates">
                 {candidates.map((c, i) => (
@@ -286,36 +320,40 @@ export function MappingWizard({ session, device, onSaved }: Props) {
                       checked={(choices[step] ?? 0) === i}
                       onChange={() => setChoices((ch) => ({ ...ch, [step]: i }))}
                     />{' '}
-                    {describeButton(c)} {i === 0 && <b>(proposta)</b>}
+                    {describeButton(c)} {i === 0 && <b>{tr('inspector.suggested')}</b>}
                   </label>
                 ))}
               </div>
             ))}
-          {step === 'platterBwd' && <AxisResult det={analysis.platter} label="Piatto" />}
-          {step === 'faderR' && <AxisResult det={analysis.fader} label="Crossfader" />}
-          {step === 'knobSweep' && <AxisResult det={analysis.knob} label="Manopola" />}
+          {step === 'platterBwd' && (
+            <AxisResult det={analysis.platter} label={tr('inspector.platter')} />
+          )}
+          {step === 'faderR' && (
+            <AxisResult det={analysis.fader} label={tr('inspector.crossfader2')} />
+          )}
+          {step === 'knobSweep' && <AxisResult det={analysis.knob} label={tr('inspector.knob')} />}
         </div>
       )}
 
       <div class="actions">
         {phase === 'idle' && (
           <button class="primary" onClick={() => void startRecording()}>
-            Registra (Invio)
+            {tr('inspector.recordEnter')}
           </button>
         )}
         {phase === 'review' && (
           <>
             <button class="primary" onClick={next}>
-              Conferma e avanti (Invio)
+              {tr('inspector.confirmAndGoOnEnter')}
             </button>
-            <button onClick={() => void startRecording()}>Ripeti (R)</button>
+            <button onClick={() => void startRecording()}>{tr('inspector.repeatR')}</button>
           </>
         )}
         {step !== 'baseline' && (phase === 'idle' || phase === 'review') && (
-          <button onClick={skip}>Salta (S)</button>
+          <button onClick={skip}>{tr('inspector.skipS')}</button>
         )}
         {stepIdx > 0 && (phase === 'idle' || phase === 'review') && (
-          <button onClick={back}>Indietro</button>
+          <button onClick={back}>{tr('inspector.back')}</button>
         )}
       </div>
     </div>

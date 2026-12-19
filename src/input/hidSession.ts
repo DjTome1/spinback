@@ -2,6 +2,7 @@
  * Mutable state of the open HID device, fed by Channel messages.
  * UI components read it on animation frames instead of re-rendering per report.
  */
+import { localizeNative, tr } from '../core/i18n';
 import type { ButtonId } from '../core/controller/profile';
 import type { HidMessage } from './hidBridge';
 
@@ -92,7 +93,8 @@ export class HidSession {
           this.platterCount = 0;
           this.platterWindowStart = now;
         }
-        if (m.value !== 0) this.pushLog(m.tUs, `piatto ${m.value.toFixed(3)}`);
+        if (m.value !== 0)
+          this.pushLog(m.tUs, tr('controller.platter', { value: m.value.toFixed(3) }));
         break;
       }
       case 'fader':
@@ -101,7 +103,7 @@ export class HidSession {
         break;
       case 'knob':
         this.knob = m.value;
-        this.pushLog(m.tUs, `manopola ${m.value.toFixed(3)}`);
+        this.pushLog(m.tUs, tr('controller.knob', { value: m.value.toFixed(3) }));
         break;
       case 'stats':
         this.reportsPerSec = m.reportsPerSec;
@@ -109,7 +111,7 @@ export class HidSession {
         this.decoding = m.decoding;
         break;
       case 'error':
-        this.error = m.message;
+        this.error = localizeNative(m.message);
         break;
       case 'closed':
         this.open = false;

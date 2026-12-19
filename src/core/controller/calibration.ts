@@ -4,6 +4,8 @@
  * Platter values are the decoder's normalised velocity in [-1, 1].
  */
 
+import { tr } from '../i18n';
+
 export interface ControllerCalibration {
   /** |platter velocity| at or below this counts as still. */
   platterDeadzone: number;
@@ -156,15 +158,15 @@ export interface AxisEnds {
   max: number;
 }
 
-/** Checks fader readings (raw units) taken at left, centre and right. Italian message or null. */
+/** Checks fader readings (raw units) taken at left, centre and right. Message or null. */
 export function checkFaderEnds(e: AxisEnds): string | null {
   const span = Math.abs(e.max - e.min);
-  if (span < 50) return 'sinistra e destra danno quasi lo stesso valore: hai spostato il fader?';
+  if (span < 50) return tr('controller.leftAndRightGiveAlmostThe');
   const lo = Math.min(e.min, e.max);
   const hi = Math.max(e.min, e.max);
   const margin = span * 0.15;
   if (e.center <= lo + margin || e.center >= hi - margin)
-    return 'il centro non sta tra sinistra e destra: ripeti la misura del centro';
+    return tr('controller.theCentreIsNotBetweenLeft');
   return null;
 }
 

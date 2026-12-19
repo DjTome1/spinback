@@ -3,6 +3,8 @@
  * jukebox (whole random songs from the library: ←/→ previous/next, Spazio or Euphoria
  * play/pause), controller status.
  */
+import { currentLocale, tr } from '../../core/i18n';
+import { rich } from '../rich';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useRef } from 'preact/hooks';
 import { getJukebox } from '../../audio/jukebox';
@@ -28,21 +30,25 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
-  { id: 'select', label: 'Gioca', hint: 'Scegli un brano dalla tua libreria' },
-  { id: 'quick', label: 'Partita rapida', hint: 'Un brano a caso, subito' },
-  { id: 'progress', label: 'Carriera', hint: 'Profilo, statistiche, achievement, personalizza' },
-  { id: 'tutorial', label: 'Tutorial', hint: 'Impara a giocare, lezione per lezione' },
-  { id: 'calibration', label: 'Calibrazione', hint: 'Giradischi, ritardo audio e video' },
-  { id: 'settings', label: 'Impostazioni', hint: 'Cartelle, gioco, audio, grafica, tasti' },
-  { id: 'exit', label: 'Esci', hint: 'Chiudi Spinback' },
+  { id: 'select', label: tr('menu.play'), hint: tr('menu.chooseASongFromYourLibrary') },
+  { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
+  { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },
+  { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
+  {
+    id: 'calibration',
+    label: tr('menu.calibration'),
+    hint: tr('menu.turntableAudioAndVideoDelay'),
+  },
+  { id: 'settings', label: tr('menu.settings'), hint: tr('menu.foldersGameAudioGraphicsKeys') },
+  { id: 'exit', label: tr('menu.quit'), hint: tr('menu.closeSpinback') },
 ];
 
 const CONTROLLER_TEXT: Record<string, string> = {
-  starting: 'giradischi…',
-  noProfile: 'giradischi da mappare',
-  searching: 'giradischi non collegato',
-  connected: 'giradischi collegato',
-  manual: 'giradischi nell’inspector',
+  starting: tr('menu.turntable'),
+  noProfile: tr('menu.turntableToBeMapped'),
+  searching: tr('menu.turntableNotConnected'),
+  connected: tr('menu.turntableConnected'),
+  manual: tr('menu.turntableInTheInspector'),
 };
 
 export function MainMenu({
@@ -126,21 +132,21 @@ export function MainMenu({
         <h1>
           SPIN<span>BACK</span>
         </h1>
-        <p class="tagline">le tue mappe osu!mania sul giradischi</p>
+        <p class="tagline">{tr('menu.yourOsuManiaMapsOnThe')}</p>
       </div>
 
       <button
         class="menu-player"
         tabIndex={-1}
         onClick={() => onOpen('progress')}
-        title="Carriera: profilo, statistiche, achievement"
+        title={tr('menu.careerProfileStatistics')}
       >
         <Avatar data={equippedOf(player, 'avatar').data} size={46} />
         <span class="menu-player-id">
           <b>{player.name}</b>
           <small>{equippedOf(player, 'title').data.text}</small>
           <span class="menu-player-lv">
-            <span>Lv {lv.level}</span>
+            <span>{tr('menu.lv', { level: lv.level })}</span>
             <span class="lv-track">
               <i style={{ width: `${(lv.into / lv.need) * 100}%` }} />
             </span>
@@ -172,15 +178,14 @@ export function MainMenu({
         </span>
         <span class="muted">
           {lib.diffs.length > 0
-            ? `${lib.diffs.length.toLocaleString('it')} difficoltà giocabili`
+            ? tr('menu.playableDifficulties', {
+                count: lib.diffs.length.toLocaleString(currentLocale()),
+              })
             : lib.stats.running
-              ? 'analisi della libreria…'
+              ? tr('menu.analysingTheLibrary')
               : ''}
         </span>
-        <span class="muted">
-          <kbd>↑↓</kbd> croce · <kbd>Invio</kbd> verde · <kbd>←→</kbd> brano · <kbd>Spazio</kbd> /
-          euphoria pausa
-        </span>
+        <span class="muted">{rich('menu.dPadEnterGreenSongSpace')}</span>
         <button class="link small" onClick={() => onOpen('inspector')} tabIndex={-1}>
           HID Inspector (debug)
         </button>

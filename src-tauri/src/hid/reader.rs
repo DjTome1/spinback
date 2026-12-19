@@ -3,6 +3,7 @@
 
 use super::profile::{AxisId, ButtonId, ControlEvent, ControllerProfile, Decoder};
 use crate::clock;
+use crate::text::msg;
 use hidapi::HidDevice;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -193,7 +194,7 @@ fn run(
             }
             Err(e) => {
                 let _ = channel.send(HidMessage::Error {
-                    message: format!("lettura HID fallita (dispositivo scollegato?): {e}"),
+                    message: msg("hidRead", &[&e]),
                 });
                 break;
             }

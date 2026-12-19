@@ -3,6 +3,7 @@
  * each exercise asks for. Pure data and logic; the screen plays the charts with the normal
  * game session (with a synthesised beat), optionally as a demonstration that plays itself.
  */
+import { tr } from '../i18n';
 import type {
   ChartNote,
   ChartScratch,
@@ -279,176 +280,188 @@ function finalChart(): TutorialChart {
 export const LESSONS: readonly Lesson[] = [
   {
     id: 'welcome',
-    title: 'Benvenuto',
+    title: tr('lesson.welcome'),
     body: (c) => [
-      'Spinback trasforma le tue mappe osu!mania in brani da suonare col **giradischi**: tre corsie di note, scratch sul piatto, il crossfader e la manopola degli effetti.',
-      `Ti servono i tre tasti colorati del giradischi: **verde**, **rosso** e **blu**. Senza giradischi va bene anche la tastiera: ${c.laneKeys[0]} (verde), ${c.laneKeys[1]} (rosso), ${c.laneKeys[2]} (blu).`,
-      'Il tutorial dura pochi minuti: ogni lezione spiega una cosa e poi te la fa provare. Puoi saltare le lezioni e rifarle quando vuoi dal menu principale.',
+      tr('lesson.spinbackTurnsYourOsuManiaMaps'),
+      tr('lesson.youNeedTheThreeColouredButtons', {
+        greenKey: c.laneKeys[0],
+        redKey: c.laneKeys[1],
+        blueKey: c.laneKeys[2],
+      }),
+      tr('lesson.theTutorialTakesAFewMinutes'),
     ],
   },
   {
     id: 'interface',
-    title: 'L’interfaccia',
+    title: tr('lesson.theInterface'),
     body: () => [
-      'Ecco una partita che si gioca da sola. Le note scendono lungo la pista verso la **linea di colpo**, in basso, dove stanno i tre pulsanti.',
-      'In alto a destra ci sono **punteggio** e **precisione**. Accanto alla pista, a destra, il **moltiplicatore** con la sua barra e la **combo**; a sinistra la barra **Euphoria** e il giudizio di ogni colpo.',
-      'In alto a sinistra: titolo del brano e avanzamento. Esc mette in pausa.',
-      'Premi «Guarda la dimostrazione» e osserva le etichette sullo schermo.',
+      tr('lesson.thisIsASongThatPlays'),
+      tr('lesson.atTheTopRightYouFind'),
+      tr('lesson.atTheTopLeftSongTitle'),
+      tr('lesson.pressWatchTheDemoAndLook'),
     ],
     demo: interfaceDemo,
     callouts: true,
   },
   {
     id: 'lanes',
-    title: 'Le corsie',
+    title: tr('lesson.theLanes'),
     body: (c) => [
-      'La pista ha tre corsie: **verde** a sinistra, **rossa** al centro, **blu** a destra, come i tasti del giradischi.',
-      `Ogni nota dice quale tasto premere: quello del suo colore. Da tastiera: ${c.laneKeys.join(', ')}.`,
-      'Prova: premi il tasto giusto quando una nota tocca il suo pulsante. Colpisci almeno 2 note per corsia.',
+      tr('lesson.theTrackHasThreeLanesGreen'),
+      tr('lesson.eachNoteTellsYouWhichButton', { greenKey: c.laneKeys.join(', ') }),
+      tr('lesson.tryItPressTheRightButton'),
     ],
     practice: {
       chart: lanesChart,
       goal: { kind: 'lanes', count: 2 },
-      tip: 'Premi il tasto del colore della nota quando tocca il pulsante',
+      tip: tr('lesson.pressTheButtonOfTheNotes'),
     },
   },
   {
     id: 'notes',
-    title: 'Le note',
+    title: tr('lesson.theNotes'),
     body: () => [
-      'Le note arrivano a tempo con la musica: una per battito, all’inizio. Non serve tenere premuto: un colpo secco quando la nota è sul pulsante.',
-      'Se la premi presto o tardi conta lo stesso, ma vale meno; se la lasci passare è un **Miss** e la canzone si ovatta per un attimo.',
-      'Guarda prima la dimostrazione, poi prova: colpisci 16 note.',
+      tr('lesson.theNotesArriveInTimeWith'),
+      tr('lesson.pressingEarlyOrLateStillCounts'),
+      tr('lesson.watchTheDemoFirstThenTry'),
     ],
     demo: true,
     practice: {
       chart: notesChart,
       goal: { kind: 'hits', count: 16, good: true },
-      tip: 'Un colpo per nota, sul battito',
+      tip: tr('lesson.onePressPerNoteOnThe'),
     },
   },
   {
     id: 'timing',
-    title: 'Colpire a tempo',
+    title: tr('lesson.hittingInTime'),
     body: (c) => [
-      `Ogni colpo riceve un giudizio secondo quanto sei vicino al momento giusto (precisione «${c.timingLabel}»):`,
-      `**Perfect** entro ±${c.windows.perfect} ms · **Great** entro ±${c.windows.great} ms · **Good** entro ±${c.windows.good} ms · oltre è **Miss**.`,
-      'Sotto il giudizio vedi se eri in anticipo («presto») o in ritardo («tardi»). Se sei sempre in ritardo o in anticipo, rifai la calibrazione dal menu.',
-      'Prova: ottieni 12 Perfect o Great.',
+      tr('lesson.everyHitGetsAJudgementThat', { timingLabel: c.timingLabel }),
+      tr('lesson.perfectWithinMsGreatWithinMs', {
+        perfect: c.windows.perfect,
+        great: c.windows.great,
+        good: c.windows.good,
+      }),
+      tr('lesson.underTheJudgementYouCanSee'),
+      tr('lesson.tryItGet12PerfectsOr'),
     ],
     practice: {
       chart: timingChart,
       goal: { kind: 'hits', count: 12, good: false },
-      tip: 'Ascolta la cassa: le note cadono sui battiti',
+      tip: tr('lesson.listenToTheKickTheNotes'),
     },
   },
   {
     id: 'combo',
-    title: 'Combo e moltiplicatore',
+    title: tr('lesson.comboAndMultiplier'),
     body: () => [
-      'Ogni nota colpita di fila aumenta la **combo**; un Miss la azzera.',
-      `Ogni ${SCORE_RULES.comboPerStep} note di combo il **moltiplicatore** sale di uno, fino a ×${SCORE_RULES.maxMultiplier}: la barretta accanto lo riempie piano piano. Un errore lo riporta a ×1.`,
-      'Prova: arriva a una combo di 20 (moltiplicatore ×3). Verso la fine le note diventano più fitte.',
+      tr('lesson.everyNoteYouHitInA'),
+      tr('lesson.everyNotesOfComboTheMultiplier', {
+        comboPerStep: SCORE_RULES.comboPerStep,
+        maxMultiplier: SCORE_RULES.maxMultiplier,
+      }),
+      tr('lesson.tryItReachAComboOf'),
     ],
     practice: {
       chart: comboChart,
       goal: { kind: 'combo', count: 20 },
-      tip: 'Niente errori: la combo riparte da zero',
+      tip: tr('lesson.noMistakesTheComboStartsAgain'),
     },
   },
   {
     id: 'holds',
-    title: 'Punteggio e note lunghe',
+    title: tr('lesson.scoreAndLongNotes'),
     body: () => [
-      `Una nota vale ${SCORE_RULES.points.perfect} punti se Perfect, ${SCORE_RULES.points.great} se Great, ${SCORE_RULES.points.good} se Good, moltiplicati per il moltiplicatore.`,
-      `Le **note lunghe** hanno una scia: premi all’inizio e tieni premuto fino alla fine della scia. Valgono ${SCORE_RULES.holdPoints} punti più ${SCORE_RULES.holdPointsPerSecond} al secondo di durata. Se lasci un attimo prima, la riprendi senza perderla.`,
-      'Prova: completa 5 note lunghe.',
+      tr('lesson.aNoteIsWorthPointsIf', {
+        perfect: SCORE_RULES.points.perfect,
+        great: SCORE_RULES.points.great,
+        good: SCORE_RULES.points.good,
+      }),
+      tr('lesson.longNotesHaveATailPress', {
+        holdPoints: SCORE_RULES.holdPoints,
+        holdPointsPerSecond: SCORE_RULES.holdPointsPerSecond,
+      }),
+      tr('lesson.tryItComplete5LongNotes'),
     ],
     demo: true,
     practice: {
       chart: holdsChart,
       goal: { kind: 'holds', count: 5 },
-      tip: 'Tieni premuto finché la scia non finisce',
+      tip: tr('lesson.holdUntilTheTailEnds'),
     },
   },
   {
     id: 'chords',
-    title: 'Accordi',
-    body: () => [
-      'A volte arrivano due note insieme, sulla stessa riga: è un **accordo**. Premi i due tasti nello stesso momento.',
-      'Prova: suona 6 accordi interi.',
-    ],
+    title: tr('lesson.chords'),
+    body: () => [tr('lesson.sometimesTwoNotesArrive'), tr('lesson.tryItPlay6FullChords')],
     practice: {
       chart: chordsChart,
       goal: { kind: 'chords', count: 6 },
-      tip: 'Due tasti insieme',
+      tip: tr('lesson.twoButtonsTogether'),
     },
   },
   {
     id: 'scratch',
-    title: 'Scratch',
+    title: tr('lesson.scratch'),
     body: () => [
-      'Quando la corsia verde o blu si riempie di frecce è un tratto di **scratch**: le frecce grandi bianche sono i colpi da fare sul piatto.',
-      'Freccia verso l’alto = gira il piatto **in avanti** (in su), verso il basso = **indietro**. La doppia freccia ▲▼ è libera: basta muovere il piatto. Da tastiera: ↑ e ↓.',
-      'A difficoltà Hard ed Expert va tenuto premuto anche il tasto della corsia (verde o blu) mentre giri.',
-      'Prova: fai 12 scratch.',
+      tr('lesson.whenTheGreenOrBlueLane'),
+      tr('lesson.arrowUpSpinThePlatterForward'),
+      tr('lesson.onHardAndExpertYouAlso'),
+      tr('lesson.tryItMake12Scratches'),
     ],
     demo: true,
     practice: {
       chart: scratchChart,
       goal: { kind: 'scratches', count: 12 },
-      tip: 'Freccia su = in avanti, freccia giù = indietro (↑/↓ da tastiera)',
+      tip: tr('lesson.arrowUpForwardArrowDown'),
     },
   },
   {
     id: 'fader',
-    title: 'Crossfader',
+    title: tr('lesson.crossfader'),
     body: () => [
-      'Le corsie ti dicono dove tenere il **crossfader**: quando la **verde** esce a sinistra porta la levetta a sinistra, quando la **blu** esce a destra portala a destra, quando sono tutte vicine tienila al centro. I pulsanti si muovono insieme alla levetta: tienili sulle corsie.',
-      'Restare nella zona giusta dà punti in più; nella zona sbagliata la canzone si ovatta. Da tastiera: tieni ← o → (nessuno dei due = centro).',
-      'Prova: segui 4 spostamenti.',
+      tr('lesson.theLanesTellYouWhereTo'),
+      tr('lesson.stayingInTheRightZoneGives'),
+      tr('lesson.tryItFollow4Moves'),
     ],
     demo: true,
     practice: {
       chart: faderChart,
       goal: { kind: 'fader', count: 4 },
-      tip: 'Verde fuori = sinistra, blu fuori = destra, tutte vicine = centro',
+      tip: tr('lesson.greenOutLeftBlueOutRight'),
     },
   },
   {
     id: 'euphoria',
-    title: 'Euphoria',
+    title: tr('lesson.euphoria'),
     body: () => [
-      'Le note **bianche** sono una frase Euphoria, segnata anche dai bordi azzurri della pista. Se la suoni tutta senza errori la barra Euphoria si carica di un quarto; al primo errore le note tornano colorate e la frase è persa.',
-      `Con almeno metà barra premi il tasto **Euphoria** del giradischi (o Spazio): il moltiplicatore raddoppia per ${EUPHORIA_RULES.beatsFull / 2} battiti con mezza barra, ${EUPHORIA_RULES.beatsFull} con la barra piena.`,
-      'Prova: carica due frasi e attiva Euphoria.',
+      tr('lesson.whiteNotesAreAEuphoriaPhrase'),
+      tr('lesson.withAtLeastHalfABar', {
+        halfBeats: EUPHORIA_RULES.beatsFull / 2,
+        fullBeats: EUPHORIA_RULES.beatsFull,
+      }),
+      tr('lesson.tryItChargeTwoPhrasesAnd'),
     ],
     practice: {
       chart: euphoriaChart,
       goal: { kind: 'euphoria' },
-      tip: 'Suona le note bianche senza errori, poi premi Euphoria (Spazio)',
+      tip: tr('lesson.playTheWhiteNotesWithout'),
     },
   },
   {
     id: 'final',
-    title: 'Esercizio finale',
-    body: () => [
-      'Un pezzo breve con tutto quello che hai visto: note, accordi, una nota lunga, scratch, crossfader ed Euphoria.',
-      'Per superarlo serve almeno il **70 %** di precisione. La manopola degli effetti (Q/E da tastiera) compare solo in alcune mappe Hard ed Expert: quando vedi l’onda viola, girala.',
-    ],
+    title: tr('lesson.finalExercise'),
+    body: () => [tr('lesson.aShortPieceWithEverythingYou'), tr('lesson.toPassYouNeedAtLeast')],
     practice: {
       chart: finalChart,
       goal: { kind: 'accuracy', min: 0.7 },
-      tip: 'Almeno il 70 % di precisione',
+      tip: tr('lesson.atLeast70Accuracy'),
     },
   },
   {
     id: 'done',
-    title: 'Fatto!',
-    body: () => [
-      'Hai finito il tutorial. Ora scegli un brano dalla tua libreria con **Gioca**, oppure lascia scegliere al caso con **Partita rapida**.',
-      'Se le note ti sembrano sempre in ritardo o in anticipo, passa dalla **Calibrazione**. Le opzioni della pista (velocità, visuale, colori, HUD) sono nelle **Impostazioni**.',
-    ],
+    title: tr('lesson.done'),
+    body: () => [tr('lesson.youHaveFinishedTheTutorialNow'), tr('lesson.ifTheNotesAlwaysFeelLate')],
   },
 ];
 
@@ -471,23 +484,25 @@ export interface GoalProgress {
 export function goalLabel(g: Goal): string {
   switch (g.kind) {
     case 'lanes':
-      return `Colpisci ${g.count} note per corsia`;
+      return tr('lesson.hitNotesPerLane', { count: g.count });
     case 'hits':
-      return g.good ? `Colpisci ${g.count} note` : `Ottieni ${g.count} Perfect o Great`;
+      return g.good
+        ? tr('lesson.hitNotes', { count: g.count })
+        : tr('lesson.getPerfectsOrGreats', { count: g.count });
     case 'combo':
-      return `Arriva a una combo di ${g.count}`;
+      return tr('lesson.reachAComboOf', { count: g.count });
     case 'holds':
-      return `Completa ${g.count} note lunghe`;
+      return tr('lesson.completeLongNotes', { count: g.count });
     case 'chords':
-      return `Suona ${g.count} accordi`;
+      return tr('lesson.playChords', { count: g.count });
     case 'scratches':
-      return `Fai ${g.count} scratch`;
+      return tr('lesson.makeScratches', { count: g.count });
     case 'fader':
-      return `Segui ${g.count} spostamenti del crossfader`;
+      return tr('lesson.followCrossfaderMoves', { count: g.count });
     case 'euphoria':
-      return 'Carica e attiva Euphoria';
+      return tr('lesson.chargeAndActivateEuphoria');
     case 'accuracy':
-      return `Finisci con almeno il ${Math.round(g.min * 100)} % di precisione`;
+      return tr('lesson.finishWithAtLeastAccuracy', { min: Math.round(g.min * 100) });
   }
 }
 

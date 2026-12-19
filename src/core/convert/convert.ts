@@ -1,4 +1,5 @@
 /** osu!mania difficulty → Spinback notes on 3 lanes (spec §7). Pure and deterministic. */
+import { tr } from '../i18n';
 import type { ChartNote, SpinbackChart, TimingEntry } from '../chart/types';
 import { CHART_FORMAT_VERSION } from '../chart/types';
 import type { OsuBeatmap } from '../osu/types';
@@ -151,12 +152,19 @@ export function convertBeatmap(
 }
 
 /** Italian names of the metric strengths, indexed by value. */
-const STRENGTH_TEXT = ['fuori griglia', 'terzina', '1/4 di beat', '1/2 beat', 'beat', 'battere'];
+const STRENGTH_TEXT = [
+  tr('convert.offTheGrid'),
+  'terzina',
+  tr('convert.14Beat'),
+  '1/2 beat',
+  'beat',
+  'battere',
+];
 
 const REASON_TEXT: Record<RowDrop['reason'], string> = {
-  hold: 'corsie occupate da hold',
-  minGap: 'corsie usate troppo di recente (minGapSameLaneMs)',
-  cost: 'scelta del DP',
+  hold: tr('convert.lanesTakenByHolds'),
+  minGap: tr('convert.lanesUsedTooRecently'),
+  cost: tr('convert.chosenByTheDp'),
 };
 
 function explainEntries(
@@ -167,15 +175,22 @@ function explainEntries(
     ...removed.map((r) => ({
       time: r.time,
       kind: 'thinned' as const,
-      detail: `diradamento: ${r.notes.length} nota/e su ${STRENGTH_TEXT[r.strength] ?? r.strength}`,
+      detail: tr('convert.thinningNoteSOn', {
+        count: r.notes.length,
+        beat: STRENGTH_TEXT[r.strength] ?? r.strength,
+      }),
     })),
     ...drops.map((d) => ({
       time: d.time,
       kind: 'dropped' as const,
       detail:
         d.placed === 0
-          ? `riga scartata (${d.wanted} nota/e): ${REASON_TEXT[d.reason]}`
-          : `${d.placed}/${d.wanted} note piazzate: ${REASON_TEXT[d.reason]}`,
+          ? tr('convert.rowDroppedNoteS', { wanted: d.wanted, reason: REASON_TEXT[d.reason] })
+          : tr('convert.notesPlaced', {
+              placed: d.placed,
+              wanted: d.wanted,
+              reason: REASON_TEXT[d.reason],
+            }),
     })),
   ];
   return entries.sort((a, b) => a.time - b.time);

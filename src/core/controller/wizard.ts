@@ -2,6 +2,7 @@
  * Mapping wizard model: the ordered steps ("move only X"), analysis of the
  * recordings and assembly of the final ControllerProfile. UI-independent.
  */
+import { tr } from '../i18n';
 import {
   axisBytes,
   computeBaseline,
@@ -106,12 +107,12 @@ export function assembleProfile(
 export function profileWarnings(profile: ControllerProfile, analysis: WizardAnalysis): string[] {
   const w: string[] = [];
   for (const id of ['green', 'red', 'blue'] as const)
-    if (!profile.buttons[id]) w.push(`manca il tasto ${id}: è obbligatorio`);
-  if (!profile.axes.platter) w.push('manca il piatto: è obbligatorio');
-  if (!profile.axes.fader) w.push('manca il crossfader');
-  if (!profile.axes.knob) w.push('manca la manopola effetti');
+    if (!profile.buttons[id]) w.push(tr('controller.theButtonIsMissingItIs', { id }));
+  if (!profile.axes.platter) w.push(tr('controller.thePlatterIsMissingItIs'));
+  if (!profile.axes.fader) w.push(tr('controller.theCrossfaderIsMissing'));
+  if (!profile.axes.knob) w.push(tr('controller.theEffectsKnobIsMissing'));
   for (const group of findButtonConflicts(profile))
-    w.push(`questi tasti hanno la stessa mappatura: ${group.join(', ')}`);
+    w.push(tr('controller.theseButtonsShareTheSame', { group: group.join(', ') }));
   for (const d of [analysis.platter, analysis.fader, analysis.knob]) if (d) w.push(...d.warnings);
   return w;
 }
