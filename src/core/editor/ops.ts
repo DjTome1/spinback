@@ -14,6 +14,7 @@ import type {
   RemovedMark,
   ScratchSegment,
   SpinbackChart,
+  TimingEntry,
 } from '../chart/types';
 import { byTimeLane, fixFaderSequence } from '../generate/regenerate';
 import type { BeatGrid } from '../util/beatGrid';
@@ -662,4 +663,61 @@ function stripLock<T extends { locked?: boolean }>(x: T): T {
   const rest = { ...x };
   delete rest.locked;
   return rest;
+}
+
+// ---------------------------------------------------------------- timing (maps made here)
+
+/**
+ * New tempo for a map made in Spinback. What is on a line of the grid stays on a line, and
+ * moves as little as possible: a small correction of BPM or start carries the notes with it;
+ * double or half time, or a start moved by whole quarters of a beat, leaves them where they are.
+ */
+export function retimeChart(
+  chart: SpinbackChart,
+  timing: { bpm: number; offsetMs: number },
+): SpinbackChart {
+  const old = chart.timing[0];
+  const beat = 60000 / timing.bpm;
+  const entry: TimingEntry = { time: timing.offsetMs, beatLength: beat, meter: 4, kiai: false };
+  if (!old) return { ...chart, timing: [entry] };
+  if (old.time === entry.time && Math.abs(old.beatLength - beat) < 1e-9) return chart;
+  const octave = 2 ** Math.round(Math.log2(old.beatLength / beat));
+  const scale = (beat * octave) / old.beatLength;
+  const quarter = beat / 4;
+  const moved = entry.time - old.time;
+  const shift = moved - Math.round(moved / quarter) * quarter;
+  const at = (t: number) => round2(Math.max(0, old.time + shift + (t - old.time) * scale));
+  return {
+    ...chart,
+    timing: [entry],
+    notes: chart.notes.map((n) => ({
+      ...n,
+      time: at(n.time),
+      ...(n.endTime !== undefined ? { endTime: at(n.endTime) } : {}),
+    })),
+    scratches: chart.scratches.map((s) => ({
+      ...s,
+      time: at(s.time),
+      ...(s.sustainEnd !== undefined ? { sustainEnd: at(s.sustainEnd) } : {}),
+    })),
+    scratchSegments: chart.scratchSegments.map((s) => ({
+      ...s,
+      start: at(s.start),
+      end: at(s.end),
+    })),
+    fader: chart.fader.map((e) => ({
+      ...e,
+      time: at(e.time),
+      ...(e.returnTime !== undefined ? { returnTime: at(e.returnTime) } : {}),
+    })),
+    ...(chart.removed
+      ? {
+          removed: chart.removed.map((m) =>
+            m.kind === 'segment'
+              ? { ...m, start: at(m.start), end: at(m.end) }
+              : { ...m, time: at(m.time) },
+          ),
+        }
+      : {}),
+  };
 }

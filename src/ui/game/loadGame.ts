@@ -10,8 +10,7 @@ import type { AudioAnalysis } from '../../core/audio/analysis';
 import type { SpinbackChart } from '../../core/chart/types';
 import { convertBeatmap, type ConversionReport } from '../../core/convert/convert';
 import type { Profile } from '../../core/convert/params';
-import { paramsFor } from '../../core/convert/params';
-import { generateEffects, generateEuphoria } from '../../core/generate/extrasGen';
+import { draftMap, emptyChart, refreshExtras } from '../../core/generate/draft';
 import { createChart } from '../../core/generate/regenerate';
 import {
   chartElements,
@@ -20,6 +19,8 @@ import {
   resolvePlayableProfile,
 } from '../../core/library/mapStats';
 import { getMapStats } from '../../library/mapStatsService';
+import { retimeChart } from '../../core/editor/ops';
+import { createdInfo } from '../../core/osu/created';
 import { parseOsu } from '../../core/osu/parser';
 import type { OsuBeatmap } from '../../core/osu/types';
 import { readOsu, resolveMap } from '../library/libraryApi';
@@ -30,12 +31,16 @@ export interface PlayRequest {
   id: string;
   songId: string;
   profile: Profile | 'auto';
+  /** Editor, map just created: what to start from (saved at once). */
+  start?: 'draft' | 'empty';
 }
 
 export interface ChartContext {
   request: PlayRequest;
   map: OsuBeatmap;
   chart: SpinbackChart;
+  /** The map was made in Spinback: its notes are only in the charts. */
+  created: boolean;
   /** The chart comes from the editor (saved file). */
   edited: boolean;
   /** Why a saved chart could not be used, if so. */
@@ -69,15 +74,7 @@ export function resolveProfile(map: OsuBeatmap, req: PlayRequest): Profile {
 
 /** Charts saved before M8 have no euphoria phrases nor effect zones: add them. */
 export function withExtras(map: OsuBeatmap, chart: SpinbackChart): SpinbackChart {
-  if (chart.euphoria.length > 0 || chart.effects.length > 0) return chart;
-  const input = {
-    map,
-    notes: chart.notes,
-    scratches: chart.scratches,
-    scratchSegments: chart.scratchSegments,
-    params: paramsFor(chart.meta.profile, chart.generator.params),
-  };
-  return { ...chart, euphoria: generateEuphoria(input), effects: generateEffects(input) };
+  return chart.euphoria.length > 0 || chart.effects.length > 0 ? chart : refreshExtras(map, chart);
 }
 
 /**
@@ -105,16 +102,18 @@ export async function loadChartContext(
       cause: e,
     });
   }
-  if (map.notes.length === 0) throw new Error(tr('game.theMapHasNoNotes'));
+  const own = createdInfo(map);
+  if (map.notes.length === 0 && !own) throw new Error(tr('game.theMapHasNoNotes'));
   if (!map.general.audioFilename) throw new Error(tr('game.theMapDoesNotNameAn'));
   let profile: Profile;
   if (forPlay) {
-    const stats = getMapStats().get(req.id) ?? computeMapStats(map, req.id);
-    const playable = resolvePlayableProfile(req.profile, stats);
+    const stats = getMapStats().get(req.id) ?? (own ? null : computeMapStats(map, req.id));
+    const playable = stats && resolvePlayableProfile(req.profile, stats);
     if (!playable)
       throw new Error(tr('game.withThisProfileTheChartHas', { limit: MAX_PLAYABLE_NOTES }));
     profile = playable;
-  } else profile = resolveProfile(map, req);
+  } else if (own) profile = req.profile === 'auto' ? 'medium' : req.profile;
+  else profile = resolveProfile(map, req);
   const audioPath = joinPath(resolved.folder, map.general.audioFilename);
   onStep(tr('game.loadingTheAudio'));
   const { buffer, md5 } = await getAudioEngine().loadFileWithHash(audioPath);
@@ -130,9 +129,12 @@ export async function loadChartContext(
   } catch (e) {
     warning = tr('game.theEditedChartCannotBeRead', { error: String(e) });
   }
+  // A created map has no notes of its own: the generators work on the draft from the audio.
+  if (own) map = draftMap(map, analysis, profile, req.id);
   const base = {
     request: req,
     map,
+    created: own !== null,
     buffer,
     audioPath,
     audioMd5: md5,
@@ -149,13 +151,16 @@ export async function loadChartContext(
     );
   if (saved) {
     const report = convertBeatmap(map, { osuMd5: req.id, profile }).report;
-    return { ...base, chart: withExtras(map, saved), edited: true, report };
+    // The tempo may have been corrected while editing another profile.
+    const chart = own ? refreshExtras(map, retimeChart(saved, own)) : withExtras(map, saved);
+    return { ...base, chart, edited: true, report };
   }
-  const { chart, conversion } = createChart(
-    map,
-    { osuPath: resolved.osuPath, osuMd5: req.id, audioPath, audioMd5: md5 },
-    { osuMd5: req.id, profile },
-    analysis,
-  );
+  if (own && forPlay) throw new Error(tr('game.theMapHasNoNotes'));
+  const source = { osuPath: resolved.osuPath, osuMd5: req.id, audioPath, audioMd5: md5 };
+  if (own && req.start === 'empty') {
+    const report = convertBeatmap(map, { osuMd5: req.id, profile }).report;
+    return { ...base, chart: emptyChart(map, source, profile), edited: false, report };
+  }
+  const { chart, conversion } = createChart(map, source, { osuMd5: req.id, profile }, analysis);
   return { ...base, chart, edited: false, report: conversion.report };
 }

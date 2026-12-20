@@ -21,6 +21,7 @@ import { useSavedChart } from '../game/useSavedChart';
 import { formatDuration } from '../format';
 import { useCover } from './covers';
 import { CATEGORY_LABEL, PROFILE_LABEL } from './labels';
+import { refreshCharts } from './libraryStore';
 import { VideoIcon } from './VideoIcon';
 
 export function usePreviewState() {
@@ -56,7 +57,11 @@ export function SongDetails({
   const cover = useCover(diff.background ? diff.id : null, diff.background);
   const preview = usePreviewState();
   const resolved = resolvePlayableProfile(settings.profile, diff.stats);
-  const editProfile = resolved ?? (settings.profile === 'auto' ? 'easy' : settings.profile);
+  const editProfile =
+    resolved ??
+    (settings.profile !== 'auto'
+      ? settings.profile
+      : (diff.stats.created?.profiles.at(-1) ?? 'easy'));
   const saved = useSavedChart(song.songId, diff.id, resolved, active);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -84,7 +89,11 @@ export function SongDetails({
       return;
     }
     setConfirmReset(false);
-    if (resolved) void deleteChart(diff.songId, diff.id, resolved).then(saved.reload);
+    if (resolved)
+      void deleteChart(diff.songId, diff.id, resolved).then(() => {
+        saved.reload();
+        void refreshCharts();
+      });
   };
 
   return (
@@ -92,9 +101,11 @@ export function SongDetails({
       <div class="details-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
         <span class={`cat-badge cat-${diff.category}`}>{CATEGORY_LABEL[diff.category]}</span>
         {diff.hasVideo && <VideoIcon />}
-        <span class="stars" title={tr('select.difficultyOfTheOriginalMapOsu')}>
-          ★ {diff.stats.stars.toFixed(2)}
-        </span>
+        {!diff.created && (
+          <span class="stars" title={tr('select.difficultyOfTheOriginalMapOsu')}>
+            ★ {diff.stats.stars.toFixed(2)}
+          </span>
+        )}
       </div>
       <div class="details-head">
         <div class="kicker">{song.artist}</div>
@@ -168,9 +179,11 @@ export function SongDetails({
                 onClick={() => onSettings({ profile: p })}
                 tabIndex={-1}
                 title={
-                  ok
-                    ? tr('select.notes2', { count: n })
-                    : tr('select.notesOverTheLimitOf', { count: n, limit: MAX_PLAYABLE_NOTES })
+                  diff.created && n === 0
+                    ? tr('select.noChartForThisProfile')
+                    : ok
+                      ? tr('select.notes2', { count: n })
+                      : tr('select.notesOverTheLimitOf', { count: n, limit: MAX_PLAYABLE_NOTES })
                 }
               >
                 {PROFILE_LABEL[p]}
@@ -181,16 +194,23 @@ export function SongDetails({
         </div>
         {!resolved && (
           <p class="warn small">
-            {tr('select.withTheProfileTheChartHas', {
-              profile:
-                settings.profile === 'auto' ? tr('select.chosen') : PROFILE_LABEL[settings.profile],
-              limit: MAX_PLAYABLE_NOTES,
-            })}
+            {diff.created &&
+            (settings.profile === 'auto' || diff.stats.notes[settings.profile] === 0)
+              ? tr('select.noChartForThisProfile')
+              : tr('select.withTheProfileTheChartHas', {
+                  profile:
+                    settings.profile === 'auto'
+                      ? tr('select.chosen')
+                      : PROFILE_LABEL[settings.profile],
+                  limit: MAX_PLAYABLE_NOTES,
+                })}
           </p>
         )}
         {saved.chart && (
           <p class="small">
-            <span class="badge plain">{tr('select.editedInTheEditor')}</span>
+            <span class="badge plain">
+              {diff.created ? tr('select.madeInSpinback') : tr('select.editedInTheEditor')}
+            </span>
             {!playable && (
               <span class="warn"> {tr('select.overNotes', { limit: MAX_PLAYABLE_NOTES })}</span>
             )}
@@ -254,7 +274,7 @@ export function SongDetails({
         >
           {tr('select.editor')}
         </button>
-        {saved.chart && (
+        {saved.chart && !diff.created && (
           <button class={confirmReset ? 'danger' : ''} onClick={reset}>
             {confirmReset ? tr('select.areYouSure') : tr('select.discardChanges')}
           </button>

@@ -53,6 +53,8 @@ export interface GameSettings {
   /** Last category and sort of the map selection. */
   selectCategory: 'all' | 'easy' | 'medium' | 'hard';
   selectSort: 'title' | 'artist' | 'bpm' | 'difficulty' | 'length' | 'lengthDesc';
+  /** Maps shown in the selection: all, osu!'s, or those made in Spinback. */
+  selectOrigin: 'all' | 'osu' | 'spinback';
   /** Map selection layout: sleeves in a crate, or a grid of covers. */
   selectView: 'crate' | 'grid';
   // --- in game (M10)
@@ -69,6 +71,7 @@ export interface GameSettings {
 export const SCENE_QUALITIES = ['high', 'low', 'off'] as const;
 export type SceneQualitySetting = (typeof SCENE_QUALITIES)[number];
 const SELECT_CATEGORIES = ['all', 'easy', 'medium', 'hard'] as const;
+const SELECT_ORIGINS = ['all', 'osu', 'spinback'] as const;
 const SELECT_SORTS = ['title', 'artist', 'bpm', 'difficulty', 'length', 'lengthDesc'] as const;
 
 export const AUDIO_LATENCIES = ['interactive', 'balanced', 'playback'] as const;
@@ -131,6 +134,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   sceneQuality: 'high',
   selectCategory: 'all',
   selectSort: 'title',
+  selectOrigin: 'all',
   selectView: 'crate',
   hud: DEFAULT_HUD,
   tutorialPrompted: false,
@@ -212,6 +216,9 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
     selectSort: SELECT_SORTS.includes(o.selectSort as GameSettings['selectSort'])
       ? (o.selectSort as GameSettings['selectSort'])
       : d.selectSort,
+    selectOrigin: SELECT_ORIGINS.includes(o.selectOrigin as GameSettings['selectOrigin'])
+      ? (o.selectOrigin as GameSettings['selectOrigin'])
+      : d.selectOrigin,
     selectView: o.selectView === 'grid' || o.selectView === 'crate' ? o.selectView : d.selectView,
     hud: normalizeHud(o.hud),
     tutorialPrompted:

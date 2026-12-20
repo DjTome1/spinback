@@ -63,7 +63,7 @@ export class EditorPlayback {
   }
 
   /** Call every frame while playing: schedules a click for each time about to be heard. */
-  scheduleClicks(times: readonly number[]) {
+  scheduleClicks(times: readonly number[], accent: (time: number) => boolean = () => false) {
     if (!this.playing) return;
     const until = this.position() + CLICK_LOOKAHEAD_MS * this.rate;
     let lo = 0;
@@ -75,10 +75,17 @@ export class EditorPlayback {
     }
     for (let i = lo; i < times.length && times[i]! < until; i++) {
       const at = this.when + (times[i]! - this.fromMs) / 1000 / this.rate;
-      if (at >= this.engine.ctx.currentTime) this.stops.push(this.engine.click(at, false));
+      if (at >= this.engine.ctx.currentTime)
+        this.stops.push(this.engine.click(at, accent(times[i]!)));
     }
     this.clickedUntil = until;
     if (this.stops.length > 64) this.stops.splice(0, this.stops.length - 64);
+  }
+
+  /** The times changed: what was already scheduled is wrong. */
+  dropClicks() {
+    this.stopClicks();
+    this.clickedUntil = this.position();
   }
 
   private stopClicks() {

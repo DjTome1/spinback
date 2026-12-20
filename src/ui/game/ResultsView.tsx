@@ -218,7 +218,7 @@ export function ResultsView({
         <div class="res-sub">
           <span>[{meta.version}]</span>
           <span class="chip">{PROFILE_LABEL[game.chart.meta.profile]}</span>
-          {game.edited && <span class="chip plain">{tr('game.edited')}</span>}
+          {game.edited && !game.created && <span class="chip plain">{tr('game.edited')}</span>}
         </div>
       </header>
 

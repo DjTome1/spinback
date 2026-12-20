@@ -1,6 +1,7 @@
 mod charts;
 mod clock;
 mod commands;
+mod created;
 mod hid;
 mod library;
 mod paths;
@@ -42,6 +43,12 @@ pub fn run() {
             charts::chart_write,
             charts::chart_delete,
             charts::chart_profiles,
+            charts::chart_list,
+            created::created_begin,
+            created::created_add_file,
+            created::created_remove_file,
+            created::created_save,
+            created::created_delete,
             commands::library_load,
             commands::library_entry,
             commands::library_scan,

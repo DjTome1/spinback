@@ -27,7 +27,10 @@ const decay = (value: number, deltaMs: number, base: number) =>
 /** osu!'s Precision.DefinitelyBigger(a, b, 1). */
 const definitelyBigger = (a: number, b: number) => a - b > 1;
 
-export function maniaStarRating(map: Pick<OsuBeatmap, 'notes' | 'difficulty'>): number {
+export function maniaStarRating(map: {
+  notes: OsuBeatmap['notes'];
+  difficulty: Pick<OsuBeatmap['difficulty'], 'keyCount'>;
+}): number {
   const keys = Math.max(1, Math.round(map.difficulty.keyCount));
   // osu! sorts by rounded start time, stably (the parser already orders by time, column).
   const notes: OsuNote[] = map.notes

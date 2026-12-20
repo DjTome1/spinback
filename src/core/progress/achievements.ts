@@ -453,7 +453,12 @@ export function evaluate(ctx: AchievementContext): {
 
 /** Completion per category: difficulties finished at least once over the playable ones. */
 export function completionOf(
-  diffs: readonly { id: string; category: Category; playable: readonly unknown[] }[],
+  diffs: readonly {
+    id: string;
+    category: Category;
+    playable: readonly unknown[];
+    created?: boolean;
+  }[],
   book: RecordBook,
 ): Record<Category, Completion> {
   const played = playedDiffs(book);
@@ -462,7 +467,8 @@ export function completionOf(
     Completion
   >;
   for (const d of diffs) {
-    if (d.playable.length === 0) continue;
+    // The player's own maps do not count: making one would undo a completed category.
+    if (d.playable.length === 0 || d.created) continue;
     out[d.category].total++;
     if (played.has(d.id)) out[d.category].done++;
   }

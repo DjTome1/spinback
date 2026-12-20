@@ -8,13 +8,16 @@
  * - A song appears in a category if one of its difficulties belongs to it; inside, only
  *   those difficulties are offered.
  */
-import { categoryOf, type Category } from '../convert/params';
+import type { Category } from '../convert/params';
 import { bestOfDifficulty, type ChartRecord, type RecordBook } from '../progress/records';
-import { playableProfiles, type MapStatsEntry } from './mapStats';
+import { categoryOfStats, playableProfiles, type MapStatsEntry } from './mapStats';
 import type { ListItem } from './types';
 import type { Profile } from '../convert/params';
 
 export type CategoryFilter = Category | 'all';
+/** Where a map comes from; osu! maps stay osu! maps when they are edited. */
+export type OriginFilter = 'all' | 'osu' | 'spinback';
+export const ORIGIN_FILTERS: readonly OriginFilter[] = ['all', 'osu', 'spinback'];
 export type CompletionFilter = 'all' | 'played' | 'unplayed';
 /** `length` = shortest first, `lengthDesc` = longest first. */
 export type SongSort = 'title' | 'artist' | 'bpm' | 'difficulty' | 'length' | 'lengthDesc';
@@ -25,7 +28,10 @@ export const KEYS_FILTERS: readonly KeysFilter[] = ['all', 4, 5, 6, 7, 'many'];
 export interface DiffItem extends ListItem {
   stats: MapStatsEntry;
   category: Category;
+  /** Empty only for the maps made in Spinback, listed also while they are unfinished. */
   playable: Profile[];
+  /** An osu! map with charts changed in the editor. */
+  edited: boolean;
   /** Best record over the profiles, if played. */
   record: { profile: Profile; record: ChartRecord } | null;
 }
@@ -48,30 +54,42 @@ export interface SongQuery {
   search: string;
   sort: SongSort;
   keys?: KeysFilter;
+  origin?: OriginFilter;
 }
 
 const keysMatch = (k: number, f: KeysFilter = 'all') =>
   f === 'all' || (f === 'many' ? k >= 8 : k === f);
 
+export const originMatch = (d: { created: boolean }, f: OriginFilter = 'all') =>
+  f === 'all' || d.created === (f === 'spinback');
+
 const collator = new Intl.Collator('it', { sensitivity: 'base', numeric: true });
 
-/** Joins library rows with stats and records; drops unknown and unplayable difficulties. */
+/**
+ * Joins library rows with stats and records; drops unknown and unplayable difficulties (not
+ * the maps made in Spinback: their author must find them to finish them).
+ */
 export function playableDiffs(
   items: readonly ListItem[],
   statsOf: (id: string) => MapStatsEntry | null | undefined,
   book: RecordBook,
+  isEdited: (id: string) => boolean = () => false,
 ): DiffItem[] {
   const out: DiffItem[] = [];
   for (const it of items) {
     const stats = statsOf(it.id);
     if (!stats) continue;
     const playable = playableProfiles(stats);
-    if (playable.length === 0) continue;
+    if (playable.length === 0 && !it.created) continue;
     out.push({
       ...it,
+      ...(stats.created
+        ? { lengthMs: stats.created.lengthMs, noteCount: Math.max(...Object.values(stats.notes)) }
+        : {}),
       stats,
-      category: categoryOf(stats.stars),
+      category: categoryOfStats(stats),
       playable,
+      edited: !it.created && isEdited(it.id),
       record: bestOfDifficulty(book, it.id),
     });
   }
@@ -88,7 +106,7 @@ export function querySongs(diffs: readonly DiffItem[], q: SongQuery): SongGroup[
   const bySong = new Map<string, DiffItem[]>();
   for (const d of diffs) {
     if (q.category !== 'all' && d.category !== q.category) continue;
-    if (!keysMatch(d.keyCount, q.keys)) continue;
+    if (!keysMatch(d.keyCount, q.keys) || !originMatch(d, q.origin)) continue;
     if (q.completion === 'played' && !d.record) continue;
     if (q.completion === 'unplayed' && d.record) continue;
     if (terms.length && !terms.every((t) => haystack(d).includes(t))) continue;
@@ -137,7 +155,9 @@ export function pickRandom(
   category: CategoryFilter,
   random: () => number = Math.random,
 ): DiffItem | null {
-  const pool = category === 'all' ? diffs : diffs.filter((d) => d.category === category);
+  const pool = diffs.filter(
+    (d) => d.playable.length > 0 && (category === 'all' || d.category === category),
+  );
   if (pool.length === 0) return null;
   return pool[Math.floor(random() * pool.length)] ?? null;
 }

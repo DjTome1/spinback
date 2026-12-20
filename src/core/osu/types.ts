@@ -18,6 +18,8 @@ export interface OsuMetadata {
   version: string;
   beatmapId: number;
   beatmapSetId: number;
+  /** Only in the maps made in Spinback (`created.ts`): their stable id. */
+  spinbackId?: string;
 }
 
 export interface OsuDifficulty {

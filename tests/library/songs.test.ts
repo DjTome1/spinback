@@ -12,6 +12,7 @@ import { addAttempt, emptyBook, recordKey } from '../../src/core/progress/record
 
 const item = (id: string, songId: string, title: string, artist: string, bpm = 120): ListItem => ({
   id,
+  created: false,
   songId,
   title,
   titleUnicode: '',
@@ -120,6 +121,30 @@ describe('song selection model', () => {
     expect(querySongs(diffs, { ...base, keys: 7 })).toHaveLength(0);
     expect(querySongs(diffs, { ...base, keys: 4 })).toHaveLength(3);
     expect(diffs.find((d) => d.id === 'b1')!.record?.profile).toBe('medium');
+  });
+
+  it('filters by origin: edited osu! maps stay osu! maps', () => {
+    const own = { ...item('own', 'c1', 'Mine', 'Me'), created: true };
+    const empty: MapStatsEntry = {
+      stars: 0,
+      notes: { easy: 0, medium: 0, hard: 0, expert: 0 },
+      created: { category: 'medium', lengthMs: 0, profiles: ['medium'] },
+    };
+    const all = playableDiffs(
+      [...items, own],
+      (id) => (id === 'own' ? empty : stats[id]),
+      book,
+      (id) => id === 'b1' || id === 'own',
+    );
+    const ids = (q: Partial<SongQuery>) =>
+      querySongs(all, { ...base, ...q }).flatMap((s) => s.diffs.map((d) => d.id));
+    expect(ids({ origin: 'spinback' })).toEqual(['own']);
+    expect(ids({ origin: 'osu' }).sort()).toEqual(['a1', 'a2', 'b1', 'c1']);
+    expect(ids({})).toHaveLength(5);
+    expect(all.filter((d) => d.edited).map((d) => d.id)).toEqual(['b1']);
+    // Unfinished: its author finds it, a random play does not.
+    expect(all.find((d) => d.id === 'own')).toMatchObject({ category: 'medium', playable: [] });
+    expect(pickRandom(all, 'medium', () => 0.99)?.id).toBe('b1');
   });
 
   it('picks random playable maps within a category', () => {

@@ -209,7 +209,7 @@ kbd {
     rgba(18, 11, 38, 0.82) 60%
   );
   text-align: left;
-  transform: rotateY(18deg) translateX(calc(var(--i) * -8px));
+  transform: rotateY(18deg) translateX(calc(var(--i) * -4px));
   transform-origin: left center;
   transition:
     transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -1066,4 +1066,118 @@ button.big {
   .np-disc.spin {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------ create a map (M16) */
+.origin-tag {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  margin: -0.28rem 0 0 0.15rem;
+  background: rgba(8, 5, 18, 0.78);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+}
+.origin-tag.own {
+  background: var(--accent);
+  color: #120b26;
+}
+.create-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.create-start button,
+.create-form button,
+.own-maps button {
+  white-space: nowrap;
+}
+.create-screen .label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.own-maps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.own-maps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.own-cover {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) center / cover;
+}
+.own-info {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.own-info > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.own-actions,
+.create-extras,
+.create-extra,
+.tempo-row,
+.tempo-play,
+.create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.create-extras {
+  gap: 0.7rem 1.4rem;
+  margin-top: 0.8rem;
+}
+.create-extras input[type='number'],
+.tempo-row input,
+.editor-tempo input {
+  width: 6.5rem;
+}
+.tempo-row {
+  margin-top: 0.6rem;
+}
+.tempo-row .label {
+  min-width: 7.5rem;
+}
+.tempo-play input[type='range'] {
+  flex: 1 1 10rem;
+}
+.tempo-time {
+  min-width: 2.6rem;
+  text-align: right;
+}
+.tempo-beats {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.tempo-beats i {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+.tempo-beats i.on {
+  background: #fff;
+}
+.tempo-beats i.first.on {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.create-actions {
+  margin-top: 1rem;
 }

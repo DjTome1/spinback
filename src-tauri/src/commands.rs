@@ -239,6 +239,7 @@ mod tests {
 
 // ------------------------------------------------------------------ settings & library
 
+use crate::created;
 use crate::library::{self, BeatmapEntry, LibraryIndex, LibraryView, ResolvedMap};
 use crate::settings::{self, Settings};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -362,7 +363,11 @@ pub async fn library_scan(
     }
     let result = async {
         let dir = paths::spinback_dir(&app)?;
-        let roots = settings::load(&dir).map_folder_paths();
+        let mut roots = settings::load(&dir).map_folder_paths();
+        let created = dir.join(created::FOLDER);
+        if created.is_dir() {
+            roots.push(created);
+        }
         with_index(&app, &state, |_| Ok(()))?; // make sure the cached index is loaded
         let previous = state
             .index

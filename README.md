@@ -73,6 +73,8 @@ placeholder got lost.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
+- Maps from scratch: pick a song, the app finds its tempo and drafts the notes, you finish them in
+  the editor.
 - Editor to adjust the generated charts.
 - Interface in English and Italian.
 

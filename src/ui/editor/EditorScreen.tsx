@@ -28,6 +28,7 @@ import {
   moveItems,
   notesToScratch,
   pasteItems,
+  retimeChart,
   scratchToNotes,
   segmentAt,
   setHoldEnd,
@@ -37,7 +38,9 @@ import {
   type EditResult,
 } from '../../core/editor/ops';
 import type { GameSettings } from '../../core/game/settings';
+import { draftMap, refreshExtras, withTiming } from '../../core/generate/draft';
 import { regenerateChart } from '../../core/generate/regenerate';
+import { createdInfo } from '../../core/osu/created';
 import type { OsuBeatmap } from '../../core/osu/types';
 import { BeatGrid } from '../../core/util/beatGrid';
 import { EditorPlayback } from '../../editor/playback';
@@ -53,6 +56,7 @@ import {
   type TimelineView,
 } from '../../editor/timeline';
 import { getController } from '../../input/controller';
+import { saveCreated } from '../create/createdApi';
 import { writeChart } from '../game/chartStore';
 import {
   loadChartContext,
@@ -137,9 +141,7 @@ const isTyping = (e: Event) => {
 
 function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: ChartContext }) {
   const engine = getAudioEngine();
-  const grid = useMemo(() => new BeatGrid(ctx.map.timingPoints), [ctx.map]);
   const durationMs = ctx.buffer.duration * 1000;
-  const kiai = useMemo(() => kiaiSpans(ctx.map, durationMs), [ctx.map, durationMs]);
   const waveform = useMemo(
     () =>
       computeWaveform(
@@ -150,6 +152,15 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   );
   const history = useRef(new History<SpinbackChart>(ctx.chart));
   const [chart, setChart] = useState(ctx.chart);
+  // A map made here can have its tempo corrected: the grid is the one of the chart.
+  const map = useMemo(
+    () => (ctx.created ? withTiming(ctx.map, chart.timing) : ctx.map),
+    [ctx.map, ctx.created ? chart.timing : null],
+  );
+  const grid = useMemo(() => new BeatGrid(map.timingPoints), [map]);
+  const kiai = useMemo(() => kiaiSpans(map, durationMs), [map, durationMs]);
+  /** Tempo in the map's file (written with the chart when it changes). */
+  const savedTiming = useRef(ctx.chart.timing);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [tool, setTool] = useState<'select' | 'draw'>('select');
   const [snap, setSnap] = useState<number>(4);
@@ -193,6 +204,9 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   };
   useEffect(() => {
     if (ctx.warning) flash(ctx.warning, true);
+    // A map just created: its first chart exists from now on.
+    else if (ctx.request.start && !ctx.edited) void save(true);
+    else if (ctx.created && !ctx.edited) flash(tr('editor.aDraftFromTheAudioSave'));
   }, []);
   useEffect(() => {
     if (!message) return;
@@ -219,7 +233,10 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
       flash(r.error, true);
       return false;
     }
-    history.current.push(label, r.chart);
+    history.current.push(
+      label,
+      ctx.created ? refreshExtras(withTiming(ctx.map, r.chart.timing), r.chart) : r.chart,
+    );
     setChart(history.current.current);
     if (r.select) setSelection(new Set(r.select));
     redraw();
@@ -243,6 +260,13 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
   const save = async (quiet = false) => {
     const current = history.current.current;
     try {
+      const info = createdInfo(ctx.map);
+      const timing = current.timing[0];
+      if (info && timing && savedTiming.current !== current.timing) {
+        const bpm = Math.round((60000 / timing.beatLength) * 1e6) / 1e6;
+        await saveCreated({ ...info, bpm, offsetMs: timing.time });
+        savedTiming.current = current.timing;
+      }
       const path = await writeChart(ctx.request.songId, ctx.request.id, current);
       saved.current = current;
       setSavedAt(
@@ -697,7 +721,9 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     regenerate: () => {
       const current = history.current.current;
       const { chart: next, report } = regenerateChart({
-        map: ctx.map,
+        map: ctx.created
+          ? draftMap(map, ctx.analysis, current.meta.profile, ctx.request.id)
+          : ctx.map,
         chart: current,
         osuMd5: ctx.request.id,
         profile: current.meta.profile,
@@ -715,10 +741,15 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           }),
         );
     },
+    retime: (timing: { bpm: number; offsetMs: number }) => {
+      const next = retimeChart(history.current.current, timing);
+      if (next !== history.current.current) apply(tr('editor.tempo'), { chart: next });
+    },
     test: () => {
       stopPlayback();
       onTest({
         ...ctx,
+        map,
         chart: history.current.current,
         edited: true,
         startMs: Math.max(0, view.current.cursor),
@@ -795,7 +826,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           <b>
             {meta.artist} — {meta.title}
           </b>{' '}
-          <span class="muted">[{ctx.map.metadata.version}]</span>
+          {!ctx.created && <span class="muted">[{ctx.map.metadata.version}]</span>}
           <span class="badge">{meta.profile}</span>
         </div>
         <div class="seg" title={tr('editor.toolKeys')}>
@@ -884,6 +915,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           regen={regen}
           onRegen={setRegen}
           usedAnalysis={!!ctx.analysis}
+          created={ctx.created}
           liveScratch={!!selectedSegment && !playing}
           actions={actions}
         />
@@ -913,6 +945,7 @@ export type EditorActions = {
   selectAll: () => void;
   setSample: (segId: string, sample: SpinbackChart['scratchSegments'][number]['sample']) => void;
   regenerate: () => void;
+  retime: (timing: { bpm: number; offsetMs: number }) => void;
   test: () => void;
   exit: () => Promise<void>;
 };

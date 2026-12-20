@@ -25,6 +25,8 @@ type Listener = () => void;
 class MapStatsService {
   /** id → stats, or null when the difficulty cannot be read/parsed. */
   readonly stats = new Map<string, MapStatsEntry | null>();
+  /** Maps made in Spinback: from their charts, never cached (they change while editing). */
+  private created = new Map<string, MapStatsEntry>();
   progress: StatsProgress = { done: 0, total: 0, running: false };
   private loaded: Promise<void> | null = null;
   private listeners = new Set<Listener>();
@@ -43,7 +45,11 @@ class MapStatsService {
   }
 
   get(id: string): MapStatsEntry | null | undefined {
-    return this.stats.get(id);
+    return this.created.get(id) ?? this.stats.get(id);
+  }
+
+  setCreated(stats: Map<string, MapStatsEntry>) {
+    this.created = stats;
   }
 
   private load(): Promise<void> {

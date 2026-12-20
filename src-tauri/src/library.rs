@@ -23,7 +23,7 @@ use std::time::{Instant, UNIX_EPOCH};
 use walkdir::WalkDir;
 
 pub const INDEX_FILE: &str = "library-index.json";
-pub const INDEX_VERSION: u32 = 2;
+pub const INDEX_VERSION: u32 = 3;
 /// Video formats the WebView plays (same list as `videoSync.ts`).
 const VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "webm", "mov"];
 const MANIA_MODE: i64 = 3;
@@ -49,8 +49,11 @@ pub enum Source {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BeatmapEntry {
-    /// MD5 of the `.osu` file (diffId).
+    /// MD5 of the `.osu` file (diffId); maps made in Spinback have their own stable id, so
+    /// that correcting their title or timing does not orphan charts and records.
     pub id: String,
+    /// Made in Spinback (`created.rs`).
+    pub created: bool,
     /// BeatmapSetID, or a hash of the containing folder/archive when missing.
     pub song_id: String,
     pub source: Source,
@@ -126,6 +129,7 @@ pub struct LibrarySnapshot {
 #[serde(rename_all = "camelCase")]
 pub struct ListItem {
     pub id: String,
+    pub created: bool,
     pub song_id: String,
     pub title: String,
     pub title_unicode: String,
@@ -150,6 +154,7 @@ impl From<&BeatmapEntry> for ListItem {
     fn from(e: &BeatmapEntry) -> Self {
         Self {
             id: e.id.clone(),
+            created: e.created,
             song_id: e.song_id.clone(),
             title: e.title.clone(),
             title_unicode: e.title_unicode.clone(),
@@ -334,7 +339,20 @@ pub fn summarize_osu(text: &str) -> Option<OsuSummary> {
     Some(s)
 }
 
-fn md5_hex(bytes: &[u8]) -> String {
+/// Ids of the maps made in Spinback: 32 hex digits, as an MD5.
+pub fn is_created_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// `songId` (and charts folder) of a map made in Spinback.
+pub fn created_song_id(id: &str) -> String {
+    format!("c{}", &id[..12])
+}
+
+pub fn md5_hex(bytes: &[u8]) -> String {
     format!("{:x}", md5::compute(bytes))
 }
 
@@ -355,7 +373,12 @@ fn entry_from(
     has_file: impl Fn(&str) -> bool,
 ) -> BeatmapEntry {
     let set_id = summary.num("BeatmapSetID", -1.0) as i64;
-    let song_id = if set_id > 0 {
+    let own_id = summary.get("SpinbackId");
+    let created = is_created_id(own_id);
+    let id = if created { own_id.to_string() } else { id };
+    let song_id = if created {
+        created_song_id(own_id)
+    } else if set_id > 0 {
         set_id.to_string()
     } else {
         format!("h{}", &md5_hex(container.to_lowercase().as_bytes())[..12])
@@ -372,6 +395,7 @@ fn entry_from(
     };
     BeatmapEntry {
         id,
+        created,
         song_id,
         source,
         format_version: summary.format_version,

@@ -6,6 +6,7 @@ import { getController } from '../input/controller';
 import { inTauri } from '../input/hidBridge';
 import type { CameraPreset } from '../scene/boothScene';
 import { CalibrationScreen } from './calibration/CalibrationScreen';
+import { CreateScreen } from './create/CreateScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { GameScreen } from './game/GameScreen';
 import type { LoadedGame, PlayRequest } from './game/loadGame';
@@ -20,7 +21,7 @@ import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
 import { startMenuNav } from './menuNav';
 import { SceneLayer } from './scene/SceneLayer';
-import { rescanLibrary, startLibrary } from './select/libraryStore';
+import { refreshCharts, rescanLibrary, startLibrary } from './select/libraryStore';
 import { SelectScreen } from './select/SelectScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { TutorialPrompt } from './tutorial/TutorialPrompt';
@@ -31,6 +32,7 @@ import { useGameSettings } from './useGameSettings';
 type Screen =
   | 'menu'
   | 'select'
+  | 'create'
   | 'calibration'
   | 'settings'
   | 'inspector'
@@ -42,6 +44,7 @@ type Screen =
 const PRESET: Record<Screen, CameraPreset> = {
   menu: 'menu',
   select: 'select',
+  create: 'calibration',
   calibration: 'calibration',
   settings: 'settings',
   inspector: 'settings',
@@ -52,6 +55,7 @@ const PRESET: Record<Screen, CameraPreset> = {
 };
 
 const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
+  create: 'app.titleCreate',
   calibration: 'app.titleCalibration',
   settings: 'app.titleSettings',
   inspector: 'app.titleInspector',
@@ -62,7 +66,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [quick, setQuick] = useState(false);
   const [playing, setPlaying] = useState<PlayRequest | null>(null);
-  /** Where a finished game goes back to. */
+  /** Where a finished game, or the editor, goes back to. */
   const [returnTo, setReturnTo] = useState<Screen>('select');
   /** Editor test from the cursor: the game runs on the editor's chart, then goes back. */
   const [testing, setTesting] = useState<LoadedGame | null>(null);
@@ -97,9 +101,10 @@ export function App() {
     if (settingsLoaded && inTauri()) void checkAchievements();
   }, [settingsLoaded, settings.tutorialLessons.length]);
   const look = useCosmeticTheme();
-  // The calibration tests (metronome, offsets, free scratch) and the tutorial need silence.
+  // The metronomes of calibration and map creation, and the tutorial, need silence.
   useEffect(() => {
-    if (screen === 'calibration' || screen === 'tutorial') getPreview().stop(0.3);
+    if (screen === 'calibration' || screen === 'tutorial' || screen === 'create')
+      getPreview().stop(0.3);
   }, [screen]);
 
   if (!inTauri())
@@ -116,8 +121,9 @@ export function App() {
     setPlaying(req);
     setScreen('game');
   };
-  const edit = (req: PlayRequest) => {
+  const edit = (req: PlayRequest, from: Screen) => {
     getPreview().stop(0.2);
+    setReturnTo(from);
     setEditing(req);
     setScreen('editor');
   };
@@ -184,7 +190,7 @@ export function App() {
             settings={settings}
             onSettings={updateSettings}
             onPlay={(req) => play(req, 'select')}
-            onEdit={edit}
+            onEdit={(req) => edit(req, 'select')}
             onBack={back}
             onOpenSettings={() => setScreen('settings')}
             active={screen === 'select'}
@@ -206,6 +212,7 @@ export function App() {
                 <h1 class="screen-title">{rich(frame)}</h1>
               </header>
               <div class="frame-body">
+                {screen === 'create' && <CreateScreen onEdit={(req) => edit(req, 'create')} />}
                 {screen === 'calibration' && (
                   <CalibrationScreen
                     settings={settings}
@@ -249,7 +256,9 @@ export function App() {
             }}
             onExit={() => {
               setEditing(null);
-              setScreen('select');
+              setScreen(returnTo);
+              // Tags, notes per profile and, for the maps made here, length and tempo.
+              void refreshCharts().then(() => rescanLibrary());
             }}
           />
         )}

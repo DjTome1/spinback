@@ -2,6 +2,8 @@
 
 export interface ListItem {
   id: string;
+  /** Made in Spinback. */
+  created: boolean;
   songId: string;
   title: string;
   titleUnicode: string;

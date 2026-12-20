@@ -4,6 +4,7 @@ import { rich } from '../rich';
 import { useState } from 'preact/hooks';
 import { getAudioEngine } from '../../audio/engine';
 import { fragmentFor, playFragment, type UserSample } from '../../audio/scratch';
+import { BPM_RANGE } from '../../core/audio/tempo';
 import { BUILTIN_LABEL, BUILTIN_SAMPLES } from '../../core/audio/synth';
 import type { ScratchSegment, SpinbackChart } from '../../core/chart/types';
 import type { FaderDensity } from '../../core/convert/params';
@@ -34,6 +35,8 @@ interface Props {
   regen: RegenParams;
   onRegen: (r: RegenParams) => void;
   usedAnalysis: boolean;
+  /** Map made in Spinback: its tempo can be changed. */
+  created: boolean;
   liveScratch: boolean;
   actions: EditorActions;
 }
@@ -108,8 +111,11 @@ export function EditorPanel(p: Props) {
         />
       )}
 
+      {p.created && <Tempo chart={chart} onChange={actions.retime} />}
+
       <section>
         <h3>{tr('editor.regenerateAroundTheLocks')}</h3>
+        {p.created && <p class="small muted">{tr('editor.hereItFillsWithTheDraft')}</p>}
         <p class="small muted">
           {rich('editor.elementsEditedByHandWhiteDot', {
             profile: chart.meta.profile,
@@ -217,6 +223,61 @@ export function EditorPanel(p: Props) {
         </ul>
       </details>
     </aside>
+  );
+}
+
+function Tempo({
+  chart,
+  onChange,
+}: {
+  chart: SpinbackChart;
+  onChange: (timing: { bpm: number; offsetMs: number }) => void;
+}) {
+  const t = chart.timing[0];
+  if (!t) return null;
+  const bpm = Math.round((60000 / t.beatLength) * 1000) / 1000;
+  const set = (patch: { bpm?: number; offsetMs?: number }) => {
+    const next = { bpm, offsetMs: t.time, ...patch };
+    if (next.bpm >= BPM_RANGE.min && next.bpm <= BPM_RANGE.max && Number.isFinite(next.offsetMs))
+      onChange(next);
+  };
+  return (
+    <section class="editor-tempo">
+      <h3>{tr('editor.tempo')}</h3>
+      <div class="editor-buttons">
+        <label class="inline small">
+          BPM{' '}
+          <input
+            type="number"
+            step="any"
+            value={bpm}
+            onChange={(e) => set({ bpm: Number(e.currentTarget.value) })}
+          />
+        </label>
+        <button onClick={() => set({ bpm: bpm / 2 })}>÷2</button>
+        <button onClick={() => set({ bpm: bpm * 2 })}>×2</button>
+      </div>
+      <div class="editor-buttons">
+        <label class="inline small">
+          {tr('editor.firstBeatMs')}{' '}
+          <input
+            type="number"
+            step={1}
+            value={t.time}
+            onChange={(e) => set({ offsetMs: Math.round(Number(e.currentTarget.value)) })}
+          />
+        </label>
+        {[-5, -1, 1, 5].map((d) => (
+          <button key={d} onClick={() => set({ offsetMs: t.time + d })}>
+            {d > 0 ? `+${d}` : `−${-d}`}
+          </button>
+        ))}
+        <button onClick={() => set({ offsetMs: Math.round(t.time + t.beatLength) })}>
+          {tr('editor.oneBeat')}
+        </button>
+      </div>
+      <p class="small muted">{tr('editor.theNotesStayOnTheGrid')}</p>
+    </section>
   );
 }
 

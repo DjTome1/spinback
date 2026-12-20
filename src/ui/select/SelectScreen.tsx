@@ -14,10 +14,13 @@ import type { GameSettings } from '../../core/game/settings';
 import {
   categoryCounts,
   KEYS_FILTERS,
+  ORIGIN_FILTERS,
+  originMatch,
   querySongs,
   type CompletionFilter,
   type DiffItem,
   type KeysFilter,
+  type OriginFilter,
   type SongGroup,
   type SongSort,
 } from '../../core/library/songs';
@@ -42,6 +45,11 @@ const COMPLETION_LABEL: Record<CompletionFilter, string> = {
   played: tr('select.played'),
   unplayed: tr('select.notPlayed'),
 };
+const ORIGIN_LABEL: Record<OriginFilter, string> = {
+  all: tr('select.allMaps'),
+  osu: 'osu!',
+  spinback: 'Spinback',
+};
 const KEYS_LABEL = (k: KeysFilter) =>
   k === 'all' ? tr('select.anyKeys') : k === 'many' ? '8K+' : `${k}K`;
 const PREVIEW_DELAY_MS = 380;
@@ -65,6 +73,7 @@ export function SelectScreen(props: SelectProps) {
   const [keys, setKeys] = useState<KeysFilter>('all');
   const category = settings.selectCategory;
   const sort = settings.selectSort;
+  const origin = settings.selectOrigin;
   const grid = settings.selectView === 'grid';
   const columnsRef = useRef(1);
   const [songId, setSongId] = useState<string | null>(null);
@@ -72,10 +81,13 @@ export function SelectScreen(props: SelectProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const counts = useMemo(() => categoryCounts(lib.diffs), [lib.diffs]);
+  const counts = useMemo(
+    () => categoryCounts(lib.diffs.filter((d) => originMatch(d, origin))),
+    [lib.diffs, origin],
+  );
   const songs = useMemo(
-    () => querySongs(lib.diffs, { category, completion, search, sort, keys }),
-    [lib.diffs, category, completion, search, sort, keys],
+    () => querySongs(lib.diffs, { category, completion, search, sort, keys, origin }),
+    [lib.diffs, category, completion, search, sort, keys, origin],
   );
   let index = songs.findIndex((s) => s.songId === songId);
   if (index < 0 && songs.length) index = 0;
@@ -204,7 +216,7 @@ export function SelectScreen(props: SelectProps) {
     }
   };
 
-  const noFolders = lib.loaded && lib.folders.length === 0;
+  const noFolders = lib.loaded && lib.folders.length === 0 && lib.diffs.length === 0;
   const analysing = lib.stats.running;
 
   return (
@@ -265,6 +277,17 @@ export function SelectScreen(props: SelectProps) {
             {(Object.keys(SORT_LABEL) as SongSort[]).map((k) => (
               <option key={k} value={k}>
                 {tr('select.sort', { order: SORT_LABEL[k] })}
+              </option>
+            ))}
+          </select>
+          <select
+            value={origin}
+            onChange={(e) => onSettings({ selectOrigin: e.currentTarget.value as OriginFilter })}
+            title={tr('select.whereTheMapsComeFrom')}
+          >
+            {ORIGIN_FILTERS.map((k) => (
+              <option key={k} value={k}>
+                {ORIGIN_LABEL[k]}
               </option>
             ))}
           </select>
@@ -351,7 +374,9 @@ export function SelectScreen(props: SelectProps) {
             <p class="muted">
               {lib.diffs.length === 0 && analysing
                 ? tr('select.songsShowUpAsTheyAre')
-                : tr('select.noSongsMatchTheseFiltersMaps')}
+                : origin === 'spinback'
+                  ? tr('select.makeOneFromTheMenu')
+                  : tr('select.noSongsMatchTheseFiltersMaps')}
             </p>
           </div>
         ) : (

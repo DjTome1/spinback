@@ -25,6 +25,8 @@ const MAX_WARNINGS = 50;
 
 export class OsuParseError extends Error {}
 
+/** Id of a map made in Spinback (same rule as `library.rs`). */
+export const CREATED_ID_RE = /^[0-9a-f]{32}$/;
 const HEADER_RE = /^osu file format v(\d+)/;
 
 function num(v: string | undefined, fallback: number): number {
@@ -126,6 +128,7 @@ export function parseOsu(text: string): OsuBeatmap {
     version: m.Version ?? '',
     beatmapId: num(m.BeatmapID, 0),
     beatmapSetId: num(m.BeatmapSetID, -1),
+    ...(CREATED_ID_RE.test(m.SpinbackId ?? '') ? { spinbackId: m.SpinbackId! } : {}),
   };
   const d = kv.Difficulty ?? {};
   const difficulty: OsuDifficulty = {

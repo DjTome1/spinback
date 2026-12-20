@@ -72,6 +72,8 @@ perso un segnaposto.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
+- Mappe da zero: scegli una canzone, l'app ne trova il tempo e propone le note, tu le finisci
+  nell'editor.
 - Editor per ritoccare i chart generati.
 - Interfaccia in italiano e in inglese.
 

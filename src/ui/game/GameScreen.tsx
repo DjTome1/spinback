@@ -98,7 +98,7 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
         version: game.map.metadata.version,
         tags: [
           PROFILE_LABEL[game.chart.meta.profile],
-          ...(game.edited ? [tr('game.editedTag')] : []),
+          ...(game.edited && !game.created ? [tr('game.editedTag')] : []),
           ...(game.startMs !== undefined ? [tr('game.testFromTheEditor')] : []),
         ],
       },

@@ -7,6 +7,7 @@
  * (3-lane notes + scratch strokes, as generated from the patterns only, the same for every
  * start) cannot be played; a difficulty is listed while at least one profile fits.
  */
+import type { SpinbackChart } from '../chart/types';
 import { convertBeatmap, CONVERTER_VERSION } from '../convert/convert';
 import {
   categoryOf,
@@ -38,6 +39,8 @@ export interface MapStatsEntry {
   stars: number;
   /** Elements to hit (notes + scratch strokes) per profile. */
   notes: Record<Profile, number>;
+  /** Maps made in Spinback: facts taken from their charts (the map itself has no notes). */
+  created?: { category: Category; lengthMs: number; profiles: Profile[] };
 }
 
 export const chartElements = (c: { notes: readonly unknown[]; scratches: readonly unknown[] }) =>
@@ -58,7 +61,55 @@ export function playableProfiles(stats: MapStatsEntry): Profile[] {
   return PROFILES.filter((p) => isPlayable(stats.notes[p]));
 }
 
-export const categoryOfStats = (stats: MapStatsEntry): Category => categoryOf(stats.stars);
+export const categoryOfStats = (stats: MapStatsEntry): Category =>
+  stats.created?.category ?? categoryOf(stats.stars);
+
+const CREATED_CATEGORY: Record<Profile, Category> = {
+  easy: 'easy',
+  medium: 'medium',
+  hard: 'hard',
+  expert: 'hard',
+};
+
+/**
+ * Stats of a map made in Spinback, from its charts. The category is the one of the hardest
+ * profile made by the author; the stars are those of that chart seen as a 3-key map.
+ */
+export function createdStats(
+  charts: readonly Pick<SpinbackChart, 'notes' | 'scratches' | 'meta'>[],
+): MapStatsEntry {
+  const notes: Record<Profile, number> = { easy: 0, medium: 0, hard: 0, expert: 0 };
+  const profiles = PROFILES.filter((p) => charts.some((c) => c.meta.profile === p));
+  for (const c of charts) notes[c.meta.profile] = chartElements(c);
+  const top = [...profiles].reverse().find((p) => notes[p] > 0) ?? profiles.at(-1);
+  const chart = charts.find((c) => c.meta.profile === top);
+  const hits = chart
+    ? [
+        ...chart.notes.map((n) => ({
+          time: n.time,
+          column: n.lane as number,
+          ...(n.endTime !== undefined ? { endTime: n.endTime } : {}),
+        })),
+        ...chart.scratches.map((s) => ({ time: s.time, column: s.lane as number })),
+      ].sort((a, b) => a.time - b.time || a.column - b.column)
+    : [];
+  const stars = hits.length > 1 ? maniaStarRating({ difficulty: { keyCount: 3 }, notes: hits }) : 0;
+  return {
+    stars: Math.round(stars * 100) / 100,
+    notes,
+    created: {
+      category: top ? CREATED_CATEGORY[top] : 'easy',
+      lengthMs: Math.max(
+        0,
+        ...charts.flatMap((c) => [
+          ...c.notes.map((n) => n.endTime ?? n.time),
+          ...c.scratches.map((s) => s.time),
+        ]),
+      ),
+      profiles,
+    },
+  };
+}
 
 /**
  * The profile a play uses: the chosen one if it fits the limit; 'auto' = the one suggested

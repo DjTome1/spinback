@@ -21,7 +21,14 @@ import { Jukebox } from './Jukebox';
 import { useBeatPulse } from './useBeatPulse';
 
 export type MenuTarget =
-  'select' | 'quick' | 'progress' | 'tutorial' | 'calibration' | 'settings' | 'inspector';
+  | 'select'
+  | 'quick'
+  | 'create'
+  | 'progress'
+  | 'tutorial'
+  | 'calibration'
+  | 'settings'
+  | 'inspector';
 
 interface Item {
   id: MenuTarget | 'exit';
@@ -32,6 +39,7 @@ interface Item {
 const ITEMS: Item[] = [
   { id: 'select', label: tr('menu.play'), hint: tr('menu.chooseASongFromYourLibrary') },
   { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
+  { id: 'create', label: tr('menu.createAMap'), hint: tr('menu.fromYourMusicWithTheEditor') },
   { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },
   { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
   {

@@ -30,8 +30,44 @@ fn chart_file(root: &Path, song_id: &str, diff_id: &str, profile: &str) -> Resul
         .join(format!("{diff_id}.{profile}{SUFFIX}")))
 }
 
-fn charts_root(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn charts_root(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(paths::spinback_dir(app)?.join("charts"))
+}
+
+/// A saved chart, from its file name.
+#[derive(serde::Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedChart {
+    pub song_id: String,
+    pub diff_id: String,
+    pub profile: String,
+}
+
+fn saved_charts(root: &Path) -> Vec<SavedChart> {
+    let mut out: Vec<SavedChart> = walkdir::WalkDir::new(root)
+        .min_depth(2)
+        .max_depth(2)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let song_id = e.path().parent()?.file_name()?.to_str()?.to_string();
+            let name = e.file_name().to_str()?.strip_suffix(SUFFIX)?;
+            let (diff_id, profile) = name.rsplit_once('.')?;
+            PROFILES.contains(&profile).then(|| SavedChart {
+                song_id,
+                diff_id: diff_id.to_string(),
+                profile: profile.to_string(),
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| (&a.diff_id, &a.profile).cmp(&(&b.diff_id, &b.profile)));
+    out
+}
+
+/// Every chart saved by the editor (which maps are edited; charts of the created maps).
+#[tauri::command]
+pub async fn chart_list(app: AppHandle) -> Result<Vec<SavedChart>, String> {
+    Ok(saved_charts(&charts_root(&app)?))
 }
 
 /// Profiles with a saved chart for one difficulty.
@@ -131,6 +167,12 @@ mod tests {
         std::fs::write(dir.join("d2.expert.spinback.json"), "{}").unwrap();
         assert_eq!(saved_profiles(&root, "7", "d1"), vec!["easy", "hard"]);
         assert!(saved_profiles(&root, "8", "d1").is_empty());
+        std::fs::write(dir.join("notes.txt"), "").unwrap();
+        let all: Vec<String> = saved_charts(&root)
+            .iter()
+            .map(|c| format!("{}/{}.{}", c.song_id, c.diff_id, c.profile))
+            .collect();
+        assert_eq!(all, ["7/d1.easy", "7/d1.hard", "7/d2.expert"]);
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
