@@ -38,6 +38,7 @@ export function SongDetails({
   onSettings,
   onPickDiff,
   onPlay,
+  picking,
   onEdit,
   playRef,
   active,
@@ -49,6 +50,8 @@ export function SongDetails({
   onSettings: (patch: Partial<GameSettings>) => void;
   onPickDiff: (id: string) => void;
   onPlay: (req: PlayRequest) => void;
+  /** Choosing for a game for two, where each player has their own profile. */
+  picking: boolean;
   onEdit: (req: PlayRequest) => void;
   playRef: { current: () => void };
   active: boolean;
@@ -56,7 +59,9 @@ export function SongDetails({
 }) {
   const cover = useCover(diff.background ? diff.id : null, diff.background);
   const preview = usePreviewState();
-  const resolved = resolvePlayableProfile(settings.profile, diff.stats);
+  const resolved =
+    resolvePlayableProfile(settings.profile, diff.stats) ??
+    (picking ? resolvePlayableProfile('auto', diff.stats) : null);
   const editProfile =
     resolved ??
     (settings.profile !== 'auto'
@@ -155,7 +160,7 @@ export function SongDetails({
         </div>
       </dl>
 
-      <div class="profile-picker">
+      <div class="profile-picker" hidden={picking}>
         <span class="label">{tr('select.profile')}</span>
         <div class="seg">
           <button
@@ -255,7 +260,7 @@ export function SongDetails({
 
       <div class="details-actions">
         <button class="primary play big" disabled={!playable} onClick={() => playRef.current()}>
-          {tr('select.play')}
+          {picking ? tr('duel.useThisSong') : tr('select.play')}
         </button>
         <button
           class={previewing ? 'active' : ''}
@@ -269,6 +274,7 @@ export function SongDetails({
             : tr('select.startPreview')}
         </button>
         <button
+          hidden={picking}
           onClick={() => onEdit({ id: diff.id, songId: diff.songId, profile: editProfile })}
           title={tr('select.editTheChartOfThisProfile')}
         >

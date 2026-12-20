@@ -24,7 +24,7 @@ import { gameLookOf } from '../../core/progress/cosmetics';
 import { GameSession } from '../../game/session';
 import { currentPlayer } from '../../progress/playerStore';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
-import { keyLabel } from '../settings/SettingsScreen';
+import { keyLabel } from '../keyLabel';
 
 interface Props {
   settings: GameSettings;

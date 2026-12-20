@@ -4,6 +4,7 @@
  */
 import { currentLanguage, LANGUAGES, tr } from '../../core/i18n';
 import { rich } from '../rich';
+import { keyLabel } from '../keyLabel';
 import { useEffect, useState } from 'preact/hooks';
 import { PROFILES, type Profile } from '../../core/convert/params';
 import { TIMINGS, TIMING_LABEL, TIMING_WINDOWS } from '../../core/game/judge';
@@ -51,14 +52,6 @@ const SCENE_LABEL: Record<SceneQualitySetting, string> = {
 const LANGUAGE_TITLE =
   currentLanguage() === 'en' ? 'Language' : `${tr('settings.language')} / Language`;
 const LANE_NAME = [tr('settings.green'), tr('settings.red'), tr('settings.blue')];
-
-/** "KeyS" → "S", "Digit1" → "1", others as they are. */
-export function keyLabel(code: string): string {
-  if (code.startsWith('Key')) return code.slice(3);
-  if (code.startsWith('Digit')) return code.slice(5);
-  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
-  return code;
-}
 
 export function SettingsScreen({
   settings,

@@ -1,5 +1,6 @@
 /** Game options stored under `game` in settings.json. */
 import { PROFILES, type Profile } from '../convert/params';
+import { DEFAULT_DUEL, normalizeDuel, type DuelSettings } from './duel';
 import { isLanguage, type LanguageChoice } from '../i18n';
 import { DEFAULT_HUD, normalizeHud, type HudSettings } from './hudSettings';
 import { TIMINGS, type Timing } from './judge';
@@ -62,6 +63,8 @@ export interface GameSettings {
   // --- in game (M10)
   /** HUD, effects, lane colours, camera, note size. */
   hud: HudSettings;
+  /** Game for two: devices, names, profiles. */
+  duel: DuelSettings;
   // --- tutorial (M11)
   /** The tutorial was offered once at startup (accepted or not). */
   tutorialPrompted: boolean;
@@ -140,6 +143,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   selectView: 'crate',
   downloadVideo: true,
   hud: DEFAULT_HUD,
+  duel: DEFAULT_DUEL,
   tutorialPrompted: false,
   tutorialLessons: [],
   tutorialDone: false,
@@ -225,6 +229,7 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
     selectView: o.selectView === 'grid' || o.selectView === 'crate' ? o.selectView : d.selectView,
     downloadVideo: typeof o.downloadVideo === 'boolean' ? o.downloadVideo : d.downloadVideo,
     hud: normalizeHud(o.hud),
+    duel: normalizeDuel(o.duel),
     tutorialPrompted:
       typeof o.tutorialPrompted === 'boolean' ? o.tutorialPrompted : d.tutorialPrompted,
     tutorialLessons: Array.isArray(o.tutorialLessons)

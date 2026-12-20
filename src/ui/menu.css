@@ -1038,7 +1038,7 @@ button.big {
   }
 }
 
-/* Short windows: seven slabs and the footer must still fit. */
+/* Short windows: all the slabs and the footer must still fit. */
 @media (max-height: 820px) {
   .menu-slabs {
     gap: 0.4rem;
@@ -1059,9 +1059,18 @@ button.big {
 }
 
 /* Small windows: the names alone, so that the last entry stays on screen. */
-@media (max-height: 700px) {
+@media (max-height: 760px) {
   .slab-hint {
     display: none;
+  }
+}
+@media (max-height: 660px) {
+  .menu-slabs {
+    gap: 0.28rem;
+    padding: 0.5rem 0;
+  }
+  .menu-slab {
+    padding-block: 0.3rem;
   }
 }
 

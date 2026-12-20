@@ -42,12 +42,16 @@ impl From<&DeviceInfo> for HidDeviceDto {
     }
 }
 
+/// Turntables that can be open at the same time.
+pub const SLOTS: usize = 2;
+
 /// Global HID state managed by Tauri.
 #[derive(Default)]
 pub struct HidState {
     /// Single `HidApi` instance, created lazily.
     pub api: Mutex<Option<HidApi>>,
-    pub reader: Mutex<Option<ReaderHandle>>,
+    /// One reader for each turntable in use (two players can have one each).
+    pub readers: [Mutex<Option<ReaderHandle>>; SLOTS],
     pub profile: Arc<SharedProfile>,
 }
 
@@ -69,8 +73,10 @@ impl HidState {
         }
     }
 
-    pub fn stop_reader(&self) {
-        let handle = self.reader.lock().ok().and_then(|mut g| g.take());
+    /// Slots past the last one have no reader.
+    pub fn stop_reader(&self, slot: usize) {
+        let reader = self.readers.get(slot);
+        let handle = reader.and_then(|r| r.lock().ok()?.take());
         if let Some(h) = handle {
             h.stop();
         }

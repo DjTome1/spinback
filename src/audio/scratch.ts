@@ -187,6 +187,7 @@ export class ScratchVoice {
   private readonly filter: BiquadFilterNode;
   private readonly cut: GainNode;
   private readonly volume: GainNode;
+  private readonly out: StereoPannerNode;
   private cutOpen = true;
   private selected: string | null = null;
   private readonly loaded = new Set<string>();
@@ -194,6 +195,7 @@ export class ScratchVoice {
   private constructor(
     private readonly engine: AudioEngine,
     private readonly node: AudioWorkletNode,
+    pan: number,
   ) {
     const ctx = engine.ctx;
     this.filter = ctx.createBiquadFilter();
@@ -202,17 +204,20 @@ export class ScratchVoice {
     this.cut = ctx.createGain();
     this.volume = ctx.createGain();
     node.connect(this.filter).connect(this.cut).connect(this.volume);
-    engine.connectToMaster(this.volume);
+    this.out = ctx.createStereoPanner();
+    this.out.pan.value = pan;
+    engine.connectToMaster(this.volume.connect(this.out));
   }
 
-  static async create(engine: AudioEngine): Promise<ScratchVoice> {
+  /** `pan` −1..1: in a game for two each scratch comes from its player's side. */
+  static async create(engine: AudioEngine, pan = 0): Promise<ScratchVoice> {
     await ensureModule(engine.ctx);
     const node = new AudioWorkletNode(engine.ctx, PROCESSOR, {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],
     });
-    return new ScratchVoice(engine, node);
+    return new ScratchVoice(engine, node, pan);
   }
 
   private post(m: ScrubberMessage, transfer: Transferable[] = []) {
@@ -277,5 +282,6 @@ export class ScratchVoice {
     this.node.port.close();
     this.node.disconnect();
     this.volume.disconnect();
+    this.out.disconnect();
   }
 }

@@ -43,15 +43,20 @@ pub struct OpenedDevice {
     pub decoding: bool,
 }
 
-/// Opens a device by path and starts the reader thread (closing any previous one).
+/// Opens a device by path and starts the reader thread (closing any previous one of the slot).
 #[tauri::command]
 pub fn hid_open(
     state: State<'_, HidState>,
+    slot: usize,
     path: String,
     raw: bool,
     on_message: Channel<HidMessage>,
 ) -> Result<OpenedDevice, String> {
-    state.stop_reader();
+    let reader = state
+        .readers
+        .get(slot)
+        .ok_or_else(|| msg("deviceNotFound", &[]))?;
+    state.stop_reader(slot);
     let cpath = CString::new(path.clone()).map_err(|_| msg("invalidPath", &[]))?;
     let (device, vendor_id, product_id) = state.with_api(|api| {
         let info = api
@@ -74,7 +79,7 @@ pub fn hid_open(
         send_raw: raw,
     };
     let handle = reader::spawn(device, cfg, state.profile.clone(), on_message);
-    *state.reader.lock().map_err(|_| "HID state poisoned")? = Some(handle);
+    *reader.lock().map_err(|_| "HID state poisoned")? = Some(handle);
     Ok(OpenedDevice {
         vendor_id,
         product_id,
@@ -83,8 +88,8 @@ pub fn hid_open(
 }
 
 #[tauri::command]
-pub fn hid_close(state: State<'_, HidState>) {
-    state.stop_reader();
+pub fn hid_close(state: State<'_, HidState>, slot: usize) {
+    state.stop_reader(slot);
 }
 
 fn read_profile(app: &AppHandle) -> Result<Option<ControllerProfile>, String> {

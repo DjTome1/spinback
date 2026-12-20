@@ -12,7 +12,15 @@ import type { AddResult, Attempt } from '../../core/progress/records';
 import { getMapStats } from '../../library/mapStatsService';
 import { currentPlayer, recordFinishedPlay, type PlayOutcome } from '../../progress/playerStore';
 import { attemptFromResult, recordPlay } from '../../progress/recordStore';
-import { GameSession, type GameResult, type SessionChart } from '../../game/session';
+import {
+  GameSession,
+  type GameResult,
+  type SessionCallbacks,
+  type SessionChart,
+} from '../../game/session';
+import { makeDevice, slotsOf, useDuelHardware } from '../duel/duelDevices';
+import { DuelResults } from '../duel/DuelResults';
+import type { DuelRequest } from '../duel/DuelScreen';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
 import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
@@ -23,6 +31,8 @@ interface Props {
   request?: PlayRequest;
   /** …or one already loaded (editor test from the cursor). */
   preloaded?: LoadedGame;
+  /** …or a game for two on the same song (no records nor experience). */
+  duel?: DuelRequest;
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   onExit: () => void;
@@ -32,11 +42,13 @@ type Phase =
   | { kind: 'loading'; step: string }
   | { kind: 'error'; message: string }
   | { kind: 'playing' }
-  | { kind: 'results'; result: GameResult };
+  | { kind: 'results'; result: GameResult; all: readonly GameResult[] };
 
-export function GameScreen({ request, preloaded, settings, onSettings, onExit }: Props) {
+export function GameScreen({ request, preloaded, duel, settings, onSettings, onExit }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: tr('game.starting') });
-  const [game, setGame] = useState<LoadedGame | null>(null);
+  /** One for each player. */
+  const [games, setGames] = useState<readonly LoadedGame[]>([]);
+  const game = games[0] ?? null;
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
   /** Record book update of the last finished play (not for editor tests). */
@@ -50,88 +62,76 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
   settingsRef.current = settings;
   // While playing, the turntable buttons are lanes, not menu keys.
   useSuspendMenuNav(phase.kind === 'playing' && !paused);
+  useDuelHardware(duel ? settings.duel.devices : null);
 
   useEffect(() => {
     // The library's focused button stays in the (hidden) DOM: keys must not reach it.
     (document.activeElement as HTMLElement | null)?.blur();
     getPreview().stop(0.15);
     let cancelled = false;
-    const load: Promise<LoadedGame> = preloaded
-      ? Promise.resolve(preloaded)
-      : request
-        ? loadChartContext(request, (step) => !cancelled && setPhase({ kind: 'loading', step }))
-        : Promise.reject(new Error(tr('game.noMapChosen')));
-    load
-      .then((g) => {
+    const onStep = (step: string) => !cancelled && setPhase({ kind: 'loading', step });
+    const load = async (): Promise<LoadedGame[]> => {
+      if (preloaded) return [preloaded];
+      const requests = duel?.plays ?? (request ? [request] : []);
+      if (requests.length === 0) throw new Error(tr('game.noMapChosen'));
+      const out: LoadedGame[] = [];
+      // One after the other: the second finds the audio and its analysis ready.
+      for (const r of requests) out.push(await loadChartContext(r, onStep));
+      return out;
+    };
+    load()
+      .then((loaded) => {
         if (cancelled) return;
-        const c = g.chart;
-        if (c.notes.length + c.scratches.length + c.fader.length === 0)
-          throw new Error(tr('game.theConversionProducedNoNotes'));
-        setGame(g);
+        for (const { chart: c } of loaded)
+          if (c.notes.length + c.scratches.length + c.fader.length === 0)
+            throw new Error(tr('game.theConversionProducedNoNotes'));
+        setGames(loaded);
         setPhase({ kind: 'playing' });
       })
       .catch((e) => !cancelled && setPhase({ kind: 'error', message: String(e) }));
     return () => {
       cancelled = true;
     };
-  }, [request, preloaded]);
+  }, [request, preloaded, duel]);
 
   useEffect(() => {
     if (!game || phase.kind !== 'playing' || !host.current) return;
     let cancelled = false;
     let created: GameSession | null = null;
     setPaused(false);
-    const chart: SessionChart = {
-      buffer: game.buffer,
-      notes: game.chart.notes,
-      scratches: game.chart.scratches,
-      scratchSegments: game.chart.scratchSegments,
-      fader: game.chart.fader,
-      euphoria: game.chart.euphoria,
-      effects: game.chart.effects,
-      timing: game.chart.timing,
-      profile: game.chart.meta.profile,
-      ...(game.startMs !== undefined ? { startMs: game.startMs } : {}),
-      info: {
-        title: game.map.metadata.titleUnicode || game.map.metadata.title,
-        artist: game.map.metadata.artistUnicode || game.map.metadata.artist,
-        version: game.map.metadata.version,
-        tags: [
-          PROFILE_LABEL[game.chart.meta.profile],
-          ...(game.edited && !game.created ? [tr('game.editedTag')] : []),
-          ...(game.startMs !== undefined ? [tr('game.testFromTheEditor')] : []),
-        ],
+    const callbacks: SessionCallbacks = {
+      onPauseChange: setPaused,
+      onFinish: (result, all) => {
+        setRecord(null);
+        setOutcome(null);
+        setPhase({ kind: 'results', result, all });
+        if (request && game.startMs === undefined) {
+          const attempt = attemptFromResult(result);
+          void recordPlay(request.id, game.chart.meta.profile, attempt)
+            .then((r) => {
+              if (!cancelled) setRecord(r);
+              return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
+            })
+            .then((o) => !cancelled && setOutcome(o))
+            .catch((e: unknown) => console.error('profile not updated', e));
+        }
       },
+      onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
+      onVolumeChange: (volume) => onSettings({ volume }),
     };
-    const video = game.map.video;
-    if (video)
-      chart.video = { path: joinPath(dirOf(game.osuPath), video.file), startMs: video.start };
-    GameSession.start(
-      host.current,
-      chart,
-      settingsRef.current,
-      {
-        onPauseChange: setPaused,
-        onFinish: (result) => {
-          setRecord(null);
-          setOutcome(null);
-          setPhase({ kind: 'results', result });
-          if (request && game.startMs === undefined) {
-            const attempt = attemptFromResult(result);
-            void recordPlay(request.id, game.chart.meta.profile, attempt)
-              .then((r) => {
-                if (!cancelled) setRecord(r);
-                return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
-              })
-              .then((o) => !cancelled && setOutcome(o))
-              .catch((e: unknown) => console.error('profile not updated', e));
-          }
-        },
-        onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
-        onVolumeChange: (volume) => onSettings({ volume }),
-      },
-      gameLookOf(currentPlayer()),
-    )
+    const now = settingsRef.current;
+    const look = gameLookOf(currentPlayer());
+    const start = () => {
+      if (!duel) return GameSession.start(host.current!, sessionChart(game), now, callbacks, look);
+      const slots = slotsOf(now.duel);
+      const capture = () => !created?.paused;
+      const player = (i: 0 | 1) => ({
+        chart: sessionChart(games[i]!, duel.names[i]),
+        device: makeDevice(slots[i], now, capture),
+      });
+      return GameSession.startDuel(host.current!, [player(0), player(1)], now, callbacks, look);
+    };
+    start()
       .then((s) => {
         if (cancelled) s.destroy();
         else {
@@ -146,7 +146,7 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
       session.current = null;
     };
     // A new attempt (restart) recreates the session.
-  }, [game, phase.kind === 'playing', attempt]);
+  }, [games, phase.kind === 'playing', attempt]);
 
   const restart = () => {
     setPhase({ kind: 'playing' });
@@ -175,7 +175,9 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
       {phase.kind === 'playing' && (
         <>
           <div class="game-host" ref={host} />
-          {game?.warning && <div class="game-warning">⚠ {game.warning}</div>}
+          {games.find((g) => g.warning) && (
+            <div class="game-warning">⚠ {games.find((g) => g.warning)!.warning}</div>
+          )}
           {paused && (
             <PauseMenu
               title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
@@ -203,7 +205,16 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
           )}
         </>
       )}
-      {phase.kind === 'results' && game && (
+      {phase.kind === 'results' && duel && (
+        <DuelResults
+          results={phase.all}
+          games={games}
+          names={duel.names}
+          onRetry={restart}
+          onExit={onExit}
+        />
+      )}
+      {phase.kind === 'results' && !duel && game && (
         <ResultsView
           result={phase.result}
           game={game}
@@ -216,6 +227,38 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
       )}
     </div>
   );
+}
+
+/** The chart as the game takes it; `player` = name on the HUD in a game for two. */
+function sessionChart(game: LoadedGame, player?: string): SessionChart {
+  const { chart, map } = game;
+  const test = game.startMs !== undefined;
+  return {
+    buffer: game.buffer,
+    notes: chart.notes,
+    scratches: chart.scratches,
+    scratchSegments: chart.scratchSegments,
+    fader: chart.fader,
+    euphoria: chart.euphoria,
+    effects: chart.effects,
+    timing: chart.timing,
+    profile: chart.meta.profile,
+    ...(game.startMs !== undefined ? { startMs: game.startMs } : {}),
+    info: {
+      title: map.metadata.titleUnicode || map.metadata.title,
+      artist: map.metadata.artistUnicode || map.metadata.artist,
+      version: map.metadata.version,
+      tags: [
+        PROFILE_LABEL[chart.meta.profile],
+        ...(game.edited && !game.created ? [tr('game.editedTag')] : []),
+        ...(test ? [tr('game.testFromTheEditor')] : []),
+      ],
+      ...(player ? { player } : {}),
+    },
+    ...(map.video
+      ? { video: { path: joinPath(dirOf(game.osuPath), map.video.file), startMs: map.video.start } }
+      : {}),
+  };
 }
 
 /** What a finished play tells the player's profile. */

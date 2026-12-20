@@ -24,6 +24,7 @@ import { useBeatPulse } from './useBeatPulse';
 export type MenuTarget =
   | 'select'
   | 'quick'
+  | 'duel'
   | 'create'
   | 'download'
   | 'progress'
@@ -41,6 +42,7 @@ interface Item {
 const ITEMS: Item[] = [
   { id: 'select', label: tr('menu.play'), hint: tr('menu.chooseASongFromYourLibrary') },
   { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
+  { id: 'duel', label: tr('menu.twoPlayers'), hint: tr('menu.sideBySideOnTheSame') },
   { id: 'create', label: tr('menu.createAMap'), hint: tr('menu.fromYourMusicWithTheEditor') },
   { id: 'download', label: tr('menu.downloadMaps'), hint: tr('menu.fromTheOsuMirrors') },
   { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },

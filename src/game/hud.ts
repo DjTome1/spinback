@@ -19,6 +19,8 @@ export interface HudInfo {
   version: string;
   /** Profile label, plus tags such as "modificato". */
   tags: string[];
+  /** Name of the player, in a game for two. */
+  player?: string;
 }
 
 export interface HudFrame {
@@ -101,6 +103,7 @@ export class GameHud {
     this.progress = el('i', '', bar);
 
     const panel = el('div', 'ghud-panel', root);
+    if (info.player) el('b', 'ghud-player', panel).textContent = info.player;
     this.score = el('div', 'ghud-score', panel);
     this.score.hidden = !show.score;
     this.score.textContent = '0';

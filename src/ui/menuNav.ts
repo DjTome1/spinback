@@ -8,7 +8,7 @@
  * value of a focused slider).
  * The active screen is the last visible element marked `data-nav-root` (overlays come last).
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { ButtonId } from '../core/controller/profile';
 import { getController } from '../input/controller';
 
@@ -117,9 +117,12 @@ export function startMenuNav(onSelect: () => void): () => void {
   });
 }
 
-/** While `active`, turntable buttons are left to the game (or a calibration test). */
+/**
+ * While `active`, turntable buttons are left to the game (or a calibration test). A layout effect:
+ * it must hold from the very press that resumes a game, not from the next frame.
+ */
 export function useSuspendMenuNav(active: boolean): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     suspended++;
     return () => {

@@ -9,6 +9,7 @@ import './ui/hud-skins.css';
 import './ui/tutorial.css';
 import './ui/calibration.css';
 import './ui/progress.css';
+import './ui/duel.css';
 
 const root = document.getElementById('app');
 if (root)

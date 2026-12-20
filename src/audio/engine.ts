@@ -1,7 +1,9 @@
 /**
  * Web Audio engine (spec §10.1): one AudioContext for the whole app.
  * Chain: song source → "error" low-pass → "fader" low-pass (wrong crossfader zone) →
- * knob filter (effect zones) → duck gain (scratch segments) → song gain → master → output. The scratch voice (`scratch.ts`) joins at the master.
+ * knob filter (effect zones) → duck gain (scratch segments) → song gain → master → output.
+ * In a game for two there is one such chain for each channel: the mistakes of a player are
+ * heard only on their side. The scratch voices (`scratch.ts`) join at the master.
  */
 import { tr } from '../core/i18n';
 import { comboBreakSample } from '../core/audio/synth';
@@ -52,6 +54,16 @@ export interface MusicTap {
   lowLevel(): number;
 }
 
+/** What a player's mistakes and effects do to the song: filters and ducking, all open at first. */
+interface SongChain {
+  lowpass: BiquadFilterNode;
+  faderFilter: BiquadFilterNode;
+  knobFilter: BiquadFilterNode;
+  duckGain: GainNode;
+  faderWrong: boolean;
+  knobAmount: number;
+}
+
 /** The beats are found below this. */
 const LOWS_HZ = 130;
 
@@ -59,17 +71,14 @@ export class AudioEngine implements MusicTap {
   readonly ctx: AudioContext;
   private readonly master: GainNode;
   // The song's own nodes, new for every `play()` (see `buildSongChain`).
+  private songIn!: AudioNode;
   private songGain!: GainNode;
-  private duckGain!: GainNode;
-  private lowpass!: BiquadFilterNode;
-  private faderFilter!: BiquadFilterNode;
-  private knobFilter!: BiquadFilterNode;
+  /** One for the whole song, or one for each channel (two players). */
+  private chains: SongChain[] = [];
   /** Taps the master (song, previews, scratch) for visuals that react to the music. */
   readonly analyser: AnalyserNode;
   private readonly lows: AnalyserNode;
   private readonly lowSamples: Float32Array<ArrayBuffer>;
-  private knobAmount = 0;
-  private faderWrong = false;
   private source: AudioBufferSourceNode | null = null;
   private readonly cache = new Map<string, Promise<LoadedAudio>>();
 
@@ -105,30 +114,53 @@ export class AudioEngine implements MusicTap {
   /**
    * New filters and gains, all open. They are never reused between songs: the browser stops
    * updating a node as soon as no sound goes through it, so a filter that was reopening when
-   * the song stopped would stay closed for the next one.
+   * the song stopped would stay closed for the next one. `sides` = 2 splits the song in its
+   * two channels, each with its own chain.
    */
-  private buildSongChain() {
+  private buildSongChain(sides: 1 | 2 = 1) {
+    const { ctx } = this;
     this.songGain?.disconnect();
+    this.songGain = ctx.createGain();
+    this.songGain.connect(this.master);
+    this.chains = Array.from({ length: sides }, () => this.newChain());
+    if (sides === 1) {
+      this.songIn = this.chains[0]!.lowpass;
+      this.chains[0]!.duckGain.connect(this.songGain);
+      return;
+    }
+    // A mono song has to reach both sides.
+    const stereo = ctx.createGain();
+    stereo.channelCount = 2;
+    stereo.channelCountMode = 'explicit';
+    const split = ctx.createChannelSplitter(2);
+    const merge = ctx.createChannelMerger(2);
+    stereo.connect(split);
+    this.chains.forEach((c, i) => {
+      split.connect(c.lowpass, i);
+      c.duckGain.connect(merge, 0, i);
+    });
+    merge.connect(this.songGain);
+    this.songIn = stereo;
+  }
+
+  private newChain(): SongChain {
     const filter = () => {
       const f = this.ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = OPEN_HZ;
       return f;
     };
-    this.lowpass = filter();
-    this.faderFilter = filter();
-    this.knobFilter = filter();
-    this.knobFilter.Q.value = KNOB_Q.open;
-    this.duckGain = this.ctx.createGain();
-    this.songGain = this.ctx.createGain();
-    this.faderWrong = false;
-    this.knobAmount = 0;
-    this.lowpass
-      .connect(this.faderFilter)
-      .connect(this.knobFilter)
-      .connect(this.duckGain)
-      .connect(this.songGain)
-      .connect(this.master);
+    const lowpass = filter();
+    const faderFilter = filter();
+    const knobFilter = filter();
+    knobFilter.Q.value = KNOB_Q.open;
+    const duckGain = this.ctx.createGain();
+    lowpass.connect(faderFilter).connect(knobFilter).connect(duckGain);
+    return { lowpass, faderFilter, knobFilter, duckGain, faderWrong: false, knobAmount: 0 };
+  }
+
+  private chain(side: number): SongChain {
+    return this.chains[side] ?? this.chains[0]!;
   }
 
   /** Connects another voice (the scratch) to the master. */
@@ -138,12 +170,13 @@ export class AudioEngine implements MusicTap {
 
   /**
    * Lowers the song by `db` during each span (context seconds), with short ramps.
-   * Scheduled ahead: the context clock also stops while paused.
+   * Scheduled ahead: the context clock also stops while paused. `side` = the player.
    */
-  scheduleDucks(spans: readonly { from: number; to: number }[], db: number) {
-    this.clearDucks();
+  scheduleDucks(spans: readonly { from: number; to: number }[], db: number, side = 0) {
+    const chain = this.chain(side);
+    this.clearDuck(chain);
     if (db >= 0) return;
-    const g = this.duckGain.gain;
+    const g = chain.duckGain.gain;
     const low = Math.pow(10, db / 20);
     const now = this.ctx.currentTime;
     for (const { from, to } of spans) {
@@ -157,7 +190,11 @@ export class AudioEngine implements MusicTap {
   }
 
   clearDucks() {
-    const g = this.duckGain.gain;
+    for (const c of this.chains) this.clearDuck(c);
+  }
+
+  private clearDuck(chain: SongChain) {
+    const g = chain.duckGain.gain;
     g.cancelScheduledValues(0);
     g.setValueAtTime(1, this.ctx.currentTime);
   }
@@ -208,15 +245,16 @@ export class AudioEngine implements MusicTap {
   /**
    * Plays `buffer` so that song position `fromMs` is output at context time `when`
    * (negative `fromMs` = silence first). Replaces whatever was playing. `rate` < 1 plays
-   * slower (and lower: the editor accepts the pitch change, spec §11.3).
+   * slower (and lower: the editor accepts the pitch change, spec §11.3). `sides` = 2: what
+   * a player does to the song is heard on their channel only.
    */
-  play(buffer: AudioBuffer, when: number, fromMs = 0, rate = 1) {
+  play(buffer: AudioBuffer, when: number, fromMs = 0, rate = 1, sides: 1 | 2 = 1) {
     this.stop();
-    this.buildSongChain();
+    this.buildSongChain(sides);
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     src.playbackRate.value = rate;
-    src.connect(this.lowpass);
+    src.connect(this.songIn);
     const start = when + Math.max(0, -fromMs) / 1000 / rate;
     src.start(start, Math.max(0, fromMs) / 1000);
     this.source = src;
@@ -224,8 +262,7 @@ export class AudioEngine implements MusicTap {
 
   stop() {
     this.clearDucks();
-    this.setFaderWrong(false);
-    this.setKnobFilter(0);
+    this.openFilters();
     if (!this.source) return;
     try {
       this.source.stop();
@@ -257,11 +294,20 @@ export class AudioEngine implements MusicTap {
     }, seconds * 1000);
   }
 
+  /** Crossfader and knob filters of every player open again. */
+  openFilters() {
+    this.chains.forEach((_, side) => {
+      this.setFaderWrong(false, side);
+      this.setKnobFilter(0, side);
+    });
+  }
+
   /** Crossfader in the wrong zone: keeps the song slightly muffled until set back. */
-  setFaderWrong(wrong: boolean) {
-    if (wrong === this.faderWrong) return;
-    this.faderWrong = wrong;
-    const f = this.faderFilter.frequency;
+  setFaderWrong(wrong: boolean, side = 0) {
+    const chain = this.chain(side);
+    if (wrong === chain.faderWrong) return;
+    chain.faderWrong = wrong;
+    const f = chain.faderFilter.frequency;
     const t = this.ctx.currentTime;
     f.cancelScheduledValues(t);
     f.setValueAtTime(f.value, t);
@@ -269,14 +315,15 @@ export class AudioEngine implements MusicTap {
   }
 
   /** Knob effect zone: 0 = open, 1 = closed (resonant sweep). */
-  setKnobFilter(amount: number) {
+  setKnobFilter(amount: number, side = 0) {
+    const chain = this.chain(side);
     const a = Math.max(0, Math.min(1, amount));
-    if (Math.abs(a - this.knobAmount) < 0.002) return;
-    this.knobAmount = a;
+    if (Math.abs(a - chain.knobAmount) < 0.002) return;
+    chain.knobAmount = a;
     const t = this.ctx.currentTime;
     const hz = OPEN_HZ * Math.pow(KNOB_MIN_HZ / OPEN_HZ, a);
-    this.knobFilter.frequency.setTargetAtTime(hz, t, KNOB_SMOOTH_S);
-    this.knobFilter.Q.setTargetAtTime(
+    chain.knobFilter.frequency.setTargetAtTime(hz, t, KNOB_SMOOTH_S);
+    chain.knobFilter.Q.setTargetAtTime(
       KNOB_Q.open + (KNOB_Q.closed - KNOB_Q.open) * a,
       t,
       KNOB_SMOOTH_S,
@@ -284,8 +331,8 @@ export class AudioEngine implements MusicTap {
   }
 
   /** Short muffled "error" sound on the song. */
-  muffle() {
-    const f = this.lowpass.frequency;
+  muffle(side = 0) {
+    const f = this.chain(side).lowpass.frequency;
     const t = this.ctx.currentTime;
     f.cancelScheduledValues(t);
     f.setValueAtTime(MUFFLE_HZ, t);

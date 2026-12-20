@@ -56,6 +56,8 @@ export interface SelectProps {
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   onPlay: (req: PlayRequest) => void;
+  /** The song is for a game for two: `onPlay` only chooses it. */
+  picking: boolean;
   onEdit: (req: PlayRequest) => void;
   onBack: () => void;
   onOpenSettings: () => void;
@@ -246,9 +248,11 @@ export function SelectScreen(props: SelectProps) {
     >
       <header class="select-head">
         <button class="back" onClick={props.onBack} title={tr('select.backToTheMenuEscRed')}>
-          {tr('select.menu')}
+          {props.picking ? tr('duel.back') : tr('select.menu')}
         </button>
-        <h1 class="screen-title">{rich('select.chooseASong')}</h1>
+        <h1 class="screen-title">
+          {props.picking ? rich('duel.aSongForTwo') : rich('select.chooseASong')}
+        </h1>
         <nav class="cat-tabs">
           {(['all', 'easy', 'medium', 'hard'] as const).map((c) => (
             <button
@@ -421,6 +425,7 @@ export function SelectScreen(props: SelectProps) {
                 onSettings={onSettings}
                 onPickDiff={(id) => setDiffBySong({ ...diffBySong, [song.songId]: id })}
                 onPlay={props.onPlay}
+                picking={props.picking}
                 onEdit={props.onEdit}
                 playRef={playRef}
                 active={active}

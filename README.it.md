@@ -70,6 +70,8 @@ perso un segnaposto.
 - Selezione delle canzoni come cassa di dischi o griglia, con ricerca, filtri e ordinamento.
 - Crossfader che sposta le corsie, euphoria, combo, moltiplicatore, risultati e record.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
+- In due sullo stesso PC, fianco a fianco: due giradischi, un giradischi e una tastiera, due tastiere,
+  oppure una tastiera divisa a metà. Ognuno sceglie il suo profilo.
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
 - Download delle mappe dai mirror pubblici di osu! (osu.direct, catboy.best), con ricerca, filtri e
@@ -153,6 +155,19 @@ L'app segue la lingua di Windows: italiano, oppure inglese per tutte le altre. S
 | F1 F2, rotella del mouse | Volume                    |
 | F3 F4                    | Velocità di scorrimento   |
 | Esc                      | Pausa                     |
+
+In due sulla stessa tastiera (tasti della tastiera italiana, l'app mostra quelli della tua):
+
+| Azione                 | Giocatore a sinistra | Giocatore a destra |
+| ---------------------- | -------------------- | ------------------ |
+| Corsie                 | F G H                | K L Ò              |
+| Scratch                | W S                  | ↑ ↓                |
+| Crossfader             | A D                  | ← →                |
+| Euphoria               | Spazio               | Invio              |
+| Manopola degli effetti | Q E                  | O P                |
+
+Molte tastiere perdono qualche tasto quando se ne tengono premuti tanti insieme. Con due tastiere
+ognuno ha la sua intera, con i tasti della prima tabella.
 
 ## Spegnerlo
 

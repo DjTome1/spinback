@@ -1,5 +1,6 @@
 /**
- * The app's single owner of the HID device. In automatic mode it opens the device that
+ * The owner of a HID device: one service for the turntable of the app and, only while a game
+ * for two asks for it, one for the second turntable (same model, same profile). In automatic mode it opens the device that
  * matches the saved profile (and reconnects when it is plugged back in), keeps the Rust
  * and browser clocks in sync, and forwards the decoded events to its subscribers (game,
  * menus, calibration). The HID Inspector takes it over in manual mode to open any device.
@@ -7,17 +8,16 @@
  */
 import { tr } from '../core/i18n';
 import type { ButtonId, ControllerProfile } from '../core/controller/profile';
-import { ClockSync } from '../core/input/clockSync';
 import {
   closeDevice,
   listDevices,
   loadProfile,
-  nowUs,
   openDevice,
   type HidDeviceInfo,
   type HidMessage,
   type OpenedDevice,
 } from './hidBridge';
+import { RustClock } from './rustClock';
 
 export type ControllerStatus =
   | 'starting'
@@ -37,16 +37,23 @@ export interface ControllerState {
 }
 
 const RETRY_MS = 2000;
-const RESYNC_MS = 10_000;
-const SYNC_SAMPLES = 6;
+/** A second turntable is closed this long after its last user leaves. */
+const LINGER_MS = 1500;
 
-function pickDevice(list: HidDeviceInfo[], p: ControllerProfile): HidDeviceInfo | undefined {
+/** `taken` = the device of the other service: two of the same model differ by their path. */
+export function pickDevice(
+  list: readonly HidDeviceInfo[],
+  p: ControllerProfile,
+  taken: string | null = null,
+): HidDeviceInfo | undefined {
   const same = list.filter(
     (d) => d.vendorId === p.device.vendorId && d.productId === p.device.productId,
   );
-  return (
-    same.find((d) => d.usagePage === p.device.usagePage && d.usage === p.device.usage) ?? same[0]
+  // Another interface of the same turntable must not pass for a second one.
+  const exact = same.filter(
+    (d) => d.usagePage === p.device.usagePage && d.usage === p.device.usage,
   );
+  return (exact.length > 0 ? exact : same).find((d) => d.path !== taken);
 }
 
 export class ControllerService {
@@ -58,20 +65,52 @@ export class ControllerService {
   private readonly stateListeners = new Set<() => void>();
   private readonly listeners = new Set<(m: HidMessage) => void>();
   private manualHandler: ((m: HidMessage) => void) | null = null;
-  private queue: Promise<unknown> = Promise.resolve();
+  /** Shared by the services: while one connects, the other does not choose. */
+  private static queue: Promise<unknown> = Promise.resolve();
   /** Bumped on every open/close: messages from an older channel are dropped. */
   private generation = 0;
   private rawRequests = 0;
   private openedRaw = false;
   private started = false;
-  private readonly sync = new ClockSync();
-  private lastSync = -Infinity;
+  private readonly clock = new RustClock();
+  private timer = 0;
+  private users = 0;
+
+  /** `slot`: 0 = the turntable of the app, 1 = the second player's. */
+  constructor(readonly slot: 0 | 1 = 0) {}
 
   start(): void {
     if (this.started) return;
     this.started = true;
-    window.setInterval(() => this.tick(), RETRY_MS);
+    this.timer = window.setInterval(() => this.tick(), RETRY_MS);
     void this.reloadProfile();
+  }
+
+  /** Runs while somebody uses it (second turntable); call the returned function when done. */
+  acquire(): () => void {
+    this.users++;
+    this.start();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.users--;
+      window.setTimeout(() => this.users === 0 && this.stop(), LINGER_MS);
+    };
+  }
+
+  private stop(): void {
+    if (!this.started) return;
+    this.started = false;
+    window.clearInterval(this.timer);
+    void this.serial(async () => {
+      if (this.started) return;
+      this.generation++;
+      await closeDevice(this.slot).catch(() => undefined);
+      this.pressed.clear();
+      this.fader = null;
+      this.setState({ status: 'starting', device: null });
+    });
   }
 
   /** Subscribes to every message of the open device; returns the unsubscribe function. */
@@ -87,11 +126,11 @@ export class ControllerService {
 
   /** performance.now() time of an event timestamp from Rust. */
   toPerf(tUs: number): number {
-    return this.sync.toPerf(tUs, performance.now());
+    return this.clock.toPerf(tUs);
   }
 
   get syncRttMs(): number {
-    return this.sync.bestRttMs;
+    return this.clock.rttMs;
   }
 
   /** Asks for raw reports too (calibration); call the returned function when done. */
@@ -144,7 +183,7 @@ export class ControllerService {
   closeManual(): Promise<void> {
     return this.serial(async () => {
       this.generation++;
-      await closeDevice();
+      await closeDevice(this.slot);
       this.setState({ device: null });
     });
   }
@@ -154,7 +193,7 @@ export class ControllerService {
     this.manualHandler = null;
     void this.serial(async () => {
       this.generation++;
-      await closeDevice();
+      await closeDevice(this.slot);
       this.setState({ status: 'searching', device: null });
     });
     return this.connect(true);
@@ -165,25 +204,26 @@ export class ControllerService {
   private tick() {
     const s = this.state.status;
     if (s === 'searching') void this.connect(false);
-    else if (s === 'connected' && performance.now() - this.lastSync > RESYNC_MS) void this.resync();
+    else if (s === 'connected' && this.clock.stale) void this.clock.resync();
   }
 
   private serial<T>(fn: () => Promise<T>): Promise<T> {
-    const p = this.queue.then(fn, fn);
-    this.queue = p.catch(() => undefined);
+    const p = ControllerService.queue.then(fn, fn);
+    ControllerService.queue = p.catch(() => undefined);
     return p;
   }
 
   private connect(force: boolean): Promise<void> {
     return this.serial(async () => {
-      if (this.state.status === 'manual') return;
+      if (this.state.status === 'manual' || !this.started) return;
       const profile = this.state.profile;
       if (!profile) {
         this.setState({ status: 'noProfile', device: null });
         return;
       }
       if (!force && this.state.status === 'connected') return;
-      const device = pickDevice(await listDevices().catch(() => []), profile);
+      const taken = services[this.slot === 0 ? 1 : 0]?.state.device?.path;
+      const device = pickDevice(await listDevices().catch(() => []), profile, taken);
       if (!device) {
         this.setState({ status: 'searching', device: null });
         return;
@@ -191,7 +231,7 @@ export class ControllerService {
       try {
         await this.open(device.path, this.rawRequests > 0);
         this.setState({ status: 'connected', device, error: null });
-        await this.resync();
+        await this.clock.resync();
       } catch (e) {
         this.setState({ status: 'searching', device: null, error: String(e) });
       }
@@ -201,20 +241,11 @@ export class ControllerService {
   private async open(path: string, raw: boolean): Promise<OpenedDevice> {
     const gen = ++this.generation;
     this.pressed.clear();
-    const res = await openDevice(path, raw, (m) => {
+    const res = await openDevice(this.slot, path, raw, (m) => {
       if (gen === this.generation) this.onMessage(m);
     });
     this.openedRaw = raw;
     return res;
-  }
-
-  private async resync() {
-    this.lastSync = performance.now();
-    for (let i = 0; i < SYNC_SAMPLES; i++) {
-      const perfBefore = performance.now();
-      const rustUs = await nowUs();
-      this.sync.add({ perfBefore, rustUs, perfAfter: performance.now() });
-    }
   }
 
   private onMessage(m: HidMessage) {
@@ -250,9 +281,9 @@ export class ControllerService {
   }
 }
 
-let instance: ControllerService | null = null;
+const services: [ControllerService | null, ControllerService | null] = [null, null];
 
-export function getController(): ControllerService {
-  instance ??= new ControllerService();
-  return instance;
+/** The turntable of the app, or the second one (`slot` 1, see `acquire`). */
+export function getController(slot: 0 | 1 = 0): ControllerService {
+  return (services[slot] ??= new ControllerService(slot));
 }

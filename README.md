@@ -71,6 +71,8 @@ placeholder got lost.
 - Song selection as a crate of records or a grid, with search, filters and sorting.
 - Crossfader that moves the lanes, euphoria, combos, multiplier, results and records.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
+- Two players on one PC, side by side: two turntables, a turntable and a keyboard, two keyboards, or
+  one keyboard split in half. Each picks their own profile.
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
 - Map downloads from the public osu! mirrors (osu.direct, catboy.best), with search, filters and
@@ -154,6 +156,19 @@ top of **Settings**.
 | F1 F2, mouse wheel | Volume               |
 | F3 F4              | Scroll speed         |
 | Esc                | Pause                |
+
+Two players sharing one keyboard (positions of a US keyboard, the app shows the keys of yours):
+
+| Action       | Left player | Right player |
+| ------------ | ----------- | ------------ |
+| Lanes        | F G H       | K L ;        |
+| Scratch      | W S         | ↑ ↓          |
+| Crossfader   | A D         | ← →          |
+| Euphoria     | Space       | Enter        |
+| Effects knob | Q E         | O P          |
+
+Many keyboards miss some keys when several are held at once. With two keyboards each player has a
+whole one, with the keys of the first table.
 
 ## Stop it
 

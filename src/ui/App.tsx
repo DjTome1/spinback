@@ -7,6 +7,7 @@ import { inTauri } from '../input/hidBridge';
 import type { CameraPreset } from '../scene/boothScene';
 import { CalibrationScreen } from './calibration/CalibrationScreen';
 import { CreateScreen } from './create/CreateScreen';
+import { DuelScreen, type DuelRequest, type DuelSong } from './duel/DuelScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { DownloadScreen } from './mirror/DownloadScreen';
 import { GameScreen } from './game/GameScreen';
@@ -34,6 +35,7 @@ import { useGameSettings } from './useGameSettings';
 type Screen =
   | 'menu'
   | 'select'
+  | 'duel'
   | 'create'
   | 'download'
   | 'calibration'
@@ -47,6 +49,7 @@ type Screen =
 const PRESET: Record<Screen, CameraPreset> = {
   menu: 'menu',
   select: 'select',
+  duel: 'select',
   create: 'calibration',
   download: 'settings',
   calibration: 'calibration',
@@ -59,6 +62,7 @@ const PRESET: Record<Screen, CameraPreset> = {
 };
 
 const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
+  duel: 'app.titleDuel',
   create: 'app.titleCreate',
   download: 'app.titleDownload',
   calibration: 'app.titleCalibration',
@@ -83,6 +87,10 @@ export function App() {
   const [view, setView] = useState<CustomizeView | null>(null);
   /** The song the selection must show (from the downloads). */
   const [focusSong, setFocusSong] = useState<{ songId: string } | null>(null);
+  /** Game for two: the song of the lobby, the selection open to choose it, the game itself. */
+  const [duelSong, setDuelSong] = useState<DuelSong | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [duel, setDuel] = useState<DuelRequest | null>(null);
   const controller = useController();
   const screenRef = useRef(screen);
   screenRef.current = screen;
@@ -97,6 +105,7 @@ export function App() {
     return startMenuNav(() => {
       if (screenRef.current !== 'game' && screenRef.current !== 'editor') {
         setQuick(false);
+        setPicking(false);
         setScreen('menu');
       }
     });
@@ -129,6 +138,7 @@ export function App() {
 
   const play = (req: PlayRequest, from: Screen) => {
     setTesting(null);
+    setDuel(null);
     setQuick(false);
     setReturnTo(from);
     setPlaying(req);
@@ -141,6 +151,7 @@ export function App() {
     setScreen('editor');
   };
   const openFromMenu = (target: MenuTarget) => {
+    setPicking(false);
     if (target === 'quick') setQuick(true);
     else setScreen(target);
   };
@@ -200,9 +211,14 @@ export function App() {
           <SelectScreen
             settings={settings}
             onSettings={updateSettings}
-            onPlay={(req) => play(req, 'select')}
+            onPlay={(req) => {
+              if (!picking) return play(req, 'select');
+              setDuelSong({ id: req.id, songId: req.songId });
+              setScreen('duel');
+            }}
+            picking={picking}
             onEdit={(req) => edit(req, 'select')}
-            onBack={back}
+            onBack={picking ? () => setScreen('duel') : back}
             onOpenSettings={() => setScreen('settings')}
             onOpenDownloads={() => setScreen('download')}
             focusSong={focusSong}
@@ -225,12 +241,30 @@ export function App() {
                 <h1 class="screen-title">{rich(frame)}</h1>
               </header>
               <div class="frame-body">
+                {screen === 'duel' && (
+                  <DuelScreen
+                    settings={settings}
+                    onSettings={updateSettings}
+                    song={duelSong}
+                    onSong={setDuelSong}
+                    onPickSong={() => {
+                      setPicking(true);
+                      setScreen('select');
+                    }}
+                    onPlay={(req) => {
+                      setTesting(null);
+                      setDuel(req);
+                      setScreen('game');
+                    }}
+                  />
+                )}
                 {screen === 'create' && <CreateScreen onEdit={(req) => edit(req, 'create')} />}
                 {screen === 'download' && (
                   <DownloadScreen
                     settings={settings}
                     onSettings={updateSettings}
                     onOpenSong={(songId) => {
+                      setPicking(false);
                       setFocusSong({ songId });
                       setScreen('select');
                     }}
@@ -296,7 +330,15 @@ export function App() {
             }}
           />
         )}
-        {screen === 'game' && !testing && playing && (
+        {screen === 'game' && !testing && duel && (
+          <GameScreen
+            duel={duel}
+            settings={settings}
+            onSettings={updateSettings}
+            onExit={() => setScreen('duel')}
+          />
+        )}
+        {screen === 'game' && !testing && !duel && playing && (
           <GameScreen
             request={playing}
             settings={settings}

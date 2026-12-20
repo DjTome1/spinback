@@ -3,6 +3,7 @@ mod clock;
 mod commands;
 mod created;
 mod hid;
+mod keyboards;
 mod library;
 mod mirror;
 mod paths;
@@ -17,6 +18,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(hid::HidState::default())
+        .manage(keyboards::KeyboardState::default())
         .manage(commands::LibraryState::default())
         .manage(mirror::MirrorState::default())
         .setup(|app| {
@@ -32,6 +34,8 @@ pub fn run() {
             commands::hid_list_devices,
             commands::hid_open,
             commands::hid_close,
+            keyboards::keyboards_open,
+            keyboards::keyboards_close,
             commands::profile_load,
             commands::profile_save,
             commands::capture_save,

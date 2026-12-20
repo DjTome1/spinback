@@ -44,18 +44,20 @@ export function listDevices(): Promise<HidDeviceInfo[]> {
   return invoke('hid_list_devices');
 }
 
+/** `slot`: 0 = the turntable of the app, 1 = the one of the second player. */
 export function openDevice(
+  slot: number,
   path: string,
   raw: boolean,
   onMessage: (m: HidMessage) => void,
 ): Promise<OpenedDevice> {
   const channel = new Channel<HidMessage>();
   channel.onmessage = onMessage;
-  return invoke('hid_open', { path, raw, onMessage: channel });
+  return invoke('hid_open', { slot, path, raw, onMessage: channel });
 }
 
-export function closeDevice(): Promise<void> {
-  return invoke('hid_close');
+export function closeDevice(slot: number): Promise<void> {
+  return invoke('hid_close', { slot });
 }
 
 export function loadProfile(): Promise<ControllerProfile | null> {

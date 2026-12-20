@@ -7,8 +7,9 @@
  * when the fader is wanted on the left, the blue one to the right, and the pads move with the
  * player's fader, so they stay on the lanes as long as it is in the right place. Beat and bar
  * lines, scratch lanes with a ladder of chevrons, euphoria rails (and white notes while a
- * phrase is still clean), knob zones, sparks and lane flashes; side rails take the multiplier's colour. Behind it, drawn first with its
- * own camera and lights, the player's show: location, booth and DJ (`scene/show.ts`).
+ * phrase is still clean), knob zones, sparks and lane flashes; side rails take the
+ * multiplier's colour. The canvas and the show behind it belong to the `Stage`, which two
+ * tracks can share (two players).
  *
  * Drawing only: positions come from the song time the session passes to `frame()`; the
  * judges never look at anything here. Objects are instanced and reused, so the cost per
@@ -37,10 +38,11 @@ import { NoteState } from '../core/game/judge';
 import type { PlayScratch } from '../core/game/scratchJudge';
 import type { GameLook } from '../core/progress/cosmetics';
 import { buildRecord, DECKS } from '../scene/deck';
-import { DEFAULT_LOOK, Show } from '../scene/show';
+import { DEFAULT_LOOK, type ShowHands } from '../scene/show';
 import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from '../scene/toy';
 import { Pad } from './pads';
 import type { SongVideo } from './songVideo';
+import { fovFor, Stage, type StageTrack } from './stage';
 
 export interface HighwaySegment {
   start: number;
@@ -77,7 +79,6 @@ const EDGE = HALF_W + LANE_SHIFT + 0.03;
 const LENGTH = 16;
 /** Notes stay drawn until this far past the line (towards the camera). */
 const PAST_Z = 2.2;
-const BG = 0x07060f;
 /** Curvature of the track beyond the hit line: y and x drop by `c·z²` (z < 0). */
 const CURVE_DOWN = 0.0052;
 const CURVE_SIDE = 0.003;
@@ -141,6 +142,16 @@ function bend(material: THREE.Material, shift: THREE.Texture | null) {
   material.customProgramCacheKey = () =>
     `spinback-bend${light ? '-light' : ''}${shift ? '-lane' : ''}`;
 }
+
+/**
+ * Field of view of a track that has half of the screen: as much as it takes to leave room for
+ * the interface on both sides of the hit line.
+ */
+const sharedFov = (aspect: number) =>
+  Math.max(
+    50,
+    Math.min(74, (Math.atan(Math.tan((25 * Math.PI) / 180) * (1.22 / aspect)) * 360) / Math.PI),
+  );
 
 const CAMERAS: Record<
   CameraView,
@@ -370,30 +381,19 @@ interface Spark {
   color: THREE.Color;
 }
 
-export class Highway {
+export class Highway implements StageTrack {
   /** Scroll speed setting (see `lookaheadMs`). */
   speed = 1000;
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 120);
+  readonly scene = new THREE.Scene();
+  hands: ShowHands = {};
+  readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 120);
   private readonly camBase = new THREE.Vector3();
   private readonly camLook = new THREE.Vector3();
   private readonly hud: HudSettings;
   private readonly look: Partial<GameLook>;
   private readonly colors: readonly [number, number, number];
-  private readonly music: MusicTap | null;
-  private video: SongVideo | null;
-  private readonly freq: Uint8Array<ArrayBuffer> | null;
-  private readonly ro: ResizeObserver;
-  private raf = 0;
-  private resizeRaf = 0;
-  private readonly ticks: (() => void)[] = [];
   private lastFrame = performance.now();
-  private fpsFrames = 0;
-  private fpsSince = performance.now();
-  /** Frames per second, measured over half a second. */
-  fps = 0;
-  /** Where the track is on screen (px in the canvas): the hit line's ends and the far end. */
+  /** Where the track is on screen (px in its part of the canvas): the hit line's ends and the far end. */
   anchor = { left: 0, right: 0, y: 0, top: 0 };
 
   // chart content
@@ -449,9 +449,6 @@ export class Highway {
   /** Lanes gone dead after a miss (grey until the next hit on them), and how grey they are. */
   private readonly dead = [false, false, false];
   private readonly grey = [0, 0, 0];
-  private readonly show: Show | null = null;
-  private readonly showCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 220);
-  private readonly showLook = new THREE.Vector3();
   private readonly sparks: Spark[] = [];
   private readonly sparkGeo = new THREE.BufferGeometry();
   private readonly sparkPos = new Float32Array(SPARKS * 3);
@@ -461,52 +458,23 @@ export class Highway {
   private readonly fx: number;
 
   private constructor(
-    private readonly host: HTMLElement,
+    private readonly stage: Stage,
     opts: HighwayOptions,
+    /** The stage is only of this track, and goes away with it. */
+    private readonly ownStage: boolean,
   ) {
     this.hud = opts.hud ?? DEFAULT_HUD;
     this.look = opts.look ?? {};
     this.colors = PALETTE_COLORS[this.hud.laneColors];
     this.noteScale = this.hud.noteSize;
-    this.fx = this.hud.effects === 'full' ? 1 : this.hud.effects === 'reduced' ? 0.45 : 0;
-    this.music = this.fx > 0 ? (opts.music ?? null) : null;
-    this.video = opts.video ?? null;
-    this.freq = this.music ? new Uint8Array(this.music.analyser.frequencyBinCount) : null;
-
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.fx > 0 ? 2 : 1));
-    this.renderer.setClearColor(BG);
-    // Two passes for each frame, the show and then the track: `draw()` clears by itself.
-    this.renderer.autoClear = false;
-    host.appendChild(this.renderer.domElement);
-    this.renderer.domElement.classList.add('highway-canvas');
+    this.fx = stage.fx;
 
     const cam = CAMERAS[this.hud.camera];
     this.camBase.set(...cam.pos);
     this.camLook.set(...cam.look);
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(this.camLook);
-    if (this.fx > 0) {
-      const full = this.fx === 1;
-      const palette = this.look.venuePalette ?? DEFAULT_LOOK.palette;
-      this.show = new Show(true, full, {
-        dj: this.look.dj ?? DEFAULT_LOOK.dj,
-        deck: this.look.deck ?? DEFAULT_LOOK.deck,
-        location: this.look.location ?? DEFAULT_LOOK.location,
-        palette,
-        accents: palette,
-      });
-      if (this.video) this.show.setVideo(this.video.element);
-      // The set does not move: its shadows are drawn once.
-      this.renderer.shadowMap.enabled = full;
-      this.renderer.shadowMap.type = THREE.PCFShadowMap;
-      this.renderer.shadowMap.autoUpdate = false;
-      this.renderer.shadowMap.needsUpdate = full;
-    }
-    this.scene.fog = new THREE.Fog(this.show?.haze ?? BG, 17, 26);
+    this.scene.fog = new THREE.Fog(stage.haze, 17, 26);
     this.scene.add(new THREE.HemisphereLight(0xfff2e2, 0x4a3a58, 1.6));
     const sun = new THREE.DirectionalLight(0xfff1de, 1.9);
     sun.position.set(2, 6, 4);
@@ -806,34 +774,44 @@ export class Highway {
       if (mat) for (const m of Array.isArray(mat) ? mat : [mat]) bend(m, shift);
     });
 
-    this.ro = new ResizeObserver(() => {
-      cancelAnimationFrame(this.resizeRaf);
-      this.resizeRaf = requestAnimationFrame(() => this.resize());
-    });
-    this.ro.observe(host);
-    this.resize();
-    this.raf = requestAnimationFrame(this.loop);
+    stage.add(this);
   }
 
   private edgeColor(lane: number): THREE.Color {
     return this.tmpColor.set(this.colors[lane]!).lerp(EDGE_BASE, 0.45);
   }
 
+  /** A track alone on its stage. */
   static async create(host: HTMLElement, opts: HighwayOptions = {}): Promise<Highway> {
-    const highway = new Highway(host, opts);
-    // The first drawing compiles every shader: do it now, before the song is scheduled.
-    highway.draw();
-    return highway;
+    return (await Highway.createAll(host, [opts]))[0]!;
   }
 
-  private resize() {
-    const w = Math.max(1, this.host.clientWidth);
-    const h = Math.max(1, this.host.clientHeight);
-    this.renderer.setSize(w, h);
+  /** One track, or two side by side; the show is the first one's. */
+  static async createAll(
+    host: HTMLElement,
+    all: readonly HighwayOptions[],
+  ): Promise<readonly Highway[]> {
+    const first = all[0] ?? {};
+    const stage = new Stage(
+      host,
+      {
+        hud: first.hud ?? DEFAULT_HUD,
+        look: first.look ?? {},
+        music: first.music ?? null,
+        video: first.video ?? null,
+      },
+      all.length > 1 ? 2 : 1,
+    );
+    const tracks = all.map((opts) => new Highway(stage, opts, all.length === 1));
+    // The first drawing compiles every shader: do it now, before the song is scheduled.
+    stage.draw();
+    return tracks;
+  }
+
+  resize(w: number, h: number): number {
     const aspect = w / h;
     this.camera.aspect = aspect;
-    // Narrow windows: widen the view so the three lanes and the pads still fit.
-    this.camera.fov = aspect < 1.5 ? Math.min(82, (50 * 1.5) / aspect) : 50;
+    this.camera.fov = this.ownStage ? fovFor(aspect) : sharedFov(aspect);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     const screen = (x: number, z: number) => {
@@ -843,22 +821,11 @@ export class Highway {
     const l = screen(-EDGE, 0);
     const r = screen(EDGE, 0);
     this.anchor = { left: l.x, right: r.x, y: l.y, top: screen(0, -LENGTH).y };
-    this.aimShow(1 - (2 * this.anchor.top) / h);
+    return 1 - (2 * this.anchor.top) / h;
   }
 
-  /** Points the show's camera so the DJ's stage stands right above the far end of the track. */
-  private aimShow(farNdc: number) {
-    const cam = this.showCamera;
-    cam.fov = this.camera.fov;
-    cam.aspect = this.camera.aspect;
-    cam.position.set(0, 3, 21);
-    const half = Math.tan((cam.fov * Math.PI) / 360);
-    const stageZ = 2;
-    const below = Math.atan2(cam.position.y, cam.position.z - stageZ);
-    const pitch = below + Math.atan(Math.min(0.5, farNdc) * half);
-    this.showLook.set(0, cam.position.y - Math.tan(pitch) * 20, cam.position.z - 20);
-    cam.lookAt(this.showLook);
-    cam.updateProjectionMatrix();
+  get fps(): number {
+    return this.stage.fps;
   }
 
   // --- chart content -------------------------------------------------------------------
@@ -912,8 +879,7 @@ export class Highway {
 
   /** The video of the map on the venue's screen (null = none). */
   setVideo(video: SongVideo | null) {
-    this.video = video;
-    this.show?.setVideo(video?.element ?? null);
+    this.stage.setVideo(video);
   }
 
   /** Platter speed (−1..1, forward +): the record under the pads follows it. */
@@ -987,38 +953,9 @@ export class Highway {
     const to = now + ahead;
     const ns = this.noteScale;
 
-    // Music levels (show, light pulses).
-    let bass = 0;
-    let mid = 0;
-    let high = 0;
     const euph = state.euphoriaRemaining > 0;
-    if (this.music && this.freq) {
-      const f = this.freq;
-      this.music.analyser.getByteFrequencyData(f);
-      const avg = (a: number, b: number) => {
-        let sum = 0;
-        for (let i = a; i < b; i++) sum += f[i]!;
-        return sum / ((b - a) * 255);
-      };
-      bass = avg(1, 7);
-      mid = avg(10, 60);
-      high = avg(80, 200);
-    }
-    this.show?.update(
-      dt,
-      perf / 1000,
-      { bass, mid, high, spectrum: this.freq, low: this.music?.lowLevel() ?? 0 },
-      {
-        euphoria: euph,
-        fader: this.faderValue,
-        video: this.video?.visible ?? false,
-        buttons: pressed,
-      },
-    );
-    const drift = Math.sin(perf / 4100) * 0.35;
-    this.showCamera.position.x = drift;
-    this.showCamera.lookAt(drift * 0.4, this.showLook.y, this.showLook.z);
-    const kick = bass * this.fx;
+    this.hands = { euphoria: euph, fader: this.faderValue, buttons: pressed };
+    const kick = this.stage.bass * this.fx;
     this.camera.position.set(
       this.camBase.x,
       this.camBase.y - kick * 0.05,
@@ -1287,45 +1224,17 @@ export class Highway {
 
   /** Called every animation frame, before drawing. */
   onTick(cb: () => void) {
-    this.ticks.push(cb);
+    this.stage.onTick(cb);
   }
 
-  /** The show behind (film-like colours), then the track in front with its exact colours. */
-  private draw() {
-    const r = this.renderer;
-    r.clear();
-    if (this.show) {
-      r.toneMapping = THREE.ACESFilmicToneMapping;
-      // A little darker than in the menu: the track and the HUD come first.
-      r.toneMappingExposure = this.show.exposure * 0.85;
-      r.render(this.show.scene, this.showCamera);
-      r.clearDepth();
-      r.toneMapping = THREE.NoToneMapping;
-    }
-    r.render(this.scene, this.camera);
-  }
-
-  private readonly loop = () => {
-    this.raf = requestAnimationFrame(this.loop);
-    for (const cb of this.ticks) cb();
-    this.draw();
-    this.fpsFrames++;
-    const perf = performance.now();
-    if (perf - this.fpsSince >= 500) {
-      this.fps = Math.round((this.fpsFrames * 1000) / (perf - this.fpsSince));
-      this.fpsFrames = 0;
-      this.fpsSince = perf;
-    }
-  };
-
+  /** On a shared stage: the stage goes with `destroyStage`. */
   destroy() {
-    cancelAnimationFrame(this.raf);
-    cancelAnimationFrame(this.resizeRaf);
-    this.ro.disconnect();
     disposeTree(this.scene);
     this.shiftTex.dispose();
-    this.show?.dispose();
-    this.renderer.dispose();
-    this.renderer.domElement.remove();
+    if (this.ownStage) this.stage.destroy();
+  }
+
+  destroyStage() {
+    this.stage.destroy();
   }
 }
