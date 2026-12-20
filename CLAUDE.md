@@ -179,8 +179,8 @@ Dongle VID 0x12BA / PID 0x0140 ("Guitar Hero5 for PlayStation (R) 3"), report 27
 - **M17 — Scaricare mappe dai mirror di osu!**: ✅ provata dall'utente (2026-12-20).
 - **M18, prima parte — Due giocatori sullo stesso PC**: ✅ provata dall'utente (2026-12-20), che ha chiesto la schermata del nuovo livello (fatta). Mai provata con due giradischi veri (l'utente ne ha uno). RTX 4080 a 1080p: 1,24 ms per frame in due, 1,07 da soli.
 - **M18, seconda parte — In due in rete (LAN o porta aperta)**: implementata (2026-12-20), da provare dall'utente con due PC veri. Provata solo con due copie dell'interfaccia unite da un filo finto, e il filo vero nei test Rust su localhost: mai visti il firewall di Windows, due PC e un router.
-- **M19 — Menu a gruppi e uso col solo giradischi**: implementata (2026-12-20), da provare dall'utente col giradischi vero. Controllata con tasti simulati: 27 schermate in italiano e in inglese, ogni comando raggiungibile con la croce.
-- **Dopo M19 — «Gioca» dal jukebox, Euphoria leggibile, crossfader automatico**: implementati (2026-12-20), da provare dall'utente.
+- **M19 — Menu a gruppi e uso col solo giradischi**: ✅ provata dall'utente (2026-12-20). Controllata con tasti simulati: 27 schermate in italiano e in inglese, ogni comando raggiungibile con la croce.
+- **Dopo M19 — «Gioca» dal jukebox, Euphoria leggibile, crossfader automatico**: ✅ provati dall'utente (2026-12-20).
 
 ## Note pratiche
 - README in due lingue: `README.md` (inglese) e `README.it.md`, da tenere uguali. Codice portato da altri progetti → aggiungerlo a `THIRD_PARTY_NOTICES.md`. Niente mappe, canzoni o materiale di altri giochi nel repo.
