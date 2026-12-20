@@ -410,10 +410,6 @@ button.play {
 }
 
 /* --- M4: turntable navigation, controller status, calibration --- */
-.nav-active :focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 .controller-status {
   margin-left: auto;
   color: var(--muted);

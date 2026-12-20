@@ -75,8 +75,8 @@ export function ProgressScreen({
   }, []);
 
   return (
-    <div class="progress-screen" data-nav-root>
-      <nav class="tabs">
+    <div class="progress-screen">
+      <nav class="tabs" data-nav-tabs>
         {TABS.map((t) => (
           <button key={t.id} class={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
             {t.label}
@@ -118,6 +118,7 @@ export function PlayerCard({ player, editable }: { player: PlayerProfile; editab
         {editing ? (
           <input
             class="player-name-input"
+            data-nav-done=""
             value={name}
             maxLength={NAME_MAX}
             autoFocus

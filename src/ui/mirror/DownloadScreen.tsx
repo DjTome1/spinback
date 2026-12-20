@@ -79,8 +79,8 @@ export function DownloadScreen({
   };
 
   return (
-    <div class="download-screen" data-nav-root data-nav-platter="" onKeyDown={onKeyDown}>
-      <nav class="tabs">
+    <div class="download-screen" onKeyDown={onKeyDown}>
+      <nav class="tabs" data-nav-tabs>
         <button class={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>
           {tr('download.search')}
         </button>

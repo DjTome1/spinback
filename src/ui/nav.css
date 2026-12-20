@@ -1,0 +1,208 @@
+/* ---------- using the app with the turntable alone (M19) ---------- */
+
+/* What the buttons do, in place of the keyboard hints, while a turntable is connected. */
+.nav-hints {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.turntable .nav-hints {
+  display: flex;
+}
+.turntable .nav-off {
+  display: none;
+}
+.nav-hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.nav-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.nav-btn.green {
+  background: var(--green);
+}
+.nav-btn.red {
+  background: var(--red);
+}
+.nav-btn.blue {
+  background: var(--blue);
+}
+.nav-btn.euphoria {
+  color: #2a0f45;
+  background: #fff;
+}
+.nav-btn.start,
+.nav-btn.select {
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+.frame-screen > .nav-hints,
+.editor-screen > .nav-hints {
+  padding: 0.55rem 1.3rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* The focus must be seen from the sofa. */
+.nav-active :focus {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.nav-active [data-nav-root]:focus,
+.nav-active .menu-slab:focus {
+  outline: none;
+  box-shadow: none;
+}
+.nav-active label.check:focus-within {
+  color: #fff;
+}
+/* Headings above the first control of a section stay in view. */
+[data-nav-root] :is(button, input, select, summary) {
+  scroll-margin: 4rem 1rem;
+}
+/* On the songs the selected record is the focus; on the controls it steps back. */
+.select-screen.controls .crate,
+.select-screen.controls .song-grid {
+  opacity: 0.45;
+}
+
+/* Settings: one option per row, so that left and right are free for the values. */
+.settings-tabs .settings-grid,
+.settings-tabs .options {
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+}
+.settings-tabs :is(.settings-grid, .options) label {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.2rem;
+  font-size: 0.95rem;
+}
+.settings-tabs :is(.settings-grid, .options) label:not(.check) > :is(select, input) {
+  margin-left: auto;
+}
+.settings-tabs select,
+.settings-tabs input[type='number'] {
+  max-width: 60%;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: #0d0820;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+}
+.settings-tabs input[type='number'] {
+  width: 6rem;
+}
+.settings-tabs :is(.settings-grid, .options) input[type='range'] {
+  width: 16rem;
+}
+/* Second level of the main menu. */
+.menu-slabs .menu-group {
+  font-size: 1.25rem;
+  color: var(--accent-2);
+}
+
+/* Keyboard and lists over a field. */
+.nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 3, 14, 0.6);
+}
+.nav-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 94vw;
+  max-height: 90vh;
+  padding: 1.1rem 1.3rem;
+  border-radius: 14px;
+  background: rgba(20, 13, 42, 0.96);
+}
+.nav-panel .nav-hints {
+  display: flex;
+}
+.nav-label {
+  font-weight: 700;
+}
+.nav-value {
+  min-height: 2.6rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.nav-value i {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+}
+.nav-keys {
+  display: grid;
+  gap: 0.35rem;
+}
+.nav-keys > div {
+  display: flex;
+  gap: 0.35rem;
+}
+.nav-keys button {
+  flex: 1;
+  min-width: 2.9rem;
+  height: 2.7rem;
+  padding: 0;
+  font-size: 1.1rem;
+}
+.nav-keys.number button {
+  min-width: 4.6rem;
+}
+.nav-panel button.current {
+  color: #fff;
+  border-color: #fff;
+  background: color-mix(in srgb, var(--accent) 60%, #1c1238);
+}
+.nav-keys button.on {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+.nav-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 18rem;
+  overflow: auto;
+}
+.nav-options button {
+  flex: none;
+  padding: 0.55rem 0.9rem;
+  text-align: left;
+}
+.nav-options button.chosen::after {
+  content: ' ✓';
+  color: var(--accent-2);
+}

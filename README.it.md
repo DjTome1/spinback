@@ -135,14 +135,31 @@ Start. Non è firmato, quindi Windows può mostrare l'avviso "PC protetto da Win
 
 ## Primo avvio
 
-L'app segue la lingua di Windows: italiano, oppure inglese per tutte le altre. Si cambia in cima alle
-**Impostazioni**.
+L'app segue la lingua di Windows: italiano, oppure inglese per tutte le altre. Si cambia in
+**Opzioni → Impostazioni → Generale**.
 
-1. **Impostazioni**: aggiungi la cartella con le tue mappe e aspetta la scansione. Con una libreria grande
-   la prima volta ci vuole qualche minuto.
-2. Giradischi: collega la chiavetta e apri **Calibrazione**. La procedura guidata ti chiede di premere e
+1. **Opzioni → Impostazioni → Generale**: aggiungi la cartella con le tue mappe e aspetta la scansione.
+   Con una libreria grande la prima volta ci vuole qualche minuto.
+2. Giradischi: collega la chiavetta e apri **Opzioni → Calibrazione**. La procedura guidata ti chiede di premere e
    muovere ogni comando, perché del controller non viene dato niente per scontato.
-3. **Tutorial**, poi **Gioca**.
+3. **Gioca → Tutorial**, poi **Gioca → Scegli un brano**.
+
+### Giradischi nei menu
+
+Quando un giradischi è collegato, in fondo a ogni schermata c'è scritto cosa fanno i suoi tasti.
+
+| Comando        | Azione                                                                  |
+| -------------- | ----------------------------------------------------------------------- |
+| Croce          | Si sposta in quella direzione, cambia un cursore; tenuta, continua      |
+| Piatto         | Scorre                                                                  |
+| Verde / rosso  | Scegli / indietro                                                       |
+| Blu            | Scheda successiva; nella scelta del brano, il profilo                   |
+| Euphoria       | Anteprima del brano; nel menu principale, play e pausa                  |
+| Start          | Nella scelta del brano: filtri, ordinamento, editor e opzioni di gioco  |
+| Select         | Menu principale                                                         |
+
+Il verde su un testo apre una tastiera a schermo. Mouse e tastiera servono ancora per scegliere file e
+cartelle, per scrivere i chart nell'editor e per mappare il giradischi.
 
 ### Tastiera
 
@@ -175,7 +192,7 @@ ognuno ha la sua intera, con i tasti della prima tabella.
 Ognuno gioca sul suo PC, con la sua pista e il suo audio, e vede i punti dell'altro. Serve la stessa
 versione di Spinback su tutti e due.
 
-1. Uno apre **In due → In rete → Apri la stanza**. La prima volta Windows chiede se far passare Spinback
+1. Uno apre **Gioca → In due → In rete → Apri la stanza**. La prima volta Windows chiede se far passare Spinback
    dal firewall: rispondi di sì.
 2. L'altro va nella stessa schermata. Nella stessa rete la stanza compare da sola; altrimenti si scrive
    l'indirizzo. Chi ha aperto la stanza decide chi entra.

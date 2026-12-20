@@ -150,6 +150,8 @@ export function ResultsView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A focused button does its own thing.
+      if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
       if (e.code === 'KeyR' || e.code === 'Enter') {
         e.preventDefault();
         onRetry();

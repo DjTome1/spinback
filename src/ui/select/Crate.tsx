@@ -95,6 +95,7 @@ export function Crate({
   return (
     <div
       class="crate"
+      data-nav-skip
       onWheel={(e) => {
         e.preventDefault();
         if (Math.abs(e.deltaY) > 4)

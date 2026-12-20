@@ -10,6 +10,7 @@ import './ui/tutorial.css';
 import './ui/calibration.css';
 import './ui/progress.css';
 import './ui/duel.css';
+import './ui/nav.css';
 
 const root = document.getElementById('app');
 if (root)

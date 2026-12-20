@@ -137,14 +137,31 @@ the Start menu. It is not signed, so Windows may show a "Windows protected your 
 
 ## First run
 
-The app follows the language of Windows: Italian, or English for any other. You can change it at the
-top of **Settings**.
+The app follows the language of Windows: Italian, or English for any other. You can change it in
+**Options → Settings → General**.
 
-1. **Settings**: add the folder with your maps, then wait for the scan. A large library
-   takes a few minutes the first time.
-2. Turntable: plug in the dongle and open **Calibration**. The guided setup asks you to
+1. **Options → Settings → General**: add the folder with your maps, then wait for the scan. A large
+   library takes a few minutes the first time.
+2. Turntable: plug in the dongle and open **Options → Calibration**. The guided setup asks you to
    press and move each control, because nothing about the controller is assumed.
-3. **Tutorial**, then **Play**.
+3. **Play → Tutorial**, then **Play → Choose a song**.
+
+### Turntable in the menus
+
+While a turntable is connected, the bottom of each screen says what its buttons do.
+
+| Control       | Action                                                                |
+| ------------- | --------------------------------------------------------------------- |
+| D-pad         | Move in that direction, change a slider; hold it to keep going        |
+| Platter       | Scroll                                                                |
+| Green / red   | Choose / back                                                         |
+| Blue          | Next tab; in the song selection, the profile                          |
+| Euphoria      | Song preview; in the main menu, play and pause                        |
+| Start         | In the song selection: filters, sorting, editor and game options      |
+| Select        | Main menu                                                             |
+
+Green on a text opens an on-screen keyboard. Mouse and keyboard are still needed to pick files and
+folders, to write charts in the editor and to map the turntable.
 
 ### Keyboard
 
@@ -177,7 +194,7 @@ whole one, with the keys of the first table.
 Each plays on their own PC, with their own track and audio, and sees the other's points. Both need the
 same version of Spinback.
 
-1. One opens **Two players → Over the network → Open a room**. The first time Windows asks whether to
+1. One opens **Play → Two players → Over the network → Open a room**. The first time Windows asks whether to
    let Spinback through the firewall: say yes.
 2. The other goes to the same screen. On the same network the room shows up by itself; otherwise type
    the address. Whoever opened the room decides who comes in.

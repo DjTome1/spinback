@@ -1,12 +1,12 @@
 /**
- * Main menu over the 3D booth: tilted neon slabs, a logo that pulses with the music, the
+ * Main menu over the 3D booth: tilted neon slabs in two levels (the groups, then what is in them), a logo that pulses with the music, the
  * jukebox (whole random songs from the library: ←/→ previous/next, Spazio or Euphoria
  * play/pause), controller status.
  */
 import { currentLocale, tr } from '../../core/i18n';
 import { rich } from '../rich';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getJukebox } from '../../audio/jukebox';
 import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
@@ -15,6 +15,7 @@ import { levelInfo } from '../../core/progress/player';
 import { useDownloads } from '../../mirror/downloads';
 import { usePlayer } from '../../progress/playerStore';
 import { NAV_EUPHORIA } from '../menuNav';
+import { NavHints } from '../nav/NavHints';
 import { Avatar } from '../progress/Avatar';
 import { useLibrary } from '../select/libraryStore';
 import { usePreviewState } from '../select/SongDetails';
@@ -38,23 +39,66 @@ interface Item {
   label: string;
   hint: string;
 }
+interface Group {
+  id: 'play' | 'maps' | 'options';
+  label: string;
+  hint: string;
+  items: Item[];
+}
 
-const ITEMS: Item[] = [
-  { id: 'select', label: tr('menu.play'), hint: tr('menu.chooseASongFromYourLibrary') },
-  { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
-  { id: 'duel', label: tr('menu.twoPlayers'), hint: tr('menu.sideBySideOnTheSame') },
-  { id: 'create', label: tr('menu.createAMap'), hint: tr('menu.fromYourMusicWithTheEditor') },
-  { id: 'download', label: tr('menu.downloadMaps'), hint: tr('menu.fromTheOsuMirrors') },
-  { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },
-  { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
+const MENU: (Item | Group)[] = [
   {
-    id: 'calibration',
-    label: tr('menu.calibration'),
-    hint: tr('menu.turntableAudioAndVideoDelay'),
+    id: 'play',
+    label: tr('menu.play'),
+    hint: tr('menu.aloneOrInTwo'),
+    items: [
+      {
+        id: 'select',
+        label: tr('menu.chooseASong'),
+        hint: tr('menu.chooseASongFromYourLibrary'),
+      },
+      { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
+      { id: 'duel', label: tr('menu.twoPlayers'), hint: tr('menu.sideBySideOrOverTheNetwork') },
+      { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
+    ],
   },
-  { id: 'settings', label: tr('menu.settings'), hint: tr('menu.foldersGameAudioGraphicsKeys') },
+  {
+    id: 'maps',
+    label: tr('menu.maps'),
+    hint: tr('menu.downloadOrCreate'),
+    items: [
+      { id: 'download', label: tr('menu.downloadMaps'), hint: tr('menu.fromTheOsuMirrors') },
+      { id: 'create', label: tr('menu.createAMap'), hint: tr('menu.fromYourMusicWithTheEditor') },
+    ],
+  },
+  { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },
+  {
+    id: 'options',
+    label: tr('menu.options'),
+    hint: tr('menu.settingsAndTurntable'),
+    items: [
+      {
+        id: 'settings',
+        label: tr('menu.settings'),
+        hint: tr('menu.foldersGameAudioGraphicsKeys'),
+      },
+      {
+        id: 'calibration',
+        label: tr('menu.calibration'),
+        hint: tr('menu.turntableAudioAndVideoDelay'),
+      },
+      {
+        id: 'inspector',
+        label: tr('menu.turntableMapping'),
+        hint: tr('menu.whichButtonIsWhich'),
+      },
+    ],
+  },
   { id: 'exit', label: tr('menu.quit'), hint: tr('menu.closeSpinback') },
 ];
+
+/** Where the menu was left: the group open and the entry chosen in it. */
+const memory: { group: Group | null; entry: string } = { group: null, entry: 'play' };
 
 const CONTROLLER_TEXT: Record<string, string> = {
   starting: tr('menu.turntable'),
@@ -81,12 +125,15 @@ export function MainMenu({
   const lv = levelInfo(player.xp);
   const preview = usePreviewState();
   const rootRef = useRef<HTMLDivElement>(null);
-  const firstRef = useRef<HTMLButtonElement>(null);
+  const [group, setGroup] = useState(memory.group);
+  const entries = group ? group.items : MENU;
   useBeatPulse(rootRef, active);
 
   useEffect(() => {
-    if (active) firstRef.current?.focus();
-  }, [active]);
+    if (!active) return;
+    const slabs = [...(rootRef.current?.querySelectorAll<HTMLButtonElement>('.menu-slab') ?? [])];
+    (slabs.find((b) => b.dataset.id === memory.entry) ?? slabs[0])?.focus();
+  }, [active, group]);
 
   const jukebox = getJukebox();
   useEffect(() => jukebox.setSource(() => lib.diffs), [jukebox, lib.diffs]);
@@ -99,15 +146,29 @@ export function MainMenu({
     return () => window.clearTimeout(timer);
   }, [canPlayMusic, preview.state]);
 
-  const choose = (item: Item) => {
+  const open = (to: Group | null, entry: string) => {
+    memory.group = to;
+    memory.entry = entry;
+    setGroup(to);
+  };
+  const choose = (item: Item | Group) => {
+    if ('items' in item) return open(item, item.items[0]!.id);
+    memory.entry = item.id;
     if (item.id === 'exit') void getCurrentWindow().close();
     else onOpen(item.id);
   };
+  const back = () => open(null, memory.group?.id ?? 'play');
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && group) {
+      e.preventDefault();
+      back();
+      return;
+    }
     // Jukebox keys (keyboard and turntable alike).
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
+      if (e.repeat) return;
       if (e.key === 'ArrowLeft') jukebox.prev();
       else jukebox.next();
       return;
@@ -132,6 +193,7 @@ export function MainMenu({
     <div
       class="main-menu"
       data-nav-root
+      data-nav-platter=""
       ref={rootRef}
       onKeyDown={onKeyDown}
       // Space must not also click the focused menu button.
@@ -152,6 +214,7 @@ export function MainMenu({
       <button
         class="menu-player"
         tabIndex={-1}
+        data-nav-skip
         onClick={() => onOpen('progress')}
         title={tr('menu.careerProfileStatistics')}
       >
@@ -168,23 +231,34 @@ export function MainMenu({
         </span>
       </button>
 
-      <nav class="menu-slabs">
-        {ITEMS.map((item, i) => (
+      <nav class="menu-slabs" key={group?.id ?? 'root'}>
+        {group && <h2 class="menu-group screen-title">{group.label}</h2>}
+        {entries.map((item, i) => (
           <button
             key={item.id}
-            ref={i === 0 ? firstRef : undefined}
+            data-id={item.id}
             class={`menu-slab ${item.id === 'exit' ? 'exit' : ''}`}
             style={{ '--i': i } as Record<string, number>}
             onClick={() => choose(item)}
           >
             <span class="slab-label">{item.label}</span>
             <span class="slab-hint">
-              {item.id === 'download' && downloading > 0
+              {(item.id === 'download' || item.id === 'maps') && downloading > 0
                 ? tr('menu.downloading', { count: downloading })
                 : item.hint}
             </span>
           </button>
         ))}
+        {group && (
+          <button
+            class="menu-slab exit"
+            data-id="back"
+            style={{ '--i': entries.length } as Record<string, number>}
+            onClick={back}
+          >
+            <span class="slab-label">{tr('menu.back')}</span>
+          </button>
+        )}
       </nav>
 
       <Jukebox active={active} enabled={lib.diffs.length > 0} />
@@ -203,10 +277,15 @@ export function MainMenu({
               ? tr('menu.analysingTheLibrary')
               : ''}
         </span>
-        <span class="muted">{rich('menu.dPadEnterGreenSongSpace')}</span>
-        <button class="link small" onClick={() => onOpen('inspector')} tabIndex={-1}>
-          HID Inspector (debug)
-        </button>
+        <span class="muted nav-off">{rich('menu.dPadEnterGreenSongSpace')}</span>
+        <NavHints
+          hints={{
+            green: tr('nav.choose'),
+            ...(group ? { red: tr('nav.back') } : {}),
+            cross: tr('nav.songWithLeftAndRight'),
+            euphoria: tr('nav.playPause'),
+          }}
+        />
       </footer>
     </div>
   );

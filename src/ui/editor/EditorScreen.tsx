@@ -55,6 +55,7 @@ import {
   type Ghost,
   type TimelineView,
 } from '../../editor/timeline';
+import type { ButtonId } from '../../core/controller/profile';
 import { getController } from '../../input/controller';
 import { saveCreated } from '../create/createdApi';
 import { writeChart } from '../game/chartStore';
@@ -64,6 +65,7 @@ import {
   type LoadedGame,
   type PlayRequest,
 } from '../game/loadGame';
+import { NavHints } from '../nav/NavHints';
 import { useSuspendMenuNav } from '../menuNav';
 import { EditorPanel, type RegenParams } from './EditorPanel';
 
@@ -815,6 +817,24 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // The turntable: enough to look, listen, try and go back. Writing is for mouse and keyboard.
+  const onButton = useRef<(b: ButtonId) => void>(() => {});
+  onButton.current = (b) => {
+    if (b === 'up' || b === 'down')
+      seek(snapT(view.current.cursor + (b === 'up' ? 1 : -1) * stepMs()));
+    else if (b === 'left' || b === 'right')
+      seek(view.current.cursor + (b === 'right' ? 1 : -1) * measureMs());
+    else if (b === 'green' || b === 'euphoria') void togglePlay();
+    else if (b === 'start') actions.test();
+    else if (b === 'red') void actions.exit();
+  };
+  useEffect(() => {
+    if (!active) return;
+    return getController().subscribe((m) => {
+      if (m.type === 'buttonDown' && document.hasFocus()) onButton.current(m.button);
+    });
+  }, [active]);
+
   const meta = chart.meta;
   return (
     <div class="editor-screen" hidden={!active}>
@@ -885,6 +905,14 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
               : tr('editor.noChanges')}
         </span>
       </header>
+      <NavHints
+        hints={{
+          cross: tr('editor.navCursor'),
+          green: tr('editor.navListen'),
+          start: tr('editor.navTest'),
+          red: tr('editor.navExit'),
+        }}
+      />
       <div class="editor-body">
         <div class="editor-canvas-host" ref={host}>
           <canvas

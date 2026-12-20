@@ -113,6 +113,7 @@ export function QuickPlay({
       case 'ArrowLeft':
       case 'ArrowRight': {
         e.preventDefault();
+        if (e.repeat) break;
         const i = CATS.indexOf(category);
         const next = CATS[(i + (e.key === 'ArrowRight' ? 1 : CATS.length - 1)) % CATS.length]!;
         onSettings({ selectCategory: next });

@@ -4,6 +4,7 @@
  * difficulty); details and records on the right. Categories Easy/Medium/Hard come
  * from the original star rating; charts over 1000 elements are not offered.
  * Turntable: green plays, red goes back, blue cycles the profile, Euphoria toggles the preview.
+ * Start moves between the songs and the controls around them (filters, sorting, editor, options).
  */
 import { currentLocale, tr } from '../../core/i18n';
 import { rich } from '../rich';
@@ -25,7 +26,8 @@ import {
   type SongSort,
 } from '../../core/library/songs';
 import type { PlayRequest } from '../game/loadGame';
-import { NAV_BLUE, NAV_EUPHORIA } from '../menuNav';
+import { NAV_BLUE, NAV_EUPHORIA, NAV_START } from '../menuNav';
+import { NavHints } from '../nav/NavHints';
 import { Crate } from './Crate';
 import { CATEGORY_LABEL, KEYS_LABEL } from './labels';
 import { useLibrary } from './libraryStore';
@@ -83,6 +85,8 @@ export function SelectScreen(props: SelectProps) {
   const [diffBySong, setDiffBySong] = useState<Record<string, string>>({});
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  /** The turntable is on the controls around the songs. */
+  const [controls, setControls] = useState(false);
 
   const counts = useMemo(
     () => categoryCounts(lib.diffs.filter((d) => originMatch(d, origin))),
@@ -136,7 +140,9 @@ export function SelectScreen(props: SelectProps) {
   }, [active, diff?.id, diff?.audioFilename, previewOn]);
 
   useEffect(() => {
-    if (active) rootRef.current?.focus();
+    if (!active) return;
+    setControls(false);
+    rootRef.current?.focus();
   }, [active]);
 
   const moveSong = (delta: number) => {
@@ -169,8 +175,24 @@ export function SelectScreen(props: SelectProps) {
   };
   const playRef = useRef<() => void>(() => {});
 
+  const toggleControls = () => {
+    setControls(!controls);
+    if (controls) rootRef.current?.focus();
+    else rootRef.current?.querySelector<HTMLElement>('.cat-tabs .active')?.focus();
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (!active) return;
+    if (!e.isTrusted) {
+      if (e.key === NAV_START || (e.key === 'Escape' && controls)) {
+        e.preventDefault();
+        toggleControls();
+        return;
+      }
+      // Without songs there are only the controls; `menuNav` moves between them.
+      const move = e.key === 'Enter' || e.key.startsWith('Arrow');
+      if (move && (controls || songs.length === 0)) return;
+    }
     const tag = (e.target as HTMLElement | null)?.tagName;
     const typing = tag === 'INPUT' && e.isTrusted;
     if (e.key === 'Escape') {
@@ -238,10 +260,10 @@ export function SelectScreen(props: SelectProps) {
 
   return (
     <div
-      class="select-screen screen-glass"
+      class={`select-screen screen-glass ${controls ? 'controls' : ''}`}
       data-nav-root
       // Grid: the croce moves between covers, the platter changes the difficulty.
-      data-nav-platter={grid ? '] [' : ''}
+      data-nav-platter={grid && !controls ? '] [' : ''}
       tabIndex={-1}
       ref={rootRef}
       onKeyDown={onKeyDown}
@@ -437,7 +459,25 @@ export function SelectScreen(props: SelectProps) {
       </div>
 
       <footer class="select-foot muted small">
-        <span>
+        <NavHints
+          hints={
+            controls
+              ? {
+                  cross: tr('nav.move'),
+                  green: tr('nav.choose'),
+                  red: tr('nav.backToTheSongs'),
+                }
+              : {
+                  green: props.picking ? tr('nav.choose') : tr('select.playHint'),
+                  ...(grid ? { platter: tr('select.difficulty') } : {}),
+                  ...(props.picking ? {} : { blue: tr('select.profile') }),
+                  euphoria: tr('nav.preview'),
+                  start: tr('nav.filtersAndOptions'),
+                  red: tr('nav.back'),
+                }
+          }
+        />
+        <span class="nav-off">
           {grid ? (
             <>{rich('select.arrowsSongPlatterDifficulty')} </>
           ) : (

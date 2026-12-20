@@ -91,7 +91,7 @@ export function DuelScreen(props: LobbyProps) {
   };
   return (
     <div class="duel-screen">
-      <div class="seg duel-where">
+      <div class="seg duel-where" data-nav-tabs>
         <button class={net ? '' : 'active'} onClick={() => choose(false)}>
           {tr('net.onThisPc')}
         </button>

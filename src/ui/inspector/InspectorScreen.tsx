@@ -1,6 +1,7 @@
 import { tr } from '../../core/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { ControllerProfile } from '../../core/controller/profile';
+import { useSuspendMenuNav } from '../menuNav';
 import { getController } from '../../input/controller';
 import {
   hex,
@@ -28,7 +29,24 @@ function matchesProfile(d: HidDeviceInfo, p: ControllerProfile | null): boolean 
   return !!p && d.vendorId === p.device.vendorId && d.productId === p.device.productId;
 }
 
-export function InspectorScreen() {
+/** The buttons are being tested here, so only a long press leaves. */
+const HOLD_TO_LEAVE_MS = 1500;
+
+export function InspectorScreen({ onExit }: { onExit: () => void }) {
+  useSuspendMenuNav(true);
+  useEffect(() => {
+    let timer = 0;
+    const off = getController().subscribe((m) => {
+      if ((m.type === 'buttonDown' || m.type === 'buttonUp') && m.button === 'select') {
+        window.clearTimeout(timer);
+        if (m.type === 'buttonDown') timer = window.setTimeout(onExit, HOLD_TO_LEAVE_MS);
+      }
+    });
+    return () => {
+      window.clearTimeout(timer);
+      off();
+    };
+  }, []);
   const session = useMemo(() => new HidSession(), []);
   const [devices, setDevices] = useState<HidDeviceInfo[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -109,6 +127,7 @@ export function InspectorScreen() {
 
   return (
     <div class="inspector">
+      <p class="muted small">{tr('inspector.useMouseAndKeyboardHere')}</p>
       <nav class="tabs">
         <button class={tab === 'device' ? 'active' : ''} onClick={() => setTab('device')}>
           {tr('inspector.1Device')}

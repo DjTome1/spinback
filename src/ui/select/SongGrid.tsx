@@ -91,7 +91,12 @@ export function SongGrid({
     }
 
   return (
-    <div class="song-grid" ref={ref} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+    <div
+      class="song-grid"
+      data-nav-skip
+      ref={ref}
+      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+    >
       <div style={{ height: `${PAD * 2 + Math.max(0, rows * rowH - GAP)}px` }}>{cards}</div>
     </div>
   );

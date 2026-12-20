@@ -46,7 +46,7 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
   };
 
   return (
-    <div class="jukebox">
+    <div class="jukebox" data-nav-skip>
       <div class="jb-row">
         <span class={`np-disc ${playing ? 'spin' : ''}`} />
         <span class="np-text">

@@ -26,10 +26,12 @@ import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
 import { startMenuNav } from './menuNav';
+import { NavHints, type Hints } from './nav/NavHints';
+import { NavOverlay } from './nav/NavOverlay';
 import { SceneLayer } from './scene/SceneLayer';
 import { libraryState, refreshCharts, rescanLibrary, startLibrary } from './select/libraryStore';
 import { SelectScreen } from './select/SelectScreen';
-import { SettingsScreen } from './settings/SettingsScreen';
+import { SettingsScreen, type SettingsTab } from './settings/SettingsScreen';
 import { TutorialPrompt } from './tutorial/TutorialPrompt';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { useController } from './useController';
@@ -74,6 +76,17 @@ const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
   progress: 'app.titleCareer',
 };
 
+/** The turntable on the framed screens; blue changes tab where there are tabs. */
+const frameHints = (screen: Screen): Hints => ({
+  cross: tr('nav.move'),
+  green: tr('nav.choose'),
+  red: tr('nav.back'),
+  ...(screen === 'create' ? {} : { blue: tr('nav.nextTab') }),
+  ...(screen === 'download' ? { euphoria: tr('nav.preview') } : {}),
+  platter: tr('nav.scroll'),
+  select: tr('nav.mainMenu'),
+});
+
 export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [quick, setQuick] = useState(false);
@@ -81,6 +94,7 @@ export function App() {
   /** Where a finished game, or the editor, goes back to. */
   const [returnTo, setReturnTo] = useState<Screen>('select');
   /** Editor test from the cursor: the game runs on the editor's chart, then goes back. */
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
   const [testing, setTesting] = useState<LoadedGame | null>(null);
   const [editing, setEditing] = useState<PlayRequest | null>(null);
   const [settings, updateSettings, settingsLoaded] = useGameSettings();
@@ -187,6 +201,7 @@ export function App() {
   };
   const openFromMenu = (target: MenuTarget) => {
     setPicking(false);
+    setSettingsTab(null);
     if (target === 'quick') setQuick(true);
     else setScreen(target);
   };
@@ -201,7 +216,10 @@ export function App() {
   const frame = FRAME_TITLE[screen];
 
   return (
-    <div class={`app ${fullScreen ? 'in-game' : 'in-menu'}`} data-transition={look.transition}>
+    <div
+      class={`app ${fullScreen ? 'in-game' : 'in-menu'} ${controller.status === 'connected' ? 'turntable' : ''}`}
+      data-transition={look.transition}
+    >
       <SceneLayer
         active={!fullScreen && view !== 'track'}
         preset={view && view !== 'track' ? view : quick ? 'quick' : PRESET[screen]}
@@ -254,7 +272,10 @@ export function App() {
             picking={picking}
             onEdit={(req) => edit(req, 'select')}
             onBack={picking ? () => setScreen('duel') : back}
-            onOpenSettings={() => setScreen('settings')}
+            onOpenSettings={() => {
+              setSettingsTab('general');
+              setScreen('settings');
+            }}
             onOpenDownloads={() => setScreen('download')}
             focusSong={focusSong}
             active={screen === 'select'}
@@ -264,6 +285,8 @@ export function App() {
           <div
             class="screen-slot enter"
             key={screen}
+            data-nav-root
+            data-nav-platter=""
             onKeyDown={(e) => {
               if (e.key === 'Escape' && !e.defaultPrevented && screen !== 'inspector') back();
             }}
@@ -319,11 +342,13 @@ export function App() {
                     onSettings={updateSettings}
                     onFoldersChanged={() => void rescanLibrary()}
                     onOpenCalibration={() => setScreen('calibration')}
+                    initialTab={settingsTab}
                   />
                 )}
-                {screen === 'inspector' && <InspectorScreen />}
+                {screen === 'inspector' && <InspectorScreen onExit={back} />}
                 {screen === 'progress' && <ProgressScreen onView={setView} />}
               </div>
+              {screen !== 'inspector' && <NavHints hints={frameHints(screen)} />}
             </div>
             {view === 'track' && <TrackPreview hud={settings.hud} />}
           </div>
@@ -398,6 +423,7 @@ export function App() {
         )}
       </main>
       {!fullScreen && <UnlockToasts />}
+      <NavOverlay />
     </div>
   );
 }

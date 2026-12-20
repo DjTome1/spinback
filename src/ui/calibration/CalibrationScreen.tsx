@@ -67,8 +67,8 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
   })();
 
   return (
-    <div class="calibration" data-nav-root>
-      <nav class="tabs">
+    <div class="calibration">
+      <nav class="tabs" data-nav-tabs>
         {TABS.map((t) => (
           <button key={t.id} class={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
             {t.label}

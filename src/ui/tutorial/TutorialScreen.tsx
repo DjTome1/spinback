@@ -245,6 +245,7 @@ export function TutorialScreen({ settings, onSettings, onExit, onPlayingChange }
     <div
       class={`tutorial ${playing ? 'playing' : ''}`}
       data-nav-root
+      data-nav-platter=""
       onKeyDown={(e) => {
         if (e.key === 'Escape' && phase.kind !== 'playing' && !e.defaultPrevented) {
           e.preventDefault();

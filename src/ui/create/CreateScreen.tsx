@@ -114,7 +114,14 @@ export function CreateScreen({ onEdit }: { onEdit: (req: PlayRequest) => void })
     });
 
   return (
-    <div class="create-screen settings-screen">
+    <div
+      class="create-screen settings-screen"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !form || busy) return;
+        e.preventDefault();
+        close();
+      }}
+    >
       {error && <p class="error">{error}</p>}
       {form ? (
         <MapForm
