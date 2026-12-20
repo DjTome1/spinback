@@ -4,6 +4,7 @@ mod commands;
 mod created;
 mod hid;
 mod library;
+mod mirror;
 mod paths;
 mod settings;
 mod text;
@@ -17,6 +18,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(hid::HidState::default())
         .manage(commands::LibraryState::default())
+        .manage(mirror::MirrorState::default())
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<hid::HidState>();
@@ -49,6 +51,10 @@ pub fn run() {
             created::created_remove_file,
             created::created_save,
             created::created_delete,
+            mirror::mirror_download,
+            mirror::mirror_cancel,
+            mirror::mirror_list,
+            mirror::mirror_delete,
             commands::library_load,
             commands::library_entry,
             commands::library_scan,

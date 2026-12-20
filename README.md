@@ -73,6 +73,8 @@ placeholder got lost.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
+- Map downloads from the public osu! mirrors (osu.direct, catboy.best), with search, filters and
+  previews. It is the only part of the app that uses the internet, and only when you open it.
 - Maps from scratch: pick a song, the app finds its tempo and drafts the notes, you finish them in
   the editor.
 - Editor to adjust the generated charts.

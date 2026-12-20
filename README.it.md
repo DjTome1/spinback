@@ -72,6 +72,8 @@ perso un segnaposto.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
+- Download delle mappe dai mirror pubblici di osu! (osu.direct, catboy.best), con ricerca, filtri e
+  anteprime. È l'unica parte dell'app che usa internet, e solo quando la apri.
 - Mappe da zero: scegli una canzone, l'app ne trova il tempo e propone le note, tu le finisci
   nell'editor.
 - Editor per ritoccare i chart generati.

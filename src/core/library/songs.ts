@@ -57,7 +57,7 @@ export interface SongQuery {
   origin?: OriginFilter;
 }
 
-const keysMatch = (k: number, f: KeysFilter = 'all') =>
+export const keysMatch = (k: number, f: KeysFilter = 'all') =>
   f === 'all' || (f === 'many' ? k >= 8 : k === f);
 
 export const originMatch = (d: { created: boolean }, f: OriginFilter = 'all') =>

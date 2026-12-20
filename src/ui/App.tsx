@@ -8,6 +8,7 @@ import type { CameraPreset } from '../scene/boothScene';
 import { CalibrationScreen } from './calibration/CalibrationScreen';
 import { CreateScreen } from './create/CreateScreen';
 import { EditorScreen } from './editor/EditorScreen';
+import { DownloadScreen } from './mirror/DownloadScreen';
 import { GameScreen } from './game/GameScreen';
 import type { LoadedGame, PlayRequest } from './game/loadGame';
 import { InspectorScreen } from './inspector/InspectorScreen';
@@ -16,6 +17,7 @@ import { ProgressScreen } from './progress/ProgressScreen';
 import { TrackPreview } from './progress/TrackPreview';
 import { UnlockToasts } from './progress/UnlockToasts';
 import { useCosmeticTheme } from './progress/useCosmeticTheme';
+import { getDownloads } from '../mirror/downloads';
 import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
@@ -33,6 +35,7 @@ type Screen =
   | 'menu'
   | 'select'
   | 'create'
+  | 'download'
   | 'calibration'
   | 'settings'
   | 'inspector'
@@ -45,6 +48,7 @@ const PRESET: Record<Screen, CameraPreset> = {
   menu: 'menu',
   select: 'select',
   create: 'calibration',
+  download: 'settings',
   calibration: 'calibration',
   settings: 'settings',
   inspector: 'settings',
@@ -56,6 +60,7 @@ const PRESET: Record<Screen, CameraPreset> = {
 
 const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
   create: 'app.titleCreate',
+  download: 'app.titleDownload',
   calibration: 'app.titleCalibration',
   settings: 'app.titleSettings',
   inspector: 'app.titleInspector',
@@ -76,6 +81,8 @@ export function App() {
   const [tutorialPlaying, setTutorialPlaying] = useState(false);
   /** Customization open: what is shown beside its panel. */
   const [view, setView] = useState<CustomizeView | null>(null);
+  /** The song the selection must show (from the downloads). */
+  const [focusSong, setFocusSong] = useState<{ songId: string } | null>(null);
   const controller = useController();
   const screenRef = useRef(screen);
   screenRef.current = screen;
@@ -84,6 +91,7 @@ export function App() {
     if (!inTauri()) return;
     getController().start();
     startLibrary();
+    getDownloads().start(rescanLibrary);
     startPlayer();
     // Select on the turntable: back to the main menu from any menu screen.
     return startMenuNav(() => {
@@ -106,6 +114,11 @@ export function App() {
     if (screen === 'calibration' || screen === 'tutorial' || screen === 'create')
       getPreview().stop(0.3);
   }, [screen]);
+
+  const fullScreen =
+    screen === 'game' || screen === 'editor' || (screen === 'tutorial' && tutorialPlaying);
+  // New downloads join the library when the game is over.
+  useEffect(() => getDownloads().hold(fullScreen), [fullScreen]);
 
   if (!inTauri())
     return (
@@ -131,8 +144,6 @@ export function App() {
     if (target === 'quick') setQuick(true);
     else setScreen(target);
   };
-  const fullScreen =
-    screen === 'game' || screen === 'editor' || (screen === 'tutorial' && tutorialPlaying);
   // First start: the tutorial is offered once (settings must be read first).
   const offerTutorial =
     settingsLoaded &&
@@ -193,6 +204,8 @@ export function App() {
             onEdit={(req) => edit(req, 'select')}
             onBack={back}
             onOpenSettings={() => setScreen('settings')}
+            onOpenDownloads={() => setScreen('download')}
+            focusSong={focusSong}
             active={screen === 'select'}
           />
         </div>
@@ -213,6 +226,16 @@ export function App() {
               </header>
               <div class="frame-body">
                 {screen === 'create' && <CreateScreen onEdit={(req) => edit(req, 'create')} />}
+                {screen === 'download' && (
+                  <DownloadScreen
+                    settings={settings}
+                    onSettings={updateSettings}
+                    onOpenSong={(songId) => {
+                      setFocusSong({ songId });
+                      setScreen('select');
+                    }}
+                  />
+                )}
                 {screen === 'calibration' && (
                   <CalibrationScreen
                     settings={settings}

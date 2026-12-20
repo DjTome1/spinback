@@ -27,7 +27,7 @@ import {
 import type { PlayRequest } from '../game/loadGame';
 import { NAV_BLUE, NAV_EUPHORIA } from '../menuNav';
 import { Crate } from './Crate';
-import { CATEGORY_LABEL } from './labels';
+import { CATEGORY_LABEL, KEYS_LABEL } from './labels';
 import { useLibrary } from './libraryStore';
 import { SongDetails } from './SongDetails';
 import { SongGrid } from './SongGrid';
@@ -50,8 +50,6 @@ const ORIGIN_LABEL: Record<OriginFilter, string> = {
   osu: 'osu!',
   spinback: 'Spinback',
 };
-const KEYS_LABEL = (k: KeysFilter) =>
-  k === 'all' ? tr('select.anyKeys') : k === 'many' ? '8K+' : `${k}K`;
 const PREVIEW_DELAY_MS = 380;
 
 export interface SelectProps {
@@ -61,6 +59,9 @@ export interface SelectProps {
   onEdit: (req: PlayRequest) => void;
   onBack: () => void;
   onOpenSettings: () => void;
+  onOpenDownloads: () => void;
+  /** A song to show, whatever the filters (a new object each time it is asked for). */
+  focusSong: { songId: string } | null;
   /** False while hidden (no previews, no keys). */
   active: boolean;
 }
@@ -96,10 +97,24 @@ export function SelectScreen(props: SelectProps) {
     ? (song.diffs.find((d) => d.id === diffBySong[song.songId]) ?? song.diffs[0]!)
     : null;
 
+  // A song asked for by another screen: the filters make room for it.
+  const wanted = useRef<string | null>(null);
+  const { focusSong } = props;
+  useEffect(() => {
+    if (!focusSong) return;
+    wanted.current = focusSong.songId;
+    setSearch('');
+    setCompletion('all');
+    setKeys('all');
+    onSettings({ selectCategory: 'all', selectOrigin: 'all' });
+  }, [focusSong]);
   // Keep the selection on a valid song as filters change.
   useEffect(() => {
-    if (song && song.songId !== songId) setSongId(song.songId);
-  }, [song, songId]);
+    if (wanted.current && songs.some((s) => s.songId === wanted.current)) {
+      setSongId(wanted.current);
+      wanted.current = null;
+    } else if (song && song.songId !== songId) setSongId(song.songId);
+  }, [song, songId, songs, focusSong]);
 
   // Preview of the selected difficulty.
   const previewOn = settings.preview;
@@ -363,6 +378,7 @@ export function SelectScreen(props: SelectProps) {
             <button class="primary" onClick={props.onOpenSettings}>
               {tr('select.openTheSettings')}
             </button>
+            <button onClick={props.onOpenDownloads}>{tr('select.downloadMaps')}</button>
           </div>
         ) : songs.length === 0 ? (
           <div class="select-empty">

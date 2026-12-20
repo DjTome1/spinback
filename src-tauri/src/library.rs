@@ -11,6 +11,7 @@
 //!
 //! Source files are never modified.
 
+use crate::mirror::downloaded_set_id;
 use crate::text::msg;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -463,6 +464,7 @@ fn read_osz(path: &Path, rec: &mut FileRecord) {
         let mut zip =
             zip::ZipArchive::new(BufReader::new(file)).map_err(|e| msg("invalidOsz", &[&e]))?;
         let osz = path.to_string_lossy().into_owned();
+        let downloaded = downloaded_set_id(path);
         let names: HashSet<String> = zip
             .file_names()
             .map(|n| n.replace('\\', "/").to_lowercase())
@@ -488,7 +490,7 @@ fn read_osz(path: &Path, rec: &mut FileRecord) {
                 rec.non_mania += 1;
                 continue;
             }
-            rec.beatmaps.push(entry_from(
+            let mut entry = entry_from(
                 &summary,
                 md5_hex(&bytes),
                 Source::Osz {
@@ -497,12 +499,27 @@ fn read_osz(path: &Path, rec: &mut FileRecord) {
                 },
                 &osz,
                 |file| names.contains(file),
-            ));
+            );
+            if let Some(id) = downloaded {
+                entry.beatmap_set_id = id;
+                entry.song_id = id.to_string();
+            }
+            rec.beatmaps.push(entry);
         }
         Ok(())
     })();
     if let Err(e) = result {
         rec.error = Some(e);
+    }
+}
+
+/// osu!mania difficulties inside an archive; an error if it cannot be read.
+pub fn count_mania(osz: &Path) -> Result<usize, String> {
+    let mut rec = FileRecord::default();
+    read_osz(osz, &mut rec);
+    match rec.error {
+        Some(e) => Err(e),
+        None => Ok(rec.beatmaps.len()),
     }
 }
 
@@ -812,6 +829,16 @@ fn sanitize(name: &str) -> String {
     s.trim().chars().take(60).collect()
 }
 
+/// Where an archive is extracted.
+pub fn extracted_dir(osz: &Path, imported_dir: &Path) -> PathBuf {
+    let stem = osz
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let hash = md5_hex(osz.to_string_lossy().to_lowercase().as_bytes());
+    imported_dir.join(format!("{}-{}", sanitize(&stem), &hash[..8]))
+}
+
 /// Folder holding the playable files of `entry`. Archives are extracted (once) into
 /// `imported_dir/<name>-<hash>/`; a marker with the archive size+mtime avoids re-extraction.
 pub fn resolve_map(entry: &BeatmapEntry, imported_dir: &Path) -> Result<ResolvedMap, String> {
@@ -843,15 +870,7 @@ pub fn resolve_map(entry: &BeatmapEntry, imported_dir: &Path) -> Result<Resolved
                     .map(|d| d.as_millis())
                     .unwrap_or(0)
             );
-            let stem = osz
-                .file_stem()
-                .map(|s| s.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let dir = imported_dir.join(format!(
-                "{}-{}",
-                sanitize(&stem),
-                &md5_hex(osz_path.to_lowercase().as_bytes())[..8]
-            ));
+            let dir = extracted_dir(osz, imported_dir);
             let marker = dir.join(EXTRACTED_MARKER);
             let mut extracted = false;
             if std::fs::read_to_string(&marker).ok().as_deref() != Some(stamp.as_str()) {
@@ -1123,6 +1142,23 @@ mod tests {
         let r2 = resolve_map(&entry, &imported).unwrap();
         assert!(!r2.extracted); // cached by the marker
         assert_eq!(r1.folder, r2.folder);
+    }
+
+    #[test]
+    fn a_downloaded_set_takes_its_number_from_the_file_name() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("Spinback").join("downloads");
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = MANIA.replace("BeatmapSetID:22\r\n", "");
+        write_osz(&dir.join("77.osz"), &[("a.osu", &old)]);
+        write_osz(&tmp.path().join("78.osz"), &[("a.osu", &old)]);
+        assert_eq!(count_mania(&dir.join("77.osz")), Ok(1));
+        assert!(count_mania(&dir.join("gone.osz")).is_err());
+        let (_, snap) = scan(&[dir], &LibraryIndex::default(), &|_, _| {});
+        assert_eq!(snap.entries[0].song_id, "77");
+        let mut rec = FileRecord::default();
+        read_osz(&tmp.path().join("78.osz"), &mut rec);
+        assert!(rec.beatmaps[0].song_id.starts_with('h'));
     }
 
     /// Manual benchmark on real folders (read-only, nothing written):

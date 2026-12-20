@@ -12,6 +12,7 @@ import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
 import { equippedOf } from '../../core/progress/cosmetics';
 import { levelInfo } from '../../core/progress/player';
+import { useDownloads } from '../../mirror/downloads';
 import { usePlayer } from '../../progress/playerStore';
 import { NAV_EUPHORIA } from '../menuNav';
 import { Avatar } from '../progress/Avatar';
@@ -24,6 +25,7 @@ export type MenuTarget =
   | 'select'
   | 'quick'
   | 'create'
+  | 'download'
   | 'progress'
   | 'tutorial'
   | 'calibration'
@@ -40,6 +42,7 @@ const ITEMS: Item[] = [
   { id: 'select', label: tr('menu.play'), hint: tr('menu.chooseASongFromYourLibrary') },
   { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
   { id: 'create', label: tr('menu.createAMap'), hint: tr('menu.fromYourMusicWithTheEditor') },
+  { id: 'download', label: tr('menu.downloadMaps'), hint: tr('menu.fromTheOsuMirrors') },
   { id: 'progress', label: tr('menu.career'), hint: tr('menu.profileStatisticsAchievements') },
   { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
   {
@@ -72,6 +75,7 @@ export function MainMenu({
 }) {
   const lib = useLibrary();
   const player = usePlayer();
+  const downloading = useDownloads().active;
   const lv = levelInfo(player.xp);
   const preview = usePreviewState();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -172,7 +176,11 @@ export function MainMenu({
             onClick={() => choose(item)}
           >
             <span class="slab-label">{item.label}</span>
-            <span class="slab-hint">{item.hint}</span>
+            <span class="slab-hint">
+              {item.id === 'download' && downloading > 0
+                ? tr('menu.downloading', { count: downloading })
+                : item.hint}
+            </span>
           </button>
         ))}
       </nav>

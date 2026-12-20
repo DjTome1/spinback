@@ -21,6 +21,7 @@ walkdir = "2.5.1"
 md5 = "0.8.1"
 rayon = "1.12.0"
 tauri-plugin-dialog = "2.7.3"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 zip = { version = "4.2.0", default-features = false, features = ["deflate"] }
 
 [profile.release]

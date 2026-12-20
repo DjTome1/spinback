@@ -57,6 +57,8 @@ export interface GameSettings {
   selectOrigin: 'all' | 'osu' | 'spinback';
   /** Map selection layout: sleeves in a crate, or a grid of covers. */
   selectView: 'crate' | 'grid';
+  /** Maps are downloaded with their video. */
+  downloadVideo: boolean;
   // --- in game (M10)
   /** HUD, effects, lane colours, camera, note size. */
   hud: HudSettings;
@@ -136,6 +138,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   selectSort: 'title',
   selectOrigin: 'all',
   selectView: 'crate',
+  downloadVideo: true,
   hud: DEFAULT_HUD,
   tutorialPrompted: false,
   tutorialLessons: [],
@@ -220,6 +223,7 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
       ? (o.selectOrigin as GameSettings['selectOrigin'])
       : d.selectOrigin,
     selectView: o.selectView === 'grid' || o.selectView === 'crate' ? o.selectView : d.selectView,
+    downloadVideo: typeof o.downloadVideo === 'boolean' ? o.downloadVideo : d.downloadVideo,
     hud: normalizeHud(o.hud),
     tutorialPrompted:
       typeof o.tutorialPrompted === 'boolean' ? o.tutorialPrompted : d.tutorialPrompted,
