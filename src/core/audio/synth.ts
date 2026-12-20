@@ -145,3 +145,36 @@ export function comboBreakSample(rate: number): Float32Array {
   }
   return normalize(out, 0.5);
 }
+
+/**
+ * Fanfare of a new level: a rising arpeggio of plucked bells that ends on a ringing chord.
+ * Original, procedural.
+ */
+export function levelUpSample(rate: number): Float32Array {
+  const length = 1.7;
+  const n = Math.round(rate * length);
+  const out = new Float32Array(n);
+  // Semitones above A4 and when each starts (s): five steps up, then the chord.
+  const notes: [number, number][] = [
+    [-5, 0],
+    [-1, 0.09],
+    [2, 0.18],
+    [7, 0.27],
+    [11, 0.4],
+    [14, 0.4],
+    [19, 0.4],
+  ];
+  for (const [semi, at] of notes) {
+    const f = 440 * Math.pow(2, semi / 12);
+    const decay = at >= 0.4 ? 0.42 : 0.16;
+    for (let i = Math.round(at * rate); i < n; i++) {
+      const t = i / rate - at;
+      const w = 2 * Math.PI * f * t;
+      const tone = Math.sin(w) + 0.4 * Math.sin(2 * w) + 0.18 * Math.sin(3 * w);
+      // Fades to silence at the end of the sample.
+      const tail = Math.min(1, (n - i) / (0.1 * rate));
+      out[i]! += tone * Math.min(1, t / 0.004) * Math.exp(-t / decay) * tail;
+    }
+  }
+  return normalize(out, 0.5);
+}

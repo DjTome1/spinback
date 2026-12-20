@@ -7,7 +7,12 @@ import {
   onsetsIn,
 } from '../../src/core/audio/analysis';
 import { ScrubberCore } from '../../src/core/audio/scrubber';
-import { BUILTIN_SAMPLES, comboBreakSample, synthSample } from '../../src/core/audio/synth';
+import {
+  BUILTIN_SAMPLES,
+  comboBreakSample,
+  levelUpSample,
+  synthSample,
+} from '../../src/core/audio/synth';
 import { createRng } from '../../src/core/util/rng';
 
 const RATE = ANALYSIS_RATE;
@@ -153,5 +158,13 @@ describe('feedback cues', () => {
     const peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     expect(peak).toBeCloseTo(0.5, 5);
     expect(x.every(Number.isFinite)).toBe(true);
+  });
+
+  it('makes a bounded fanfare that ends in silence', () => {
+    const x = levelUpSample(48000);
+    const peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    expect(peak).toBeCloseTo(0.5, 5);
+    expect(x.every(Number.isFinite)).toBe(true);
+    expect(Math.abs(x[x.length - 1]!)).toBeLessThan(0.001);
   });
 });

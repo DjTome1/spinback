@@ -16,6 +16,7 @@ import {
   hexColor,
   isUnlocked,
   newlyUnlocked,
+  nextLevelReward,
 } from '../../src/core/progress/cosmetics';
 import {
   applyPlay,
@@ -308,6 +309,17 @@ describe('cosmetics', () => {
     expect(ids).toContain('theme-aqua');
     expect(ids).toContain('venue-sunset');
     expect(ids).not.toContain('note-gem');
+  });
+
+  it('tell the next level with a reward, until there is none', () => {
+    const levels = COSMETICS.flatMap((c) => (c.unlock.type === 'level' ? [c.unlock.level] : []));
+    const last = Math.max(...levels);
+    for (let l = 1; l < last; l++) {
+      const next = nextLevelReward(l)!;
+      expect(next.level).toBe(Math.min(...levels.filter((x) => x > l)));
+      expect(next.items.length).toBe(levels.filter((x) => x === next.level).length);
+    }
+    expect(nextLevelReward(last)).toBeNull();
   });
 
   it('give the game its look', () => {

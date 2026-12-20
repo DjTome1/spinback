@@ -6,7 +6,7 @@
  * heard only on their side. The scratch voices (`scratch.ts`) join at the master.
  */
 import { tr } from '../core/i18n';
-import { comboBreakSample } from '../core/audio/synth';
+import { comboBreakSample, levelUpSample } from '../core/audio/synth';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import type { ClockSample } from '../core/game/clock';
 import { md5Hex } from '../core/util/md5';
@@ -340,17 +340,28 @@ export class AudioEngine implements MusicTap {
     f.exponentialRampToValueAtTime(OPEN_HZ, t + MUFFLE_HOLD_S + MUFFLE_RELEASE_S);
   }
 
-  private breakBuffer: AudioBuffer | null = null;
+  private readonly cues = new Map<(rate: number) => Float32Array, AudioBuffer>();
 
   /** Feedback sound for a broken combo, straight on the master (not muffled). */
   comboBreakCue(gain = 0.55) {
-    if (!this.breakBuffer) {
-      const data = comboBreakSample(this.ctx.sampleRate);
-      this.breakBuffer = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
-      this.breakBuffer.getChannelData(0).set(data);
+    this.cue(comboBreakSample, gain);
+  }
+
+  /** Fanfare of a new level. */
+  levelUpCue(gain = 0.7) {
+    this.cue(levelUpSample, gain);
+  }
+
+  private cue(make: (rate: number) => Float32Array, gain: number) {
+    let buffer = this.cues.get(make);
+    if (!buffer) {
+      const data = make(this.ctx.sampleRate);
+      buffer = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
+      buffer.getChannelData(0).set(data);
+      this.cues.set(make, buffer);
     }
     const src = this.ctx.createBufferSource();
-    src.buffer = this.breakBuffer;
+    src.buffer = buffer;
     const g = this.ctx.createGain();
     g.gain.value = gain;
     src.connect(g).connect(this.master);

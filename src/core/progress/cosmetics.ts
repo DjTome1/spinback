@@ -544,6 +544,15 @@ export function newlyUnlocked(before: PlayerProfile, after: PlayerProfile): Cosm
   return COSMETICS.filter((c) => !isUnlocked(c, before) && isUnlocked(c, after));
 }
 
+/** The next items that a level above this one unlocks; null = none left. */
+export function nextLevelReward(level: number): { level: number; items: Cosmetic[] } | null {
+  const at = (c: Cosmetic) => (c.unlock.type === 'level' ? c.unlock.level : 0);
+  const next = Math.min(...COSMETICS.map(at).filter((l) => l > level));
+  return Number.isFinite(next)
+    ? { level: next, items: COSMETICS.filter((c) => at(c) === next) }
+    : null;
+}
+
 /** The player's look in game: scene, track and interface. */
 export interface GameLook {
   dj: DjId;

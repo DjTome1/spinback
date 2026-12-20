@@ -24,6 +24,7 @@ import type { DuelRequest } from '../duel/DuelScreen';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
 import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
+import { LevelUpScreen } from './LevelUpScreen';
 import { ResultsView } from './ResultsView';
 
 interface Props {
@@ -55,6 +56,10 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
   const [record, setRecord] = useState<AddResult | null>(null);
   /** Profile update of the last finished play (experience, achievements). */
   const [outcome, setOutcome] = useState<PlayOutcome | null>(null);
+  /** After a finished play: saving it, then the new level (if any), then the results. */
+  const [after, setAfter] = useState<'saving' | 'level' | 'results'>('results');
+  /** Number of the play on screen: what an older one still had to save is not shown. */
+  const playNo = useRef(0);
   const host = useRef<HTMLDivElement>(null);
   const session = useRef<GameSession | null>(null);
   // Settings are read when a play starts, not live (except speed and volume, changed in game).
@@ -104,16 +109,28 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
       onFinish: (result, all) => {
         setRecord(null);
         setOutcome(null);
+        const counts = request !== undefined && request !== null && game.startMs === undefined;
+        setAfter(counts ? 'saving' : 'results');
         setPhase({ kind: 'results', result, all });
-        if (request && game.startMs === undefined) {
+        if (counts) {
+          // Not `cancelled`: the session of this play closes as soon as the results appear.
+          const play = playNo.current;
+          const current = () => playNo.current === play;
           const attempt = attemptFromResult(result);
           void recordPlay(request.id, game.chart.meta.profile, attempt)
             .then((r) => {
-              if (!cancelled) setRecord(r);
+              if (current()) setRecord(r);
               return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
             })
-            .then((o) => !cancelled && setOutcome(o))
-            .catch((e: unknown) => console.error('profile not updated', e));
+            .then((o) => {
+              if (!current()) return;
+              setOutcome(o);
+              setAfter(o.after.level > o.before.level ? 'level' : 'results');
+            })
+            .catch((e: unknown) => {
+              console.error('profile not updated', e);
+              if (current()) setAfter('results');
+            });
         }
       },
       onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
@@ -149,6 +166,7 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
   }, [games, phase.kind === 'playing', attempt]);
 
   const restart = () => {
+    playNo.current++;
     setPhase({ kind: 'playing' });
     setAttempt((a) => a + 1);
   };
@@ -214,7 +232,14 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
           onExit={onExit}
         />
       )}
-      {phase.kind === 'results' && !duel && game && (
+      {phase.kind === 'results' && after === 'level' && outcome && (
+        <LevelUpScreen
+          outcome={outcome}
+          sound={settings.hud.feedbackSounds}
+          onContinue={() => setAfter('results')}
+        />
+      )}
+      {phase.kind === 'results' && after === 'results' && !duel && game && (
         <ResultsView
           result={phase.result}
           game={game}
