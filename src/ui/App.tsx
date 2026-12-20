@@ -8,6 +8,7 @@ import type { CameraPreset } from '../scene/boothScene';
 import { CalibrationScreen } from './calibration/CalibrationScreen';
 import { CreateScreen } from './create/CreateScreen';
 import { DuelScreen, type DuelRequest, type DuelSong } from './duel/DuelScreen';
+import type { NetPlay } from './duel/NetGame';
 import { EditorScreen } from './editor/EditorScreen';
 import { DownloadScreen } from './mirror/DownloadScreen';
 import { GameScreen } from './game/GameScreen';
@@ -19,12 +20,14 @@ import { TrackPreview } from './progress/TrackPreview';
 import { UnlockToasts } from './progress/UnlockToasts';
 import { useCosmeticTheme } from './progress/useCosmeticTheme';
 import { getDownloads } from '../mirror/downloads';
+import { getRoom } from '../net';
+import type { NetGame } from '../net/room';
 import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
 import { startMenuNav } from './menuNav';
 import { SceneLayer } from './scene/SceneLayer';
-import { refreshCharts, rescanLibrary, startLibrary } from './select/libraryStore';
+import { libraryState, refreshCharts, rescanLibrary, startLibrary } from './select/libraryStore';
 import { SelectScreen } from './select/SelectScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { TutorialPrompt } from './tutorial/TutorialPrompt';
@@ -91,6 +94,8 @@ export function App() {
   const [duelSong, setDuelSong] = useState<DuelSong | null>(null);
   const [picking, setPicking] = useState(false);
   const [duel, setDuel] = useState<DuelRequest | null>(null);
+  /** The game over the network, with the number of the screen it is on. */
+  const [net, setNet] = useState<(NetPlay & { request: PlayRequest; screen: number }) | null>(null);
   const controller = useController();
   const screenRef = useRef(screen);
   screenRef.current = screen;
@@ -110,6 +115,35 @@ export function App() {
       }
     });
   }, []);
+
+  // A game of the network room opens on both PCs when the host starts it.
+  useEffect(() => {
+    let shown: NetGame | null = null;
+    let screens = 0;
+    const room = getRoom();
+    return room.subscribe(() => {
+      const g = room.game;
+      if (!g || g === shown || g.rival.gone) return;
+      shown = g;
+      const { id } = g.song;
+      const songId = libraryState().diffs.find((d) => d.id === id)?.songId;
+      if (songId === undefined) return room.leaveGame(g.n);
+      setTesting(null);
+      setDuel(null);
+      setNet({
+        n: g.n,
+        rules: g.rules,
+        rival: g.rival.name,
+        request: { id, songId, profile: g.mine.profile, original: true },
+        screen: ++screens,
+      });
+      setScreen('game');
+    });
+  }, []);
+  // The main menu is out of the room.
+  useEffect(() => {
+    if (screen === 'menu') getRoom().close();
+  }, [screen]);
 
   useEffect(() => getPreview().setVolume(settings.previewVolume), [settings.previewVolume]);
   // Lessons completed feed the tutorial achievement.
@@ -139,6 +173,7 @@ export function App() {
   const play = (req: PlayRequest, from: Screen) => {
     setTesting(null);
     setDuel(null);
+    setNet(null);
     setQuick(false);
     setReturnTo(from);
     setPlaying(req);
@@ -253,6 +288,7 @@ export function App() {
                     }}
                     onPlay={(req) => {
                       setTesting(null);
+                      setNet(null);
                       setDuel(req);
                       setScreen('game');
                     }}
@@ -338,7 +374,21 @@ export function App() {
             onExit={() => setScreen('duel')}
           />
         )}
-        {screen === 'game' && !testing && !duel && playing && (
+        {screen === 'game' && !testing && !duel && net && (
+          <GameScreen
+            key={`net${net.screen}`}
+            request={net.request}
+            net={net}
+            settings={settings}
+            onSettings={updateSettings}
+            onExit={() => {
+              getRoom().leaveGame(net.n);
+              setNet(null);
+              setScreen('duel');
+            }}
+          />
+        )}
+        {screen === 'game' && !testing && !duel && !net && playing && (
           <GameScreen
             request={playing}
             settings={settings}

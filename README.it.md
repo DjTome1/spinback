@@ -72,10 +72,11 @@ perso un segnaposto.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - In due sullo stesso PC, fianco a fianco: due giradischi, un giradischi e una tastiera, due tastiere,
   oppure una tastiera divisa a metà. Ognuno sceglie il suo profilo.
+- In due su due PC, nella stessa rete o via internet. Vedi [sotto](#in-due-in-rete).
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
 - Download delle mappe dai mirror pubblici di osu! (osu.direct, catboy.best), con ricerca, filtri e
-  anteprime. È l'unica parte dell'app che usa internet, e solo quando la apri.
+  anteprime. L'app va su internet solo qui e nelle partite in rete, mai da sola.
 - Mappe da zero: scegli una canzone, l'app ne trova il tempo e propone le note, tu le finisci
   nell'editor.
 - Editor per ritoccare i chart generati.
@@ -168,6 +169,26 @@ In due sulla stessa tastiera (tasti della tastiera italiana, l'app mostra quelli
 
 Molte tastiere perdono qualche tasto quando se ne tengono premuti tanti insieme. Con due tastiere
 ognuno ha la sua intera, con i tasti della prima tabella.
+
+## In due in rete
+
+Ognuno gioca sul suo PC, con la sua pista e il suo audio, e vede i punti dell'altro. Serve la stessa
+versione di Spinback su tutti e due.
+
+1. Uno apre **In due → In rete → Apri la stanza**. La prima volta Windows chiede se far passare Spinback
+   dal firewall: rispondi di sì.
+2. L'altro va nella stessa schermata. Nella stessa rete la stanza compare da sola; altrimenti si scrive
+   l'indirizzo. Chi ha aperto la stanza decide chi entra.
+3. Chi ospita sceglie la canzone. Se all'altro manca la mappa, la può scaricare da lì, quando i mirror
+   ce l'hanno. Chi è ospite dice che c'è, chi ospita fa partire.
+
+Via internet, chi ospita deve aprire la porta **TCP 24872** sul router verso il suo PC e dare all'altro
+il suo indirizzo IP pubblico. I punteggi viaggiano in chiaro: gioca con chi conosci, e chiudi la porta
+quando hai finito. Se usate tutti e due una VPN che mette i PC nella stessa rete, basta il suo indirizzo
+senza aprire niente.
+
+Precisione, euphoria e zone effetti sono quelle di chi ospita, per tutti e due. I chart ritoccati
+nell'editor non si usano.
 
 ## Spegnerlo
 

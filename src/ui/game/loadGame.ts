@@ -33,6 +33,8 @@ export interface PlayRequest {
   profile: Profile | 'auto';
   /** Editor, map just created: what to start from (saved at once). */
   start?: 'draft' | 'empty';
+  /** The chart as generated, without the changes of the editor (network: the same for both). */
+  original?: boolean;
 }
 
 export interface ChartContext {
@@ -125,7 +127,7 @@ export async function loadChartContext(
   let warning: string | undefined;
   let saved: SpinbackChart | null = null;
   try {
-    saved = await readSavedChart(req.songId, req.id, profile);
+    if (!req.original) saved = await readSavedChart(req.songId, req.id, profile);
   } catch (e) {
     warning = tr('game.theEditedChartCannotBeRead', { error: String(e) });
   }

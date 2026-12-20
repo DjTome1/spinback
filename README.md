@@ -73,10 +73,12 @@ placeholder got lost.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
 - Two players on one PC, side by side: two turntables, a turntable and a keyboard, two keyboards, or
   one keyboard split in half. Each picks their own profile.
+- Two players on two PCs, on the same network or over the internet. See
+  [below](#two-players-over-the-network).
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
 - Map downloads from the public osu! mirrors (osu.direct, catboy.best), with search, filters and
-  previews. It is the only part of the app that uses the internet, and only when you open it.
+  previews. The app goes on the internet only here and in the games over the network, never by itself.
 - Maps from scratch: pick a song, the app finds its tempo and drafts the notes, you finish them in
   the editor.
 - Editor to adjust the generated charts.
@@ -169,6 +171,26 @@ Two players sharing one keyboard (positions of a US keyboard, the app shows the 
 
 Many keyboards miss some keys when several are held at once. With two keyboards each player has a
 whole one, with the keys of the first table.
+
+## Two players over the network
+
+Each plays on their own PC, with their own track and audio, and sees the other's points. Both need the
+same version of Spinback.
+
+1. One opens **Two players → Over the network → Open a room**. The first time Windows asks whether to
+   let Spinback through the firewall: say yes.
+2. The other goes to the same screen. On the same network the room shows up by itself; otherwise type
+   the address. Whoever opened the room decides who comes in.
+3. The host picks the song. A map the guest does not have can be downloaded from there, when the
+   mirrors have it. The guest says they are ready, the host starts.
+
+Over the internet, the host has to open port **TCP 24872** on the router towards their PC and give the
+other player their public IP address. Scores travel unencrypted: play with people you know, and close
+the port when you are done. If you both use a VPN that puts your PCs on one network, its address works
+without opening anything.
+
+The host's timing, euphoria and effect options count for both. Charts changed in the editor are not
+used.
 
 ## Stop it
 

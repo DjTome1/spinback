@@ -19,8 +19,10 @@ import {
   type SessionChart,
 } from '../../game/session';
 import { makeDevice, slotsOf, useDuelHardware } from '../duel/duelDevices';
-import { DuelResults } from '../duel/DuelResults';
+import { DuelResults, performanceOf, type DuelColumn } from '../duel/DuelResults';
 import type { DuelRequest } from '../duel/DuelScreen';
+import { followRival, NetResults, NetWait, rulesOf, type NetPlay } from '../duel/NetGame';
+import { getRoom } from '../../net';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
 import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
@@ -34,6 +36,8 @@ interface Props {
   preloaded?: LoadedGame;
   /** …or a game for two on the same song (no records nor experience). */
   duel?: DuelRequest;
+  /** With `request`: the other player is on another PC. */
+  net?: NetPlay;
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   onExit: () => void;
@@ -45,7 +49,7 @@ type Phase =
   | { kind: 'playing' }
   | { kind: 'results'; result: GameResult; all: readonly GameResult[] };
 
-export function GameScreen({ request, preloaded, duel, settings, onSettings, onExit }: Props) {
+export function GameScreen({ request, preloaded, duel, net, settings, onSettings, onExit }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: tr('game.starting') });
   /** One for each player. */
   const [games, setGames] = useState<readonly LoadedGame[]>([]);
@@ -105,8 +109,12 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
     let created: GameSession | null = null;
     setPaused(false);
     const callbacks: SessionCallbacks = {
-      onPauseChange: setPaused,
+      onPauseChange: (on) => {
+        setPaused(on);
+        if (net) getRoom().setPaused(net.n, on);
+      },
       onFinish: (result, all) => {
+        if (net) getRoom().finish(net.n, performanceOf(result));
         setRecord(null);
         setOutcome(null);
         const counts = request !== undefined && request !== null && game.startMs === undefined;
@@ -136,10 +144,19 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
       onSpeedChange: (scrollSpeed) => onSettings({ scrollSpeed }),
       onVolumeChange: (volume) => onSettings({ volume }),
     };
-    const now = settingsRef.current;
+    // Over the network the host's rules count for both.
+    const now = net ? { ...settingsRef.current, ...net.rules } : settingsRef.current;
     const look = gameLookOf(currentPlayer());
     const start = () => {
-      if (!duel) return GameSession.start(host.current!, sessionChart(game), now, callbacks, look);
+      if (!duel)
+        return GameSession.start(
+          host.current!,
+          sessionChart(game),
+          now,
+          callbacks,
+          look,
+          net && { name: net.rival, gate: () => getRoom().loaded(net.n) },
+        );
       const slots = slotsOf(now.duel);
       const capture = () => !created?.paused;
       const player = (i: 0 | 1) => ({
@@ -157,8 +174,10 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
         }
       })
       .catch((e) => setPhase({ kind: 'error', message: String(e) }));
+    const unfollow = net && followRival(net, () => created);
     return () => {
       cancelled = true;
+      unfollow?.();
       created?.destroy();
       session.current = null;
     };
@@ -174,11 +193,17 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
   useEffect(() => {
     if (!paused) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'KeyR') restart();
+      if (e.code === 'KeyR' && !net) restart();
       if (e.code === 'KeyQ') onExit();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const column = (g: LoadedGame, name: string, i: number): DuelColumn => ({
+    name,
+    profile: g.chart.meta.profile,
+    result: phase.kind === 'results' ? performanceOf(phase.all[i]!) : null,
   });
 
   return (
@@ -196,6 +221,7 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
           {games.find((g) => g.warning) && (
             <div class="game-warning">⚠ {games.find((g) => g.warning)!.warning}</div>
           )}
+          {net && <NetWait net={net} onExit={onExit} />}
           {paused && (
             <PauseMenu
               title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
@@ -217,7 +243,7 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
                 onSettings({ hud: { ...settings.hud, video } });
               }}
               onResume={() => session.current?.setPaused(false)}
-              onRestart={restart}
+              onRestart={net ? null : restart}
               onExit={onExit}
             />
           )}
@@ -225,9 +251,8 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
       )}
       {phase.kind === 'results' && duel && (
         <DuelResults
-          results={phase.all}
-          games={games}
-          names={duel.names}
+          title={songLine(game!)}
+          columns={[column(games[0]!, duel.names[0], 0), column(games[1]!, duel.names[1], 1)]}
           onRetry={restart}
           onExit={onExit}
         />
@@ -239,7 +264,16 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
           onContinue={() => setAfter('results')}
         />
       )}
-      {phase.kind === 'results' && after === 'results' && !duel && game && (
+      {phase.kind === 'results' && after === 'results' && net && game && (
+        <NetResults
+          net={net}
+          title={songLine(game)}
+          mine={column(game, currentPlayer().name, 0)}
+          rules={rulesOf(settings)}
+          onExit={onExit}
+        />
+      )}
+      {phase.kind === 'results' && after === 'results' && !duel && !net && game && (
         <ResultsView
           result={phase.result}
           game={game}
@@ -253,6 +287,9 @@ export function GameScreen({ request, preloaded, duel, settings, onSettings, onE
     </div>
   );
 }
+
+const songLine = ({ map: { metadata: m } }: LoadedGame) =>
+  `${m.artistUnicode || m.artist} — ${m.titleUnicode || m.title}`;
 
 /** The chart as the game takes it; `player` = name on the HUD in a game for two. */
 function sessionChart(game: LoadedGame, player?: string): SessionChart {
@@ -343,7 +380,8 @@ function PauseMenu(props: {
   video: boolean | null;
   onVideo: (on: boolean) => void;
   onResume: () => void;
-  onRestart: () => void;
+  /** null = not possible (network). */
+  onRestart: (() => void) | null;
   onExit: () => void;
 }) {
   const first = useAutoFocus<HTMLButtonElement>();
@@ -355,7 +393,7 @@ function PauseMenu(props: {
         <button class="primary" ref={first} onClick={props.onResume}>
           {rich('game.resumeEscStart')}
         </button>
-        <button onClick={props.onRestart}>{rich('game.restartR')}</button>
+        {props.onRestart && <button onClick={props.onRestart}>{rich('game.restartR')}</button>}
         <button onClick={props.onExit}>{rich('game.quitQ')}</button>
         {props.video !== null && (
           <button onClick={() => props.onVideo(!props.video)}>

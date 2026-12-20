@@ -1,11 +1,15 @@
-/** End of a game for two: who won, and the two performances side by side. */
+/**
+ * End of a game for two: who won, and the two performances side by side. The second one may
+ * still be missing (network: the other player is still playing, or has left).
+ */
+import type { ComponentChildren } from 'preact';
 import { currentLocale, tr } from '../../core/i18n';
 import { rich } from '../rich';
-import { useEffect } from 'preact/hooks';
-import { winnerOf } from '../../core/game/duel';
+import { useEffect, useRef } from 'preact/hooks';
+import type { Profile } from '../../core/convert/params';
+import { winnerOf, type Performance } from '../../core/game/duel';
 import { gradeLetter } from '../../core/progress/records';
 import type { GameResult } from '../../game/session';
-import type { LoadedGame } from '../game/loadGame';
 import { PROFILE_LABEL } from '../select/labels';
 
 /** The players may still be pressing keys when the song ends. */
@@ -13,28 +17,56 @@ const KEYS_AFTER_MS = 1200;
 
 const GRADES = ['perfect', 'great', 'good', 'miss'] as const;
 
+export function performanceOf(r: GameResult): Performance {
+  const s = r.score;
+  const judged = GRADES.reduce((n, g) => n + s.counts[g], 0);
+  return {
+    score: s.score,
+    accuracy: s.accuracy,
+    maxCombo: s.maxCombo,
+    counts: { ...s.counts },
+    holds: [s.holdsDone, r.totalHolds],
+    scratches: [s.scratchesHit, r.totalScratches],
+    faders: [s.fadersHit, r.totalFader],
+    euphoriaUses: r.euphoriaUses,
+    fullCombo: judged > 0 && s.counts.miss === 0 && s.holdsBroken === 0 && s.scratchesMissed === 0,
+  };
+}
+
+export interface DuelColumn {
+  name: string;
+  profile: Profile;
+  result: Performance | null;
+}
+
 export function DuelResults({
-  results,
-  games,
-  names,
+  title,
+  columns,
+  missing,
+  rematch,
   onRetry,
   onExit,
 }: {
-  results: readonly GameResult[];
-  games: readonly LoadedGame[];
-  names: readonly [string, string];
+  /** "Artist — Title". */
+  title: string;
+  columns: readonly [DuelColumn, DuelColumn];
+  /** What is written in place of a result that is not there. */
+  missing?: string;
+  /** The button of the rematch, when it is not the usual one. */
+  rematch?: ComponentChildren;
   onRetry: () => void;
   onExit: () => void;
 }) {
-  const [a, b] = results.map((r) => r.score.score);
-  const winner = winnerOf(a ?? 0, b ?? 0);
-  const meta = games[0]!.map.metadata;
+  const [a, b] = columns.map((c) => c.result?.score ?? 0);
+  const complete = columns.every((c) => c.result);
+  const winner = complete ? winnerOf(a!, b!) : null;
   const number = (n: number) => n.toLocaleString(currentLocale());
 
+  // From the opening of the screen: over the network it is drawn again at every message.
+  const keysFrom = useRef(performance.now() + KEYS_AFTER_MS);
   useEffect(() => {
-    const from = performance.now() + KEYS_AFTER_MS;
     const onKey = (e: KeyboardEvent) => {
-      if (performance.now() < from) {
+      if (performance.now() < keysFrom.current) {
         e.preventDefault();
         return;
       }
@@ -53,40 +85,51 @@ export function DuelResults({
   return (
     <div class="results duel-results" data-nav-root>
       <header class="duel-winner">
-        <div class="kicker">
-          {meta.artistUnicode || meta.artist} — {meta.titleUnicode || meta.title}
-        </div>
-        <h2>{winner === null ? tr('duel.draw') : tr('duel.wins', { name: names[winner] })}</h2>
+        <div class="kicker">{title}</div>
+        <h2>
+          {!complete
+            ? missing
+            : winner === null
+              ? tr('duel.draw')
+              : tr('duel.wins', { name: columns[winner].name })}
+        </h2>
         {winner !== null && (
           <p class="muted">{tr('duel.byPoints', { points: number(Math.abs(a! - b!)) })}</p>
         )}
       </header>
       <div class="duel-columns">
-        {results.map((r, i) => {
-          const s = r.score;
-          const judged = GRADES.reduce((n, g) => n + s.counts[g], 0);
-          const fullCombo =
-            judged > 0 && s.counts.miss === 0 && s.holdsBroken === 0 && s.scratchesMissed === 0;
-          const letter = gradeLetter(s.accuracy);
+        {columns.map(({ name, profile, result: p }, i) => {
+          const head = (
+            <h3>
+              {name}
+              <span class="chip">{PROFILE_LABEL[profile]}</span>
+            </h3>
+          );
+          if (!p)
+            return (
+              <section key={i} class={`duel-column duel-card-${i} missing`}>
+                {head}
+                <p class="muted">{missing}</p>
+              </section>
+            );
+          const judged = GRADES.reduce((n, g) => n + p.counts[g], 0);
+          const letter = gradeLetter(p.accuracy);
           const facts: [string, string][] = [
-            [tr('game.accuracy'), `${(s.accuracy * 100).toFixed(2)}%`],
-            [tr('game.maxCombo'), number(s.maxCombo)],
-            ['Hold', `${s.holdsDone}/${r.totalHolds}`],
-            ['Scratch', `${s.scratchesHit}/${r.totalScratches}`],
-            ['Crossfader', `${s.fadersHit}/${r.totalFader}`],
-            ['Euphoria', number(r.euphoriaUses)],
+            [tr('game.accuracy'), `${(p.accuracy * 100).toFixed(2)}%`],
+            [tr('game.maxCombo'), number(p.maxCombo)],
+            ['Hold', p.holds.join('/')],
+            ['Scratch', p.scratches.join('/')],
+            ['Crossfader', p.faders.join('/')],
+            ['Euphoria', number(p.euphoriaUses)],
           ];
           return (
             <section key={i} class={`duel-column duel-card-${i} ${winner === i ? 'winner' : ''}`}>
-              <h3>
-                {names[i as 0 | 1]}
-                <span class="chip">{PROFILE_LABEL[games[i]!.chart.meta.profile]}</span>
-              </h3>
+              {head}
               <div class="duel-total">
                 <span class={`res-letter grade-${letter}`}>{letter}</span>
                 <div>
-                  <div class="res-score">{number(s.score)}</div>
-                  {fullCombo && <span class="res-badge fc">{tr('game.fullCombo')}</span>}
+                  <div class="res-score">{number(p.score)}</div>
+                  {p.fullCombo && <span class="res-badge fc">{tr('game.fullCombo')}</span>}
                 </div>
               </div>
               <div class="res-dist">
@@ -94,9 +137,9 @@ export function DuelResults({
                   <div key={g} class={`res-bar c-${g}`}>
                     <span class="res-bar-label">{g[0]!.toUpperCase() + g.slice(1)}</span>
                     <span class="res-bar-track">
-                      <i style={{ width: `${(judged ? s.counts[g] / judged : 0) * 100}%` }} />
+                      <i style={{ width: `${(judged ? p.counts[g] / judged : 0) * 100}%` }} />
                     </span>
-                    <b>{s.counts[g]}</b>
+                    <b>{p.counts[g]}</b>
                   </div>
                 ))}
               </div>
@@ -113,13 +156,15 @@ export function DuelResults({
         })}
       </div>
       <div class="actions">
-        <button class="primary" onClick={onRetry}>
-          {rich('duel.rematchR')}
-        </button>
+        {rematch ?? (
+          <button class="primary" onClick={onRetry}>
+            {rich('duel.rematchR')}
+          </button>
+        )}
         <button onClick={onExit}>{rich('duel.backToTheLobbyEsc')}</button>
-        <span class="muted small">
-          {tr('duel.together', { points: number((a ?? 0) + (b ?? 0)) })}
-        </span>
+        {complete && (
+          <span class="muted small">{tr('duel.together', { points: number(a! + b!) })}</span>
+        )}
       </div>
     </div>
   );

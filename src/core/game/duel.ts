@@ -1,5 +1,6 @@
 /** Game for two: who plays with what, and who is ahead. */
 import { PROFILES, type Profile } from '../convert/params';
+import { DEFAULT_PORT } from '../net/protocol';
 
 /**
  * What the two play with: two turntables, a turntable and a keyboard, one keyboard split in
@@ -15,6 +16,9 @@ export interface DuelSettings {
   /** Empty = the player's own name, or "Player 2". */
   names: [string, string];
   profiles: [Profile | 'auto', Profile | 'auto'];
+  /** Over the network: port of the rooms opened here, last address typed. */
+  port: number;
+  address: string;
 }
 
 export const DEFAULT_DUEL: DuelSettings = {
@@ -22,9 +26,15 @@ export const DEFAULT_DUEL: DuelSettings = {
   swapped: false,
   names: ['', ''],
   profiles: ['auto', 'auto'],
+  port: DEFAULT_PORT,
+  address: '',
 };
 
 export const DUEL_NAME_MAX = 16;
+
+/** Ports a room can be opened on: the lower ones belong to the system. */
+export const isPort = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1024 && v <= 65535;
 
 /** Reads possibly missing or malformed stored settings. */
 export function normalizeDuel(raw: unknown): DuelSettings {
@@ -40,6 +50,8 @@ export function normalizeDuel(raw: unknown): DuelSettings {
     swapped: o.swapped === true,
     names: pair(o.names, (x) => (typeof x === 'string' ? x.slice(0, DUEL_NAME_MAX) : '')),
     profiles: pair(o.profiles, (x) => (PROFILES.includes(x as Profile) ? (x as Profile) : 'auto')),
+    port: isPort(o.port) ? o.port : DEFAULT_DUEL.port,
+    address: typeof o.address === 'string' ? o.address.slice(0, 200) : '',
   };
 }
 
@@ -56,3 +68,17 @@ export function leadShare(a: number, b: number): number {
 
 /** 0 or 1 = the player with more points, null = a draw. */
 export const winnerOf = (a: number, b: number): 0 | 1 | null => (a === b ? null : a > b ? 0 : 1);
+
+/** What the results of two players compare; over the network this is what travels. */
+export interface Performance {
+  score: number;
+  accuracy: number;
+  maxCombo: number;
+  counts: { perfect: number; great: number; good: number; miss: number };
+  /** Done and total. */
+  holds: [number, number];
+  scratches: [number, number];
+  faders: [number, number];
+  euphoriaUses: number;
+  fullCombo: boolean;
+}

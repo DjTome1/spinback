@@ -6,24 +6,23 @@
 import { tr } from '../../core/i18n';
 import { rich } from '../rich';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { getPreview } from '../../audio/preview';
-import { PROFILES, type Profile } from '../../core/convert/params';
+import type { Profile } from '../../core/convert/params';
 import { DUEL_DEVICES, DUEL_NAME_MAX, type DuelDevices } from '../../core/game/duel';
 import type { GameSettings } from '../../core/game/settings';
-import { isPlayable, resolvePlayableProfile } from '../../core/library/mapStats';
-import { pickRandom, type DiffItem } from '../../core/library/songs';
+import { resolvePlayableProfile } from '../../core/library/mapStats';
+import type { DiffItem } from '../../core/library/songs';
 import { getRawKeyboards } from '../../input/rawKeyboards';
 import type { GameButton } from '../../input/inputSource';
 import { keysOf, type KeyLayout } from '../../input/keyLayouts';
+import { useRoom } from '../../net';
 import { usePlayer } from '../../progress/playerStore';
-import { formatDuration } from '../format';
 import type { PlayRequest } from '../game/loadGame';
 import { keyLabel } from '../keyLabel';
-import { useCover } from '../select/covers';
-import { CATEGORY_LABEL, PROFILE_LABEL } from '../select/labels';
 import { useLibrary } from '../select/libraryStore';
 import { layoutOf, makeDevice, slotsOf, useDuelHardware, useSlotStates } from './duelDevices';
 import type { SlotState } from './duelDevices';
+import { NetLobby } from './NetLobby';
+import { ProfilePicker, randomSong, SongCard } from './parts';
 
 /** A song chosen for two. */
 export interface DuelSong {
@@ -68,14 +67,7 @@ const LANES: [GameButton, string][] = [
 /** Platter speed that lights the scratch arrows. */
 const PLATTER_ON = 0.08;
 
-export function DuelScreen({
-  settings,
-  onSettings,
-  song,
-  onSong,
-  onPickSong,
-  onPlay,
-}: {
+interface LobbyProps {
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   song: DuelSong | null;
@@ -83,7 +75,36 @@ export function DuelScreen({
   /** Opens the song selection, which comes back here. */
   onPickSong: () => void;
   onPlay: (req: DuelRequest) => void;
-}) {
+}
+
+/** The lobby open the last time, kept while the app runs. */
+let lastNet = false;
+
+/** On this PC or over the network. */
+export function DuelScreen(props: LobbyProps) {
+  const [net, setNet] = useState(lastNet);
+  lastNet = net;
+  const room = useRoom();
+  const choose = (on: boolean) => {
+    if (!on) room.close();
+    setNet(on);
+  };
+  return (
+    <div class="duel-screen">
+      <div class="seg duel-where">
+        <button class={net ? '' : 'active'} onClick={() => choose(false)}>
+          {tr('net.onThisPc')}
+        </button>
+        <button class={net ? 'active' : ''} onClick={() => choose(true)}>
+          {tr('net.overTheNetwork')}
+        </button>
+      </div>
+      {net ? <NetLobby {...props} /> : <LocalLobby {...props} />}
+    </div>
+  );
+}
+
+function LocalLobby({ settings, onSettings, song, onSong, onPickSong, onPlay }: LobbyProps) {
   const { duel } = settings;
   const lib = useLibrary();
   const player = usePlayer();
@@ -99,16 +120,8 @@ export function DuelScreen({
   const ready = diff !== null && resolved.every(Boolean) && states.every((s) => s.ready);
 
   const random = () => {
-    const d = pickRandom(lib.diffs, 'all');
-    if (!d) return;
-    onSong({ id: d.id, songId: d.songId });
-    void getPreview().play({
-      id: d.id,
-      audioFilename: d.audioFilename,
-      previewTime: d.previewTime,
-      title: d.titleUnicode || d.title,
-      artist: d.artistUnicode || d.artist,
-    });
+    const d = randomSong(lib.diffs);
+    if (d) onSong(d);
   };
   const start = () => {
     const [a, b] = resolved;
@@ -139,7 +152,7 @@ export function DuelScreen({
   );
 
   return (
-    <div class="duel-screen">
+    <>
       <div class="duel-devices">
         {DUEL_DEVICES.map((id) => (
           <button
@@ -188,30 +201,7 @@ export function DuelScreen({
         {duel.devices === 'split' && <>{tr('duel.someKeyboardsMissKeysHeld')} </>}
         {rich('duel.escPausesForBothRecords')}
       </p>
-    </div>
-  );
-}
-
-function SongCard({ diff, loading }: { diff: DiffItem | null; loading: boolean }) {
-  const cover = useCover(diff?.background ? diff.id : null, diff?.background ?? null);
-  if (!diff)
-    return (
-      <div class="duel-song empty">
-        <p class="muted">{loading ? '…' : tr('duel.noSongChosenYet')}</p>
-      </div>
-    );
-  return (
-    <div class="duel-song">
-      <div class="duel-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
-        <span class={`cat-badge cat-${diff.category}`}>{CATEGORY_LABEL[diff.category]}</span>
-      </div>
-      <div class="kicker">{diff.artistUnicode || diff.artist}</div>
-      <h3>{diff.titleUnicode || diff.title}</h3>
-      <div class="small muted">
-        [{diff.version}] · ★{diff.stats.stars.toFixed(2)} · {Math.round(diff.bpmMain)} BPM ·{' '}
-        {formatDuration(diff.lengthMs)}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -229,8 +219,6 @@ function PlayerCard(props: {
 }) {
   const { diff, state, slot, settings } = props;
   const layout = layoutOf(slot, settings);
-  const stats = diff?.stats;
-  const resolved = stats ? resolvePlayableProfile(props.profile, stats) : null;
   return (
     <section class={`duel-card duel-card-${props.side} ${state.ready ? 'ready' : ''}`}>
       <input
@@ -246,32 +234,7 @@ function PlayerCard(props: {
         <span class={state.ready ? 'muted' : 'warn'}>{state.text}</span>
       </div>
       <LiveInput slot={slot} settings={settings} layout={layout} />
-      <div class="duel-profiles">
-        <span class="label">{tr('select.profile')}</span>
-        <div class="seg">
-          {(['auto', ...PROFILES] as const).map((p) => {
-            const n = p === 'auto' ? null : stats?.notes[p];
-            const over = typeof n === 'number' && !isPlayable(n);
-            return (
-              <button
-                key={p}
-                class={`${props.profile === p ? 'active' : ''} ${over ? 'over' : ''}`}
-                onClick={() => props.onProfile(p)}
-              >
-                {p === 'auto' ? tr('select.auto', { profile: '' }) : PROFILE_LABEL[p]}
-                {typeof n === 'number' && <small>{n}</small>}
-              </button>
-            );
-          })}
-        </div>
-        {stats && (
-          <p class={`small ${resolved ? 'muted' : 'warn'}`}>
-            {resolved
-              ? tr('duel.playsIn', { profile: PROFILE_LABEL[resolved] })
-              : tr('select.noChartForThisProfile')}
-          </p>
-        )}
-      </div>
+      <ProfilePicker profile={props.profile} onProfile={props.onProfile} diff={diff} />
     </section>
   );
 }

@@ -128,6 +128,7 @@ Used unmodified. Source code and licence texts are on [crates.io](https://crates
 - **0BSD OR MIT OR Apache-2.0**: adler2
 - **BSD-3-Clause AND MIT**: brotli
 - **BSD-3-Clause OR MIT**: brotli-decompressor
+- **MIT OR BSD-3-Clause**: if-addrs
 - **Apache-2.0 AND MIT**: dpi
 - **CC0-1.0 OR MIT-0 OR Apache-2.0**: dunce
 - **MIT OR Zlib OR Apache-2.0**: miniz_oxide

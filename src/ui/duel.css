@@ -407,6 +407,141 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* over the network */
+.duel-where {
+  align-self: center;
+}
+.duel-where button {
+  min-width: 11rem;
+}
+.net-problem {
+  margin: 0;
+  text-align: center;
+}
+.net-door {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.net-door h3,
+.net-door p,
+.net-name {
+  margin: 0;
+}
+.net-field {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.net-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+}
+.net-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 3rem;
+}
+.net-rooms button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.net-addresses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.net-addresses code {
+  font-size: 1.05rem;
+  user-select: text;
+}
+.net-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  flex: 1;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.net-name {
+  font-size: 1.35rem;
+  font-style: italic;
+}
+.net-center {
+  margin: 0;
+  text-align: center;
+}
+.net-ready {
+  margin: 0;
+  font-weight: 800;
+  color: #7dff9a;
+}
+.net-leave {
+  margin-top: auto;
+}
+.net-missing {
+  padding: 1rem;
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+}
+.duel-column.missing {
+  align-items: center;
+  justify-content: center;
+}
+.rival-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.rival-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.rival-side-1 {
+  text-align: right;
+}
+.rival-side span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--p1);
+}
+.rival-side-1 span {
+  color: var(--p2);
+}
+.rival-side b {
+  font-size: 1.5em;
+  line-height: 1.1;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+.rival-detail {
+  min-height: 1.2em;
+  text-align: right;
+  color: #b9b3cf;
+  font-variant-numeric: tabular-nums;
+}
+.rival-bar[data-rival='gone'] .rival-side-1 {
+  opacity: 0.5;
+}
+
 @media (max-width: 1100px) {
   .duel-device small {
     display: none;

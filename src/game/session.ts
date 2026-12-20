@@ -17,7 +17,8 @@ import { fullLayout } from '../input/keyLayouts';
 import { SongVideo } from './songVideo';
 import { TurntableInput } from '../input/turntable';
 import type { GameLook } from '../core/progress/cosmetics';
-import { DuelBar } from './duelBar';
+import { DuelBar, RivalBar, type RivalNow } from './duelBar';
+import type { NetLive } from '../core/net/protocol';
 import { Highway } from './highway';
 import {
   chartFrom,
@@ -58,10 +59,18 @@ export interface SessionPlayer {
   device: PlayerDevice;
 }
 
+/** A game over the network: the other player is on another PC. */
+export interface SessionRival {
+  name: string;
+  /** Everything is ready here: resolves when both can start (false = there will be no game). */
+  gate: () => Promise<boolean>;
+}
+
 export class GameSession {
   private readonly engine = getAudioEngine();
   private readonly players: PlayerSide[];
   private readonly bar: DuelBar | null;
+  private readonly rivalBar: RivalBar | null;
   /** Esc in a game for two: the players' devices do not listen to it. */
   private readonly escape: KeyboardInput | null;
   private clock!: SongClock;
@@ -81,6 +90,7 @@ export class GameSession {
     private readonly cb: SessionCallbacks,
     private video: SongVideo | null,
     look?: GameLook,
+    private readonly rival?: SessionRival,
   ) {
     const duel = entries.length > 1;
     this.charts = entries.map((e) => e.chart);
@@ -113,6 +123,7 @@ export class GameSession {
     });
     this.lastTime = Math.max(...this.players.map((p) => p.lastTime));
     this.bar = duel ? new DuelBar(host, this.charts[0]!.info, look?.hudSkin) : null;
+    this.rivalBar = rival ? new RivalBar(host, rival.name, look?.hudSkin) : null;
     this.escape = duel ? new KeyboardInput({ layout: new Map() }) : null;
   }
 
@@ -122,6 +133,7 @@ export class GameSession {
     settings: GameSettings,
     cb: SessionCallbacks,
     look?: GameLook,
+    rival?: SessionRival,
   ): Promise<GameSession> {
     let session: GameSession | null = null;
     // In the pause menu the keys go back to the buttons and the sliders.
@@ -131,7 +143,7 @@ export class GameSession {
       input: mergeInputs([keyboard, new TurntableInput()]),
       controller: getController(),
     };
-    session = await GameSession.open(host, [{ chart, device }], settings, cb, look);
+    session = await GameSession.open(host, [{ chart, device }], settings, cb, look, rival);
     return session;
   }
 
@@ -152,6 +164,7 @@ export class GameSession {
     settings: GameSettings,
     cb: SessionCallbacks,
     look?: GameLook,
+    rival?: SessionRival,
   ): Promise<GameSession> {
     // The video needs the venue behind the track (graphic effects on).
     const { video: wanted, effects } = settings.hud;
@@ -170,7 +183,7 @@ export class GameSession {
       const { startMs } = p.chart;
       return startMs === undefined ? p : { ...p, chart: chartFrom(p.chart, startMs) };
     });
-    const s = new GameSession(highways, host, entries, settings, cb, video, look);
+    const s = new GameSession(highways, host, entries, settings, cb, video, look, rival);
     await s.begin();
     return s;
   }
@@ -180,6 +193,7 @@ export class GameSession {
     await engine.resume();
     engine.setVolume(this.settings.volume);
     await Promise.all(this.players.map((p) => p.prepare()));
+    if (this.rival && !(await this.rival.gate())) return;
     if (this.destroyed) return;
 
     const { buffer, startMs } = this.charts[0]!;
@@ -242,6 +256,20 @@ export class GameSession {
     for (const p of this.players) p.setScratchVolume(scratchVolume);
   }
 
+  /** This player's state, for the other PC. */
+  standing(): NetLive {
+    const { score, combo, accuracy, multiplier } = this.players[0]!.score;
+    return { score, combo, accuracy, multiplier };
+  }
+
+  showRival(now: RivalNow) {
+    this.rivalBar?.setRival(now);
+  }
+
+  notice(text: string) {
+    for (const p of this.players) p.hud.notice(text);
+  }
+
   /** Shows or hides the video of the map (pause menu). */
   async setVideo(on: boolean) {
     const highway = this.highways[0]!;
@@ -285,6 +313,7 @@ export class GameSession {
       this.players.map((p) => p.score.score),
       this.lastTime > 0 ? now / this.lastTime : 0,
     );
+    this.rivalBar?.update(this.players[0]!.score.score);
   };
 
   private finish() {
@@ -319,6 +348,7 @@ export class GameSession {
     void this.engine.resume();
     this.video?.destroy();
     this.bar?.destroy();
+    this.rivalBar?.destroy();
   }
 }
 

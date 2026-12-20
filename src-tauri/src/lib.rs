@@ -6,6 +6,7 @@ mod hid;
 mod keyboards;
 mod library;
 mod mirror;
+mod net;
 mod paths;
 mod settings;
 mod text;
@@ -21,6 +22,7 @@ pub fn run() {
         .manage(keyboards::KeyboardState::default())
         .manage(commands::LibraryState::default())
         .manage(mirror::MirrorState::default())
+        .manage(net::NetState::default())
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<hid::HidState>();
@@ -59,6 +61,13 @@ pub fn run() {
             mirror::mirror_cancel,
             mirror::mirror_list,
             mirror::mirror_delete,
+            net::net_host,
+            net::net_join,
+            net::net_send,
+            net::net_drop,
+            net::net_close,
+            net::net_rooms,
+            net::net_addresses,
             commands::library_load,
             commands::library_entry,
             commands::library_scan,
