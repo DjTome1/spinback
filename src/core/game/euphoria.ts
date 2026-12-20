@@ -40,6 +40,8 @@ export class EuphoriaMeter {
   phrasesCharged = 0;
   private activeFrom = -Infinity;
   private activeUntil = -Infinity;
+  /** Meter the running euphoria started with: the level drains from there. */
+  private startMeter = 0;
   private readonly phrases: PhraseState[];
 
   constructor(phrases: readonly { start: number; end: number }[]) {
@@ -92,11 +94,29 @@ export class EuphoriaMeter {
     return now >= this.activeFrom && now < this.activeUntil;
   }
 
-  /** Euphoria button: starts if the meter is full and it is not running. */
+  /** Song time the last euphoria ends (or ended) at; −Infinity = never used. */
+  get until(): number {
+    return this.activeUntil;
+  }
+
+  /** Clean phrases still needed before the button works. */
+  get phrasesMissing(): number {
+    const { minMeter, perPhrase } = EUPHORIA_RULES;
+    return Math.max(0, Math.ceil((minMeter - this.meter) / perPhrase - 1e-9));
+  }
+
+  /** What the meter shows, 0..1: while running it empties from the level it started at,
+   * over what the phrases played in the meantime have charged. */
+  level(now: number): number {
+    return Math.min(1, this.startMeter * this.remaining(now) + this.meter);
+  }
+
+  /** Euphoria button: starts if there is enough meter and it is not running. */
   activate(now: number, beatLength: number): boolean {
     if (!this.ready || this.isActive(now)) return false;
     this.activeFrom = now;
     this.activeUntil = now + this.meter * EUPHORIA_RULES.beatsFull * beatLength;
+    this.startMeter = this.meter;
     this.meter = 0;
     this.activations++;
     return true;

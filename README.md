@@ -69,7 +69,8 @@ placeholder got lost.
 - Converts 4K to 8K+ maps to three lanes, in four profiles (easy, medium, hard, expert), and
   generates scratches and crossfader moves from the patterns and the audio.
 - Song selection as a crate of records or a grid, with search, filters and sorting.
-- Crossfader that moves the lanes, euphoria, combos, multiplier, results and records.
+- Crossfader that moves the lanes, euphoria (while it runs the crossfader plays by itself), combos,
+  multiplier, results and records.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
 - Two players on one PC, side by side: two turntables, a turntable and a keyboard, two keyboards, or
   one keyboard split in half. Each picks their own profile.
@@ -155,7 +156,7 @@ While a turntable is connected, the bottom of each screen says what its buttons 
 | D-pad         | Move in that direction, change a slider; hold it to keep going        |
 | Platter       | Scroll                                                                |
 | Green / red   | Choose / back                                                         |
-| Blue          | Next tab; in the song selection, the profile                          |
+| Blue          | Next tab; song selection: profile; main menu: go to the song playing  |
 | Euphoria      | Song preview; in the main menu, play and pause                        |
 | Start         | In the song selection: filters, sorting, editor and game options      |
 | Select        | Main menu                                                             |

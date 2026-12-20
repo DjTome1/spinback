@@ -102,7 +102,7 @@ export function App() {
   const [tutorialPlaying, setTutorialPlaying] = useState(false);
   /** Customization open: what is shown beside its panel. */
   const [view, setView] = useState<CustomizeView | null>(null);
-  /** The song the selection must show (from the downloads). */
+  /** The song the selection must show (from the downloads or the jukebox). */
   const [focusSong, setFocusSong] = useState<{ songId: string } | null>(null);
   /** Game for two: the song of the lobby, the selection open to choose it, the game itself. */
   const [duelSong, setDuelSong] = useState<DuelSong | null>(null);
@@ -205,6 +205,11 @@ export function App() {
     if (target === 'quick') setQuick(true);
     else setScreen(target);
   };
+  const openSong = (songId: string) => {
+    setPicking(false);
+    setFocusSong({ songId });
+    setScreen('select');
+  };
   // First start: the tutorial is offered once (settings must be read first).
   const offerTutorial =
     settingsLoaded &&
@@ -231,6 +236,7 @@ export function App() {
           <div class="screen-slot enter" key="menu">
             <MainMenu
               onOpen={openFromMenu}
+              onOpenSong={openSong}
               settings={settings}
               controllerStatus={controller.status}
               active={!quick && !offerTutorial}
@@ -322,11 +328,7 @@ export function App() {
                   <DownloadScreen
                     settings={settings}
                     onSettings={updateSettings}
-                    onOpenSong={(songId) => {
-                      setPicking(false);
-                      setFocusSong({ songId });
-                      setScreen('select');
-                    }}
+                    onOpenSong={openSong}
                   />
                 )}
                 {screen === 'calibration' && (

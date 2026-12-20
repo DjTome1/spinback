@@ -7,6 +7,7 @@
  * Animations API (no layout reads).
  */
 import { currentLocale, tr } from '../core/i18n';
+import type { FaderPos } from '../core/chart/types';
 import type { HudSkin } from '../core/progress/cosmetics';
 import { EUPHORIA_RULES } from '../core/game/euphoria';
 import { multiplierProgress } from '../core/game/highwayMath';
@@ -30,9 +31,9 @@ export interface HudFrame {
   accuracy: number;
   /** 0..1 */
   progress: number;
-  /** Euphoria meter 0..1 and the share left of a running euphoria (0 = off); null = no
-   * euphoria in this chart. */
-  euphoria: { meter: number; remaining: number } | null;
+  /** Euphoria: charged meter 0..1, level shown (it drains while running); null = no euphoria
+   * in this chart. */
+  euphoria: { meter: number; level: number; running: boolean } | null;
   fps: number;
   speed: number;
 }
@@ -67,6 +68,10 @@ export class GameHud {
   private readonly judge: HTMLElement;
   private readonly offset: HTMLElement;
   private readonly bannerEl: HTMLElement;
+  /** Where to bring the fader when euphoria gives it back. */
+  private readonly callEl: HTMLElement;
+  /** Why the euphoria button did nothing. */
+  private readonly needEl: HTMLElement;
   private readonly euphoria: HTMLElement;
   private readonly euphoriaFill: HTMLElement;
   private readonly euphoriaLabel: HTMLElement;
@@ -115,6 +120,8 @@ export class GameHud {
     const tube = el('div', 'ghud-eu-tube', this.euphoria);
     this.euphoriaFill = el('i', '', tube);
     for (let i = 1; i < 4; i++) el('s', '', tube).style.bottom = `${i * 25}%`;
+    // From here up the button works.
+    el('em', 'ghud-eu-need', tube).style.bottom = `${EUPHORIA_RULES.minMeter * 100}%`;
     this.euphoriaLabel = el('span', 'ghud-eu-label', this.euphoria);
     this.euphoriaLabel.textContent = 'EUPHORIA';
 
@@ -135,6 +142,8 @@ export class GameHud {
     this.judge = el('div', 'ghud-judge', center);
     this.offset = el('div', 'ghud-offset', center);
     this.bannerEl = el('div', 'ghud-banner', root);
+    this.callEl = el('div', 'ghud-call', root);
+    this.needEl = el('div', 'ghud-call need', root);
 
     this.fps = el('div', 'ghud-fps', root);
     this.fps.hidden = !show.fps;
@@ -218,9 +227,8 @@ export class GameHud {
     const eu = f.euphoria;
     this.set('euOn', !!eu, () => (this.euphoria.hidden = !eu));
     if (eu) {
-      const running = eu.remaining > 0;
-      const level = running ? eu.remaining : eu.meter;
-      const lvl = Math.round(level * 200);
+      const { running } = eu;
+      const lvl = Math.round(eu.level * 200);
       this.set('euLvl', lvl, () => (this.euphoriaFill.style.height = `${lvl / 2}%`));
       const mode = running
         ? 'running'
@@ -260,6 +268,30 @@ export class GameHud {
     this.offset.textContent = text;
     this.offset.classList.add('hint');
     this.pop();
+  }
+
+  /** Euphoria button without enough meter: a message that stays long enough to be read (the
+   * next judgement does not replace it), and the tube shows how far it has to fill. */
+  needEuphoria(text: string) {
+    this.needEl.textContent = text;
+    this.needEl.animate(
+      [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }],
+      { duration: 2800, fill: 'forwards' },
+    );
+    this.euphoria.animate(
+      [0, -5, 5, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 320 },
+    );
+  }
+
+  /** Euphoria is over: where the player has to bring the crossfader (null = nothing). */
+  setFaderCall(to: FaderPos | null) {
+    this.set('faderCall', to ?? '', () => {
+      this.callEl.classList.toggle('shown', to !== null);
+      if (to === 'L') this.callEl.textContent = `◀ ${tr('play.faderBackLeft')}`;
+      else if (to === 'R') this.callEl.textContent = `${tr('play.faderBackRight')} ▶`;
+      else if (to === 'C') this.callEl.textContent = `▶ ${tr('play.faderBackCentre')} ◀`;
+    });
   }
 
   /** A setting changed while playing (volume, speed). */

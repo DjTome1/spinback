@@ -110,6 +110,7 @@ export function TrackPreview({ hud }: { hud: HudSettings }) {
             return n.endTime !== undefined && n.endTime > now ? NoteState.Holding : NoteState.Done;
           };
           const multiplier = multiplierProgress(next).step;
+          const meter = 0.25 + (0.5 * Math.max(0, now)) / LOOP_MS;
           hw.frame(now, stateOf, pressed, { multiplier, euphoriaRemaining: 0 });
           panel.update({
             score,
@@ -117,7 +118,7 @@ export function TrackPreview({ hud }: { hud: HudSettings }) {
             multiplier,
             accuracy: 0.9873,
             progress: Math.max(0, now / LOOP_MS),
-            euphoria: { meter: 0.25 + (0.5 * Math.max(0, now)) / LOOP_MS, remaining: 0 },
+            euphoria: { meter, level: meter, running: false },
             fps: hw.fps,
             speed: hw.speed,
           });

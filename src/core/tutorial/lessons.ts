@@ -440,6 +440,7 @@ export const LESSONS: readonly Lesson[] = [
         halfBeats: EUPHORIA_RULES.beatsFull / 2,
         fullBeats: EUPHORIA_RULES.beatsFull,
       }),
+      tr('lesson.whileItRunsTheCrossfader'),
       tr('lesson.tryItChargeTwoPhrasesAnd'),
     ],
     practice: {

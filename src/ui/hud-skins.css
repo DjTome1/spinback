@@ -113,6 +113,9 @@
 .ghud[data-skin='toy'] .ghud-eu-tube s {
   background: #4a3350;
 }
+.ghud[data-skin='toy'] .ghud-eu-need {
+  background: #ff7a5c;
+}
 .ghud[data-skin='toy'] .ghud-eu-label {
   color: #7d6482;
 }
@@ -243,6 +246,9 @@
 .ghud[data-skin='lcd'] .ghud-eu-tube i {
   background: repeating-linear-gradient(0deg, #1b2410 0 6px, transparent 6px 8px);
   box-shadow: none;
+}
+.ghud[data-skin='lcd'] .ghud-eu-need {
+  background: #1b2410;
 }
 .ghud[data-skin='lcd'] .ghud-eu-tube s {
   display: none;

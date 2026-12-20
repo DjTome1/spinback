@@ -1,6 +1,7 @@
 /**
  * The menu's jukebox panel: the song playing, ⏮ ⏯ ⏭ and a seek bar (whole songs; a
- * selection preview that is still playing shows as "anteprima", without the bar).
+ * selection preview that is still playing shows as "anteprima", without the bar), and
+ * "Gioca", which opens the selection on that song.
  */
 import { tr } from '../../core/i18n';
 import { useEffect, useState } from 'preact/hooks';
@@ -8,7 +9,16 @@ import { getJukebox } from '../../audio/jukebox';
 import { formatDuration } from '../format';
 import { usePreviewState } from '../select/SongDetails';
 
-export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean }) {
+export function Jukebox({
+  active,
+  enabled,
+  onPlay,
+}: {
+  active: boolean;
+  enabled: boolean;
+  /** Goes to the song playing; null = it is not one of the library's. */
+  onPlay: (() => void) | null;
+}) {
   const preview = usePreviewState();
   const jukebox = getJukebox();
   const [, setTick] = useState(0);
@@ -54,6 +64,16 @@ export function Jukebox({ active, enabled }: { active: boolean; enabled: boolean
           <b>{hasTrack ? preview.track!.title : tr('menu.musicStopped')}</b>
           <span>{hasTrack ? preview.track!.artist : tr('menu.pressForARandomSong')}</span>
         </span>
+        {onPlay && (
+          <button
+            class="primary jb-play"
+            title={tr('menu.goToThisSong')}
+            onClick={onPlay}
+            tabIndex={-1}
+          >
+            {tr('menu.play')}
+          </button>
+        )}
       </div>
       <div class="jb-row">
         <div class="jb-buttons">

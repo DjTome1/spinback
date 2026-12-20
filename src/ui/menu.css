@@ -282,6 +282,10 @@ kbd {
   gap: 0.8rem;
   min-width: 0;
 }
+.jb-play {
+  flex: none;
+  margin-left: auto;
+}
 .jb-buttons {
   display: flex;
   gap: 0.35rem;

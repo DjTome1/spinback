@@ -68,7 +68,8 @@ perso un segnaposto.
 - Converte mappe da 4K a 8K e oltre a tre corsie, in quattro profili (easy, medium, hard, expert), e
   genera scratch e movimenti del crossfader dai pattern e dall'audio.
 - Selezione delle canzoni come cassa di dischi o griglia, con ricerca, filtri e ordinamento.
-- Crossfader che sposta le corsie, euphoria, combo, moltiplicatore, risultati e record.
+- Crossfader che sposta le corsie, euphoria (finché dura il crossfader si muove da solo), combo,
+  moltiplicatore, risultati e record.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - In due sullo stesso PC, fianco a fianco: due giradischi, un giradischi e una tastiera, due tastiere,
   oppure una tastiera divisa a metà. Ognuno sceglie il suo profilo.
@@ -153,7 +154,7 @@ Quando un giradischi è collegato, in fondo a ogni schermata c'è scritto cosa f
 | Croce          | Si sposta in quella direzione, cambia un cursore; tenuta, continua      |
 | Piatto         | Scorre                                                                  |
 | Verde / rosso  | Scegli / indietro                                                       |
-| Blu            | Scheda successiva; nella scelta del brano, il profilo                   |
+| Blu            | Scheda successiva; scelta del brano: profilo; menu: vai al brano in onda |
 | Euphoria       | Anteprima del brano; nel menu principale, play e pausa                  |
 | Start          | Nella scelta del brano: filtri, ordinamento, editor e opzioni di gioco  |
 | Select         | Menu principale                                                         |

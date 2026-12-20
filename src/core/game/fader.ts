@@ -36,6 +36,75 @@ export function faderZone(prev: FaderPos | null, v: number): FaderPos {
   return v < left ? 'L' : v > right ? 'R' : 'C';
 }
 
+/** Crossfader events → where the fader goes, and when (spikes out and back). */
+export function faderSteps(events: readonly PlayFader[]): { t: number; to: FaderPos }[] {
+  const steps: { t: number; to: FaderPos }[] = [];
+  for (const e of events) {
+    steps.push({ t: e.time, to: e.to });
+    if (e.kind === 'spike' && e.returnTo !== undefined)
+      steps.push({ t: e.returnTime ?? e.time, to: e.returnTo });
+  }
+  return steps;
+}
+
+export const AUTO_FADER = {
+  /** After euphoria, the longest the fader keeps playing by itself while the player gets
+   * back to the right place. */
+  graceMs: 2000,
+  /** It is not handed back just before an event. */
+  leadMs: 600,
+  /** The player is told where to go from this long before the end. */
+  warnMs: 1200,
+};
+
+/**
+ * The fader that plays by itself while euphoria runs (and in demonstrations): every event on
+ * its exact time. At the end it goes back to the player once their fader is in the right
+ * place, or when the grace runs out.
+ */
+export class AutoFader {
+  active = false;
+  private readonly steps: { t: number; to: FaderPos }[];
+  private next = 0;
+  private zone: FaderPos = 'C';
+  /** Where the player has to bring the fader before it is handed back (null = nothing to say). */
+  wanted: FaderPos | null = null;
+
+  constructor(private readonly judge: FaderJudge) {
+    this.steps = faderSteps(judge.events);
+  }
+
+  start() {
+    this.active = this.steps.length > 0;
+  }
+
+  /** Where it is now. */
+  get position(): FaderPos {
+    return this.zone;
+  }
+
+  /** Plays up to `now`. `until` = when euphoria ends, `mine` = the player's own zone. */
+  update(now: number, until: number, mine: FaderPos): JudgeEvent[] {
+    const out: JudgeEvent[] = [];
+    while (this.next < this.steps.length && this.steps[this.next]!.t <= now) {
+      const s = this.steps[this.next++]!;
+      this.zone = s.to;
+      if (this.active) out.push(...this.judge.setZone(s.t, s.to));
+    }
+    this.wanted = null;
+    if (!this.active) return out;
+    // The first time: from the player's position to the chart's.
+    if (this.judge.currentZone !== this.zone) out.push(...this.judge.setZone(now, this.zone));
+    const right = mine === this.zone;
+    const soon = (this.steps[this.next]?.t ?? Infinity) - now < AUTO_FADER.leadMs;
+    if (now >= until + AUTO_FADER.graceMs || (now >= until && right && !soon)) {
+      this.active = false;
+      out.push(...this.judge.setZone(now, mine));
+    } else if (!right && now >= until - AUTO_FADER.warnMs) this.wanted = this.zone;
+    return out;
+  }
+}
+
 export class FaderJudge {
   readonly state: Uint8Array;
   readonly windows: JudgeWindows;

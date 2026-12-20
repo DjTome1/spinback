@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTO_FADER,
+  AutoFader,
   FADER_SUSTAIN_POINTS,
   FaderJudge,
   faderWindows,
@@ -120,5 +122,90 @@ describe('fader judge', () => {
     expect(score.fadersHit).toBe(1);
     expect(score.fadersMissed).toBe(1);
     expect(score.combo).toBe(0);
+  });
+});
+
+describe('automatic fader (euphoria)', () => {
+  const events: PlayFader[] = [
+    { time: 1000, kind: 'move', to: 'L' },
+    { time: 3000, kind: 'spike', to: 'R', returnTo: 'L', returnTime: 3125 },
+    { time: 5000, kind: 'move', to: 'C' },
+    { time: 8000, kind: 'move', to: 'R' },
+  ];
+  /** Plays from `from` to `to`, a frame every `step` ms. */
+  const run = (
+    auto: AutoFader,
+    judge: FaderJudge,
+    [from, to, step]: [number, number, number],
+    until: number,
+    mine: 'L' | 'C' | 'R',
+  ) => {
+    const out: JudgeEvent[] = [];
+    for (let t = from; t <= to; t += step) {
+      out.push(...auto.update(t, until, mine), ...judge.update(t));
+      if (auto.active) expect(judge.isWrong(t)).toBe(false);
+    }
+    return out;
+  };
+
+  it('plays every event on its time, even with slow frames', () => {
+    const judge = new FaderJudge(events, W);
+    const auto = new AutoFader(judge);
+    auto.start();
+    const ev = run(auto, judge, [0, 9000, 400], Infinity, 'C');
+    expect(misses(ev)).toHaveLength(0);
+    expect(hits(ev).map((e) => e.kind === 'hit' && e.offset)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('starting midway takes the fader from the wrong place to the right one', () => {
+    const judge = new FaderJudge(events, W);
+    const auto = new AutoFader(judge);
+    expect(misses(run(auto, judge, [0, 2000, 16], -Infinity, 'C'))).toHaveLength(1);
+    expect(judge.isWrong(2000)).toBe(true);
+    auto.start();
+    auto.update(2016, 4000, 'C');
+    expect(auto.position).toBe('L');
+    expect(judge.isWrong(2016)).toBe(false);
+  });
+
+  it('is handed back at once when the player is in the right place', () => {
+    const judge = new FaderJudge(events, W);
+    const auto = new AutoFader(judge);
+    auto.start();
+    run(auto, judge, [0, 6000, 16], 6000, 'C');
+    auto.update(6001, 6000, 'C');
+    expect(auto.active).toBe(false);
+    expect(auto.wanted).toBeNull();
+  });
+
+  it('but not just before an event', () => {
+    const judge = new FaderJudge(events, W);
+    const auto = new AutoFader(judge);
+    auto.start();
+    run(auto, judge, [0, 7600, 16], 7500, 'C');
+    expect(auto.active).toBe(true);
+    auto.update(8001, 7500, 'R');
+    expect(auto.active).toBe(false);
+  });
+
+  it('says where to go, and waits for the player no longer than the grace', () => {
+    const judge = new FaderJudge(events, W);
+    const auto = new AutoFader(judge);
+    auto.start();
+    auto.update(5200 - AUTO_FADER.warnMs, 5200, 'R');
+    expect(auto.wanted).toBe('L');
+    auto.update(5200 + AUTO_FADER.graceMs - 1, 5200, 'R');
+    expect(auto.active).toBe(true);
+    expect(auto.wanted).toBe('C');
+    auto.update(5200 + AUTO_FADER.graceMs, 5200, 'R');
+    expect(auto.active).toBe(false);
+    expect(auto.wanted).toBeNull();
+    expect(judge.currentZone).toBe('R');
+  });
+
+  it('does nothing in a chart without fader events', () => {
+    const auto = new AutoFader(new FaderJudge([], W));
+    auto.start();
+    expect(auto.active).toBe(false);
   });
 });

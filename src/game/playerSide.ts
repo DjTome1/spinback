@@ -24,7 +24,7 @@ import { EffectJudge, knobDelta } from '../core/game/effects';
 import { EuphoriaMeter } from '../core/game/euphoria';
 import { normalizeCalibration } from '../core/controller/calibration';
 import type { Profile } from '../core/convert/params';
-import { FaderJudge, faderZone } from '../core/game/fader';
+import { AutoFader, FaderJudge, faderZone } from '../core/game/fader';
 import { comboMilestone } from '../core/game/highwayMath';
 import { Judge, TIMING_WINDOWS, type JudgeEvent, type JudgeWindows } from '../core/game/judge';
 import { ScratchJudge } from '../core/game/scratchJudge';
@@ -181,6 +181,8 @@ export class PlayerSide {
   private faderValue: number | null = null;
   private readonly faderKeys = { left: false, right: false };
   private zone: FaderPos | null = null;
+  /** Plays the fader while euphoria runs, and in demonstrations. */
+  private readonly autoFader: AutoFader;
   private offController: (() => void) | null = null;
   private keyScratchTimer = 0;
   /** Free scratches: the platter is moving, or a scratch key is held. */
@@ -216,6 +218,8 @@ export class PlayerSide {
       scratchNeedsButton(settings, chart.profile),
     );
     this.faderJudge = new FaderJudge(chart.fader, windows);
+    this.autoFader = new AutoFader(this.faderJudge);
+    if (chart.demo) this.autoFader.start();
     this.euphoria = new EuphoriaMeter(settings.euphoria ? chart.euphoria : []);
     this.segmentBonus = new ScratchSegmentBonus(chart.scratches.map((s) => s.segmentId));
     this.hud = new GameHud(
@@ -335,7 +339,11 @@ export class PlayerSide {
         const t = clock.at(e.time);
         if (this.euphoria.activate(t, beatLengthAt(this.chart.timing, t))) this.onEuphoriaOn(t);
         else if (!this.euphoria.isActive(t) && this.chart.euphoria.length > 0)
-          this.hud.hint(tr('play.euphoriaYouNeedAtLeastHalf'));
+          this.hud.needEuphoria(
+            this.euphoria.phrasesMissing === 1
+              ? tr('play.euphoriaOneMorePhrase')
+              : tr('play.euphoriaMorePhrases', { count: this.euphoria.phrasesMissing }),
+          );
       }
       return;
     }
@@ -367,6 +375,7 @@ export class PlayerSide {
 
   private onEuphoriaOn(t: number) {
     this.score.euphoriaFactor = this.euphoria.factor(t);
+    this.autoFader.start();
     this.hud.banner('EUPHORIA!', 'euphoria');
     this.highway.celebrate();
     this.cb.onEuphoria?.();
@@ -407,15 +416,6 @@ export class PlayerSide {
       held[s.lane] = true;
       this.handle(this.scratchJudge.stroke(s.time, dir, held));
       this.pushRecord(dir);
-    }
-    let zone: FaderPos = 'C';
-    for (const f of this.chart.fader) {
-      if (f.time > now) break;
-      zone = f.kind === 'spike' && now >= (f.returnTime ?? f.time) ? (f.returnTo ?? zone) : f.to;
-    }
-    if (zone !== this.zone) {
-      this.zone = zone;
-      this.handle(this.faderJudge.setZone(now, zone));
     }
     if (this.euphoria.ready && !this.euphoria.isActive(now)) {
       if (this.euphoria.activate(now, beatLengthAt(this.chart.timing, now))) this.onEuphoriaOn(now);
@@ -460,7 +460,7 @@ export class PlayerSide {
     else zone = 'C';
     if (zone === this.zone) return;
     this.zone = zone;
-    if (!this.clock || !this.playing) return;
+    if (!this.clock || !this.playing || this.autoFader.active) return;
     this.handle(this.faderJudge.setZone(this.clock.at(perfTime), zone));
   }
 
@@ -580,7 +580,11 @@ export class PlayerSide {
       if (this.platterMoving || this.scratchKeys.up || this.scratchKeys.down)
         this.handle(this.scratchJudge.spin(now, this.pressed));
       this.handle(this.scratchJudge.update(now));
-      if (this.zone !== null && this.faderJudge.currentZone !== this.zone)
+      const auto = this.autoFader;
+      const until = this.chart.demo ? Infinity : this.euphoria.until;
+      this.handle(auto.update(now, until, this.zone ?? 'C'));
+      this.hud.setFaderCall(auto.wanted);
+      if (!auto.active && this.zone !== null && this.faderJudge.currentZone !== this.zone)
         this.handle(this.faderJudge.setZone(now, this.zone));
       this.handle(this.faderJudge.update(now));
     }
@@ -604,7 +608,9 @@ export class PlayerSide {
     const wrong = playing && this.faderJudge.isWrong(now);
     this.engine.setFaderWrong(wrong, this.side);
     this.engine.setKnobFilter(playing ? this.effects.filterAmount(now) : 0, this.side);
-    this.highway.setFaderPosition(this.faderValue, this.zone ?? 'C', wrong);
+    const auto = this.autoFader;
+    if (auto.active) this.highway.setFaderPosition(null, auto.position, false, true);
+    else this.highway.setFaderPosition(this.faderValue, this.zone ?? 'C', wrong);
     // Drawn ahead/behind the judged time by the visual offset (calibration).
     const euphoriaRemaining = this.euphoria.remaining(now);
     this.highway.frame(
@@ -629,7 +635,11 @@ export class PlayerSide {
       progress: this.lastTime > 0 ? now / this.lastTime : 0,
       euphoria:
         this.settings.euphoria && this.chart.euphoria.length > 0
-          ? { meter: this.euphoria.meter, remaining: euphoriaRemaining }
+          ? {
+              meter: this.euphoria.meter,
+              level: this.euphoria.level(now),
+              running: euphoriaRemaining > 0,
+            }
           : null,
       fps: this.highway.fps,
       speed: this.highway.speed,

@@ -408,6 +408,7 @@ export class Highway implements StageTrack {
   private faderValue: number | null = null;
   private faderZone: FaderPos = 'C';
   private faderWrong = false;
+  private faderAuto = false;
   private euphoriaPhrases: readonly { start: number; end: number }[] = [];
   private euphoriaLive: (t: number) => boolean = () => false;
   private effectZones: readonly { start: number; end: number }[] = [];
@@ -870,8 +871,10 @@ export class Highway implements StageTrack {
     this.effectZones = effects;
   }
 
-  /** Live crossfader: value 0..1 (null = no controller: the pads go to the zone) and zone. */
-  setFaderPosition(value: number | null, zone: FaderPos, wrong: boolean) {
+  /** Live crossfader: value 0..1 (null = no controller: the pads go to the zone) and zone.
+   * `auto` = it plays by itself: the pads stay on their lanes. */
+  setFaderPosition(value: number | null, zone: FaderPos, wrong: boolean, auto = false) {
+    this.faderAuto = auto;
     this.faderValue = value;
     this.faderZone = zone;
     this.faderWrong = wrong;
@@ -1167,7 +1170,10 @@ export class Highway implements StageTrack {
 
     // Without crossfader events the fader does nothing here: the pads stay on their lanes.
     const zoneValue = this.faderZone === 'L' ? 0 : this.faderZone === 'R' ? 1 : 0.5;
-    const mine = laneShiftOfFader(moves ? (this.faderValue ?? zoneValue) : 0.5);
+    const mine =
+      moves && this.faderAuto
+        ? laneShiftAt(path, now)
+        : laneShiftOfFader(moves ? (this.faderValue ?? zoneValue) : 0.5);
     const ease = Math.min(1, dt * 28);
     this.padShift.left += (mine.left - this.padShift.left) * ease;
     this.padShift.right += (mine.right - this.padShift.right) * ease;

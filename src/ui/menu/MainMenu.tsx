@@ -1,12 +1,12 @@
 /**
  * Main menu over the 3D booth: tilted neon slabs in two levels (the groups, then what is in them), a logo that pulses with the music, the
  * jukebox (whole random songs from the library: ←/→ previous/next, Spazio or Euphoria
- * play/pause), controller status.
+ * play/pause, P or blue: to the song playing), controller status.
  */
 import { currentLocale, tr } from '../../core/i18n';
 import { rich } from '../rich';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getJukebox } from '../../audio/jukebox';
 import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
@@ -14,7 +14,7 @@ import { equippedOf } from '../../core/progress/cosmetics';
 import { levelInfo } from '../../core/progress/player';
 import { useDownloads } from '../../mirror/downloads';
 import { usePlayer } from '../../progress/playerStore';
-import { NAV_EUPHORIA } from '../menuNav';
+import { NAV_BLUE, NAV_EUPHORIA } from '../menuNav';
 import { NavHints } from '../nav/NavHints';
 import { Avatar } from '../progress/Avatar';
 import { useLibrary } from '../select/libraryStore';
@@ -110,11 +110,14 @@ const CONTROLLER_TEXT: Record<string, string> = {
 
 export function MainMenu({
   onOpen,
+  onOpenSong,
   settings,
   controllerStatus,
   active,
 }: {
   onOpen: (target: MenuTarget) => void;
+  /** The selection, on this song. */
+  onOpenSong: (songId: string) => void;
   settings: GameSettings;
   controllerStatus: string;
   active: boolean;
@@ -146,6 +149,14 @@ export function MainMenu({
     return () => window.clearTimeout(timer);
   }, [canPlayMusic, preview.state]);
 
+  // The jukebox's song, to go and play it.
+  const trackId = preview.state === 'idle' ? undefined : preview.track?.id;
+  const songId = useMemo(
+    () => (trackId ? lib.diffs.find((d) => d.id === trackId)?.songId : undefined),
+    [lib.diffs, trackId],
+  );
+  const playSong = songId === undefined ? null : () => onOpenSong(songId);
+
   const open = (to: Group | null, entry: string) => {
     memory.group = to;
     memory.entry = entry;
@@ -176,6 +187,11 @@ export function MainMenu({
     if (e.key === ' ' || e.key === NAV_EUPHORIA) {
       e.preventDefault();
       jukebox.toggle();
+      return;
+    }
+    if ((e.key === 'p' || e.key === NAV_BLUE) && playSong) {
+      e.preventDefault();
+      playSong();
       return;
     }
     if (!e.isTrusted) return; // turntable: menuNav moves the focus and clicks
@@ -261,7 +277,7 @@ export function MainMenu({
         )}
       </nav>
 
-      <Jukebox active={active} enabled={lib.diffs.length > 0} />
+      <Jukebox active={active} enabled={lib.diffs.length > 0} onPlay={playSong} />
 
       <footer class="menu-foot small">
         <span class="controller-status">
@@ -283,6 +299,7 @@ export function MainMenu({
             green: tr('nav.choose'),
             ...(group ? { red: tr('nav.back') } : {}),
             cross: tr('nav.songWithLeftAndRight'),
+            ...(playSong ? { blue: tr('nav.playThisSong') } : {}),
             euphoria: tr('nav.playPause'),
           }}
         />

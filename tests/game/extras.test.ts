@@ -172,6 +172,8 @@ describe('euphoria meter', () => {
     ]);
     expect(m.meter).toBeCloseTo(0.25);
     expect(m.activate(16000, 500)).toBe(false); // a quarter is not enough
+    expect(m.phrasesMissing).toBe(1);
+    expect(m.level(16000)).toBeCloseTo(0.25);
     m.onEvent(hit(21000));
     m.update(25000);
     expect(m.ready).toBe(true);
@@ -180,7 +182,13 @@ describe('euphoria meter', () => {
     expect(m.factor(26000 + 7999)).toBe(2);
     expect(m.factor(26000 + 8000)).toBe(1);
     expect(m.remaining(30000)).toBeCloseTo(0.5);
+    expect(m.phrasesMissing).toBe(2);
     expect(m.meter).toBe(0);
+    // The level shown empties from the half it started at, it does not jump to full.
+    expect(m.until).toBe(34000);
+    expect(m.level(26000)).toBeCloseTo(0.5);
+    expect(m.level(30000)).toBeCloseTo(0.25);
+    expect(m.level(34000)).toBe(0);
     expect(m.activations).toBe(1);
     // Full meter: 32 beats.
     for (const t of [31000, 41000]) m.onEvent(hit(t));

@@ -167,6 +167,18 @@
   height: 2px;
   background: rgba(7, 6, 15, 0.9);
 }
+/* From here up the euphoria button works. */
+.ghud-eu-tube .ghud-eu-need {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  margin-bottom: -1px;
+  background: #fff;
+}
+.ghud-euphoria:not([data-mode='charging']) .ghud-eu-need {
+  display: none;
+}
 .ghud-eu-label {
   writing-mode: vertical-rl;
   white-space: nowrap;
@@ -357,6 +369,32 @@
 .ghud-banner[data-kind='scratch'] {
   color: #fff;
   text-shadow: 0 0 20px rgba(255, 61, 166, 0.9);
+}
+/* Messages to read while playing: above the far end of the track (never over the notes), on a
+ * plate of their own. */
+.ghud-call {
+  position: absolute;
+  top: max(7.2rem, calc(var(--hw-top, 20%) - 3.6rem));
+  left: calc((var(--hw-left, 30%) + var(--hw-right, 70%)) / 2);
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(26rem, calc(var(--hw-right, 70%) - var(--hw-left, 30%)));
+  padding: 0.45rem 1.1rem;
+  border-radius: 12px;
+  background: rgba(10, 7, 24, 0.88);
+  border: 2px solid #ffd34a;
+  color: #ffe9a8;
+  font-size: calc(1.15rem * var(--hs));
+  font-weight: 800;
+  text-align: center;
+  opacity: 0;
+}
+.ghud-call.shown {
+  opacity: 1;
+}
+.ghud-call.need {
+  border-color: #5ff3ff;
+  color: #d8fbff;
 }
 .ghud-intro {
   position: absolute;
