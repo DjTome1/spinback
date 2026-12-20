@@ -49,6 +49,7 @@ export function parseOsu(text: string): OsuBeatmap {
   const timingPoints: OsuTimingPoint[] = [];
   const notes: OsuNote[] = [];
   let background: string | undefined;
+  let video: OsuBeatmap['video'];
   let section = '';
   const hitLines: [number, string][] = [];
 
@@ -76,6 +77,9 @@ export function parseOsu(text: string): OsuBeatmap {
         // Background: 0,0,"file.jpg",x,y
         const m = /^0\s*,\s*0\s*,\s*"?([^",]+)"?/.exec(line);
         if (m && background === undefined) background = m[1]!.trim();
+        // Video: Video,start,"file.mp4" (or 1,start,"file.mp4")
+        const v = /^(?:Video|1)\s*,\s*(-?[\d.]+)\s*,\s*"?([^",]+)"?/i.exec(line);
+        if (v && !video) video = { file: v[2]!.trim(), start: Number(v[1]) || 0 };
         break;
       }
       case 'TimingPoints': {
@@ -173,6 +177,7 @@ export function parseOsu(text: string): OsuBeatmap {
     metadata,
     difficulty,
     background,
+    video,
     timingPoints,
     notes,
     warnings,

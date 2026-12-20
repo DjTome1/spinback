@@ -46,7 +46,16 @@ function storedLatency(): AudioContextLatencyCategory {
   return 'interactive';
 }
 
-export class AudioEngine {
+/** What the 3D show needs to follow the music (the engine itself is one). */
+export interface MusicTap {
+  readonly analyser: AnalyserNode;
+  lowLevel(): number;
+}
+
+/** The beats are found below this. */
+const LOWS_HZ = 130;
+
+export class AudioEngine implements MusicTap {
   readonly ctx: AudioContext;
   private readonly master: GainNode;
   // The song's own nodes, new for every `play()` (see `buildSongChain`).
@@ -57,6 +66,8 @@ export class AudioEngine {
   private knobFilter!: BiquadFilterNode;
   /** Taps the master (song, previews, scratch) for visuals that react to the music. */
   readonly analyser: AnalyserNode;
+  private readonly lows: AnalyserNode;
+  private readonly lowSamples: Float32Array<ArrayBuffer>;
   private knobAmount = 0;
   private faderWrong = false;
   private source: AudioBufferSourceNode | null = null;
@@ -71,6 +82,24 @@ export class AudioEngine {
     this.analyser.fftSize = 512;
     this.analyser.smoothingTimeConstant = 0.75;
     this.master.connect(this.analyser);
+    this.lows = this.ctx.createAnalyser();
+    this.lows.fftSize = 1024;
+    this.lowSamples = new Float32Array(new ArrayBuffer(this.lows.fftSize * 4));
+    const low = [0, 1].map(() => {
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = LOWS_HZ;
+      return f;
+    });
+    this.master.connect(low[0]!).connect(low[1]!).connect(this.lows);
+  }
+
+  /** Level (RMS) of the low frequencies in the last ~20 ms: the analyser's bins saturate. */
+  lowLevel(): number {
+    this.lows.getFloatTimeDomainData(this.lowSamples);
+    let sum = 0;
+    for (const v of this.lowSamples) sum += v * v;
+    return Math.sqrt(sum / this.lowSamples.length);
   }
 
   /**

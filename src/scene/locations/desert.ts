@@ -64,6 +64,7 @@ export const desert: LocationDef = {
     exposure: 0.95,
     fog: { color: 0xe59a6c, near: 28, far: 82 },
   },
+  screen: { y: 4.1, z: -6.4, frame: true },
   build(set) {
     set.add(skyDome(['#4a5aa8', '#9a7ab8', '#ee9a88', '#ffbf7a', '#ffe0a0']));
     set.land(0xe2a868, dune, 0xeebb7c);

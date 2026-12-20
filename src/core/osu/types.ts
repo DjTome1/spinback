@@ -52,6 +52,8 @@ export interface OsuBeatmap {
   difficulty: OsuDifficulty;
   /** Background image file name (relative to the beatmap folder), if any. */
   background?: string;
+  /** Background video (relative path) and the song time at which it starts (ms). */
+  video?: { file: string; start: number };
   timingPoints: OsuTimingPoint[];
   /** Sorted by time, then column. */
   notes: OsuNote[];

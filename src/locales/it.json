@@ -1108,6 +1108,7 @@
   "settings.lightSlowerPcs": "Leggera (PC meno potenti)",
   "settings.lookForNewOrChangedMaps": "Cerca mappe nuove o cambiate (succede anche a ogni avvio)",
   "settings.mapFolders": "Cartelle delle mappe",
+  "settings.mapVideoOnTheScreen": "Video della mappa sullo schermo del locale (se c'è)",
   "settings.measuredInCalibrationMetronome": "Si misura nella Calibrazione (metronomo).",
   "settings.measuredInCalibrationNotes": "Si misura nella Calibrazione (note senza audio).",
   "settings.medium": "Media",

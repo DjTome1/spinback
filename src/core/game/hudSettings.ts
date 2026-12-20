@@ -79,6 +79,8 @@ export interface HudSettings {
   noteSize: number;
   /** A record-scratch sound when a combo of 10+ breaks. */
   feedbackSounds: boolean;
+  /** The video of the map on the venue's screen. */
+  video: boolean;
 }
 
 export const HUD_SCALE_RANGE = { min: 0.75, max: 1.5, step: 0.05 };
@@ -104,6 +106,7 @@ export const DEFAULT_HUD: HudSettings = {
   camera: 'standard',
   noteSize: 1,
   feedbackSounds: true,
+  video: true,
 };
 
 const num = (v: unknown, def: number, min: number, max: number) =>
@@ -129,5 +132,6 @@ export function normalizeHud(raw: unknown): HudSettings {
     camera: pick(o.camera, CAMERA_VIEWS, d.camera),
     noteSize: num(o.noteSize, d.noteSize, NOTE_SIZE_RANGE.min, NOTE_SIZE_RANGE.max),
     feedbackSounds: bool(o.feedbackSounds, d.feedbackSounds),
+    video: bool(o.video, d.video),
   };
 }

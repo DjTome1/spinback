@@ -69,6 +69,7 @@ perso un segnaposto.
   genera scratch e movimenti del crossfader dai pattern e dall'audio.
 - Selezione delle canzoni come cassa di dischi o griglia, con ricerca, filtri e ordinamento.
 - Crossfader che sposta le corsie, euphoria, combo, moltiplicatore, risultati e record.
+- Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
 - Editor per ritoccare i chart generati.

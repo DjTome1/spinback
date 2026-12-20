@@ -5,11 +5,13 @@
  */
 import * as THREE from 'three';
 import type { DeckId, DjId, LocationId } from '../core/progress/cosmetics';
+import { BeatPulse } from '../core/audio/beatPulse';
 import { Booth } from './booth';
 import { buildDj, type DjModel } from './dj';
 import { LOCATIONS } from './locations';
 import { SetBuilder, type ShowFrame } from './set';
 import { disposeTree } from './toy';
+import { VideoScreen } from './videoScreen';
 
 export interface ShowLook {
   dj: DjId;
@@ -37,6 +39,17 @@ export interface ShowLevels {
   mid: number;
   high: number;
   spectrum: Uint8Array | null;
+  /** Level of the low frequencies (`AudioEngine.lowLevel`): beats and speakers. */
+  low: number;
+}
+
+/** What the player does, shown on the booth. */
+export interface ShowHands {
+  euphoria?: boolean;
+  /** Crossfader 0..1 (null = no controller). */
+  fader?: number | null;
+  /** The video of the map has a picture to show now. */
+  video?: boolean;
 }
 
 export class Show {
@@ -47,9 +60,8 @@ export class Show {
   private dj: DjModel;
   private readonly hemi = new THREE.HemisphereLight();
   private readonly sun = new THREE.DirectionalLight();
-  private bassEnv = 0;
-  private beat = 0;
-  private lastBeatAt = -10;
+  private readonly pulse = new BeatPulse();
+  private screen: VideoScreen | null = null;
 
   constructor(
     private readonly game: boolean,
@@ -137,13 +149,16 @@ export class Show {
     this.buildLocation();
   }
 
-  update(dt: number, t: number, lv: ShowLevels, euphoria = false) {
-    // A crude beat detector on the bass: a jump over its envelope.
-    if (lv.bass > this.bassEnv * 1.25 + 0.08 && t - this.lastBeatAt > 0.25) {
-      this.lastBeatAt = t;
-      this.beat++;
-    }
-    this.bassEnv += (lv.bass - this.bassEnv) * Math.min(1, dt * 6);
+  /** Puts the video of the map (already loaded) on the location's screen. */
+  setVideo(video: HTMLVideoElement) {
+    this.screen = new VideoScreen(video, LOCATIONS[this.look.location].screen, this.set.ground);
+    this.scene.add(this.screen.group);
+  }
+
+  update(dt: number, t: number, lv: ShowLevels, hands: ShowHands = {}) {
+    const { pulse } = this;
+    const euphoria = hands.euphoria ?? false;
+    pulse.update(dt, lv.low);
     const palette = this.look.palette.length > 0 ? this.look.palette : DEFAULT_LOOK.palette;
     const f: ShowFrame = {
       dt,
@@ -152,13 +167,16 @@ export class Show {
       mid: lv.mid,
       high: lv.high,
       spectrum: lv.spectrum,
-      punch: Math.exp(-(t - this.lastBeatAt) * 6),
-      beat: this.beat,
+      punch: pulse.punch,
+      thump: pulse.thump,
+      fader: hands.fader ?? null,
+      beat: pulse.beat,
       euphoria,
       palette: euphoria ? EUPHORIA_PALETTE : palette,
     };
     this.set.update(f);
     this.booth.update(f);
+    this.screen?.update(dt, hands.video ?? false, f.punch);
     this.dj.update(t, f.punch, Math.min(1, lv.bass * 1.4), euphoria);
   }
 

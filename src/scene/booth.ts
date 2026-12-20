@@ -6,6 +6,10 @@ import type { ShowFrame } from './set';
 import { ball, Batch, box, disposeTree, matte, puck } from './toy';
 
 const VU = 10;
+/** The crossfader's slot on the mixer: centre and half travel. */
+const FADER_X = 1.55;
+const FADER_TRAVEL = 0.54;
+const CONE_Z = 0.79;
 
 export class Booth {
   readonly group = new THREE.Group();
@@ -15,6 +19,7 @@ export class Booth {
   private readonly knobs: THREE.Mesh[] = [];
   private readonly vu: THREE.InstancedMesh;
   private readonly cones: THREE.Object3D[] = [];
+  private readonly cabinets: THREE.Object3D[] = [];
   private readonly color = new THREE.Color();
   /** Light strips: main accent, second, third. */
   private readonly accents = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ fog: false }));
@@ -46,7 +51,7 @@ export class Booth {
       g.add(knob);
     }
     this.fader = new Batch().add(box(0.2, 0.16, 0.3, 0.05, 3), 0xffc94a).mesh();
-    this.fader.position.set(1.55, 1.63, 0.75);
+    this.fader.position.set(FADER_X, 1.63, 0.75);
     g.add(this.fader);
     this.vu = new THREE.InstancedMesh(
       box(0.13, 0.05, 0.08, 0.02),
@@ -85,16 +90,17 @@ export class Booth {
       ] as const) {
         const ring = new THREE.TorusGeometry(r + 0.06, 0.055, 10, 32);
         const rim = new THREE.Mesh(ring, this.accents[2]);
-        rim.position.set(0, y, 0.79);
+        rim.position.set(0, y, CONE_Z);
         s.add(rim);
         const cone = new Batch()
           .add(puck(r, r, 0.1, 28, 0.04), 0xf3e6d2, 0, 0, 0, { rx: Math.PI / 2, shade: 0.9 })
           .add(ball(r * 0.4, 18), 0x6d4f8f, 0, 0, 0.04, { s: [1, 1, 0.6] })
           .mesh();
-        cone.position.set(0, y, 0.79);
+        cone.position.set(0, y, CONE_Z);
         this.cones.push(cone);
         s.add(cone);
       }
+      this.cabinets.push(s);
       this.group.add(s);
     }
   }
@@ -121,7 +127,10 @@ export class Booth {
 
   update(f: ShowFrame) {
     this.deck.platter.rotation.y -= f.dt * (3.49 + f.mid * 2);
-    this.fader.position.x = 1.55 + Math.sin(f.t * 0.9) * 0.45 * (0.4 + f.mid);
+    // The player's crossfader; without a controller it plays by itself.
+    const to = f.fader === null ? Math.sin(f.t * 0.9) * 0.8 * (0.4 + f.mid) : f.fader * 2 - 1;
+    const at = this.fader.position;
+    at.x += (FADER_X + to * FADER_TRAVEL - at.x) * Math.min(1, f.dt * 30);
     this.knobs.forEach((k, i) => (k.rotation.y = Math.sin(f.t * (0.4 + i * 0.13)) * 1.5));
     const lit = Math.round((0.2 + f.mid * 1.3) * VU);
     for (let i = 0; i < VU; i++) {
@@ -132,7 +141,13 @@ export class Booth {
     this.accents.forEach((m, i) =>
       m.color.set(this.accentColors[i]!).multiplyScalar(0.8 + f.punch * 0.5),
     );
-    const push = 1 + f.punch * 0.08 + f.bass * 0.05;
-    for (const c of this.cones) c.scale.set(push, push, 1 + f.punch * 0.8);
+    // Cones jump out with the bass, the cabinets bounce on the beat.
+    const push = 0.88 + f.thump * 0.24;
+    for (const c of this.cones) {
+      c.scale.set(push, push, 1 + f.thump);
+      c.position.z = CONE_Z + f.thump * 0.16;
+    }
+    for (const s of this.cabinets)
+      s.scale.set(1 - f.punch * 0.025, 1 + f.punch * 0.05, 1 - f.punch * 0.025);
   }
 }

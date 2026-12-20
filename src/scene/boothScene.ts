@@ -6,6 +6,8 @@
  */
 import * as THREE from 'three';
 import { getAudioEngine } from '../audio/engine';
+import { normalizeCalibration } from '../core/controller/calibration';
+import { getController } from '../input/controller';
 import { DEFAULT_LOOK, Show, type ShowLook } from './show';
 
 export type CameraPreset =
@@ -39,6 +41,14 @@ const PRESETS: Record<CameraPreset, Preset> = {
   'custom-booth': { pos: [1, 4, 12.5], target: [0, 1.9, -1], shift: 0.27 },
 };
 const MOVE_S = 1.4;
+
+/** The real crossfader, as the player sees it (mirrored for left-handed players). */
+function playerFader(): number | null {
+  const c = getController();
+  if (c.state.status !== 'connected' || c.fader === null) return null;
+  const { lefty } = normalizeCalibration(c.state.profile?.calibration);
+  return lefty ? 1 - c.fader : c.fader;
+}
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -182,12 +192,18 @@ export class BoothScene {
     // A slow breath when nothing is playing, so the scene never freezes.
     const idle = 0.12 * (0.5 + 0.5 * Math.sin(time * 2.1));
     const { bass, mid, high } = this.level;
-    this.show.update(dt, time, {
-      bass: Math.max(bass, idle),
-      mid,
-      high,
-      spectrum: bass + mid > 0.01 ? this.freq : null,
-    });
+    this.show.update(
+      dt,
+      time,
+      {
+        bass: Math.max(bass, idle),
+        mid,
+        high,
+        spectrum: bass + mid > 0.01 ? this.freq : null,
+        low: getAudioEngine().lowLevel(),
+      },
+      { fader: playerFader() },
+    );
     this.renderer.render(this.show.scene, this.camera);
   };
 

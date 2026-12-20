@@ -11,10 +11,10 @@ import type { AddResult, Attempt } from '../../core/progress/records';
 import { getMapStats } from '../../library/mapStatsService';
 import { currentPlayer, recordFinishedPlay, type PlayOutcome } from '../../progress/playerStore';
 import { attemptFromResult, recordPlay } from '../../progress/recordStore';
-import { GameSession, type GameResult } from '../../game/session';
+import { GameSession, type GameResult, type SessionChart } from '../../game/session';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
-import { loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
+import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
 import { ResultsView } from './ResultsView';
 
 interface Props {
@@ -80,7 +80,7 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
     let cancelled = false;
     let created: GameSession | null = null;
     setPaused(false);
-    const chart = {
+    const chart: SessionChart = {
       buffer: game.buffer,
       notes: game.chart.notes,
       scratches: game.chart.scratches,
@@ -102,6 +102,9 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
         ],
       },
     };
+    const video = game.map.video;
+    if (video)
+      chart.video = { path: joinPath(dirOf(game.osuPath), video.file), startMs: video.start };
     GameSession.start(
       host.current,
       chart,

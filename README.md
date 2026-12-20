@@ -70,6 +70,7 @@ placeholder got lost.
   generates scratches and crossfader moves from the patterns and the audio.
 - Song selection as a crate of records or a grid, with search, filters and sorting.
 - Crossfader that moves the lanes, euphoria, combos, multiplier, results and records.
+- The video of the map (mp4) plays on the venue's big screen, behind the DJ.
 - Interactive tutorial and calibration of the turntable, audio and video delay.
 - Career with levels, achievements and things to unlock: DJs, turntables, places, buttons.
 - Editor to adjust the generated charts.

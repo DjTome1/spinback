@@ -36,6 +36,7 @@ import { getController } from '../input/controller';
 import type { HidMessage } from '../input/hidBridge';
 import { laneOf, mergeInputs, type InputEvent, type InputSource } from '../input/inputSource';
 import { KeyboardInput } from '../input/keyboard';
+import { SongVideo, type VideoSource } from './songVideo';
 import { TurntableInput } from '../input/turntable';
 import type { GameLook } from '../core/progress/cosmetics';
 import { Highway, type HighwaySegment } from './highway';
@@ -70,6 +71,8 @@ export interface SessionChart {
   startMs?: number;
   /** Song card and HUD title. */
   info?: HudInfo;
+  /** The video of the map, shown in the venue. */
+  video?: VideoSource;
   /** Plays itself (tutorial demonstrations). */
   demo?: boolean;
 }
@@ -184,6 +187,7 @@ export class GameSession {
     chart: SessionChart,
     private settings: GameSettings,
     private readonly cb: SessionCallbacks,
+    private readonly video: SongVideo | null,
     look?: GameLook,
   ) {
     this.chart = chart.startMs !== undefined ? chartFrom(chart, chart.startMs) : chart;
@@ -243,12 +247,17 @@ export class GameSession {
     cb: SessionCallbacks,
     look?: GameLook,
   ): Promise<GameSession> {
+    // The video needs the venue behind the track (graphic effects on).
+    const { video: wanted, effects } = settings.hud;
+    const video =
+      chart.video && wanted && effects !== 'off' ? await SongVideo.open(chart.video) : null;
     const highway = await Highway.create(host, {
       hud: settings.hud,
-      analyser: getAudioEngine().analyser,
+      music: getAudioEngine(),
+      video,
       ...(look ? { look } : {}),
     });
-    const s = new GameSession(highway, host, chart, settings, cb, look);
+    const s = new GameSession(highway, host, chart, settings, cb, video, look);
     await s.begin();
     return s;
   }
@@ -636,6 +645,7 @@ export class GameSession {
     const wrong = !this.paused && !this.finished && this.faderJudge.isWrong(now);
     this.engine.setFaderWrong(wrong);
     this.engine.setKnobFilter(this.paused || this.finished ? 0 : this.effects.filterAmount(now));
+    this.video?.sync(now, this.engine.running && !this.paused && !this.destroyed);
     this.highway.setFaderPosition(this.faderValue, this.zone ?? 'C', wrong);
     // Drawn ahead/behind the judged time by the visual offset (calibration).
     const euphoriaRemaining = this.euphoria.remaining(now);
@@ -715,6 +725,7 @@ export class GameSession {
     this.voice?.destroy();
     void this.engine.resume();
     this.highway.destroy();
+    this.video?.destroy();
     this.hud.destroy();
   }
 }

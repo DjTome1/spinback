@@ -15,6 +15,7 @@
  * frame does not grow with the chart.
  */
 import * as THREE from 'three';
+import type { MusicTap } from '../audio/engine';
 import type { FaderPos, TimingEntry } from '../core/chart/types';
 import type { PlayFader } from '../core/game/fader';
 import {
@@ -39,6 +40,7 @@ import { buildRecord, DECKS } from '../scene/deck';
 import { DEFAULT_LOOK, Show } from '../scene/show';
 import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from '../scene/toy';
 import { Pad } from './pads';
+import type { SongVideo } from './songVideo';
 
 export interface HighwaySegment {
   start: number;
@@ -59,8 +61,10 @@ export interface HighwayOptions {
   hud?: HudSettings;
   /** The player's cosmetics; what is missing takes the default. */
   look?: Partial<GameLook>;
-  /** Music analyser for the show and the light pulses. */
-  analyser?: AnalyserNode;
+  /** The music, for the show and the light pulses. */
+  music?: MusicTap;
+  /** The video of the map, for the venue's screen. */
+  video?: SongVideo | null;
 }
 
 // --- geometry of the track (world units; the hit line is at z = 0, the far end at -LENGTH)
@@ -153,6 +157,7 @@ const EUPHORIA_COLOR = 0x5ff3ff;
 /** Notes of a euphoria phrase that is still clean. */
 const EUPHORIA_NOTE = 0xeef6ff;
 const WHITE = new THREE.Color(0xffffff);
+const EDGE_BASE = new THREE.Color(0x32284a);
 /** Scratch chevrons lean back by this much (rad) to face the camera. */
 const STROKE_TILT = 0.95;
 const EFFECT_COLOR = 0xb57bff;
@@ -162,6 +167,8 @@ const RAIL_COLORS = [0x6b6488, 0x3ddc84, 0xffd34a, 0xff4fb0];
 const FLASH_MS = 180;
 const MISS_FLASH_MS = 260;
 const MISSED_DIM = 0.3;
+/** A lane after a miss, until the next hit on it. */
+const DEAD_COLOR = new THREE.Color(0x57545f);
 
 const CAP = {
   notes: 320,
@@ -374,7 +381,8 @@ export class Highway {
   private readonly hud: HudSettings;
   private readonly look: Partial<GameLook>;
   private readonly colors: readonly [number, number, number];
-  private readonly analyser: AnalyserNode | null;
+  private readonly music: MusicTap | null;
+  private readonly video: SongVideo | null;
   private readonly freq: Uint8Array<ArrayBuffer> | null;
   private readonly ro: ResizeObserver;
   private raf = 0;
@@ -436,6 +444,11 @@ export class Highway {
   private readonly tmpColor = new THREE.Color();
   private readonly trackMat: THREE.MeshStandardMaterial;
   private readonly neon: THREE.MeshBasicMaterial[] = [];
+  private readonly glows: THREE.MeshBasicMaterial[] = [];
+  private readonly edges: THREE.MeshBasicMaterial[] = [];
+  /** Lanes gone dead after a miss (grey until the next hit on them), and how grey they are. */
+  private readonly dead = [false, false, false];
+  private readonly grey = [0, 0, 0];
   private readonly show: Show | null = null;
   private readonly showCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 220);
   private readonly showLook = new THREE.Vector3();
@@ -456,8 +469,9 @@ export class Highway {
     this.colors = PALETTE_COLORS[this.hud.laneColors];
     this.noteScale = this.hud.noteSize;
     this.fx = this.hud.effects === 'full' ? 1 : this.hud.effects === 'reduced' ? 0.45 : 0;
-    this.analyser = this.fx > 0 ? (opts.analyser ?? null) : null;
-    this.freq = this.analyser ? new Uint8Array(this.analyser.frequencyBinCount) : null;
+    this.music = this.fx > 0 ? (opts.music ?? null) : null;
+    this.video = opts.video ?? null;
+    this.freq = this.music ? new Uint8Array(this.music.analyser.frequencyBinCount) : null;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -485,6 +499,7 @@ export class Highway {
         palette,
         accents: palette,
       });
+      if (this.video) this.show.setVideo(this.video.element);
       // The set does not move: its shadows are drawn once.
       this.renderer.shadowMap.enabled = full;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -517,9 +532,8 @@ export class Highway {
     for (let l = 0; l < 3; l++) {
       const bed = new THREE.Mesh(bedGeo, this.trackMat);
       bed.position.set(laneX(l), -0.03, -(LENGTH + 3) / 2 + 0.5);
-      const line = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(this.colors[l]!).lerp(new THREE.Color(0x32284a), 0.45),
-      });
+      const line = new THREE.MeshBasicMaterial({ color: this.edgeColor(l) });
+      this.edges.push(line);
       for (const side of [-1, 1]) {
         const edge = new THREE.Mesh(edgeGeo, line);
         edge.position.set(laneX(l) + side * 0.47, 0.005, -(LENGTH + 3) / 2 + 0.5);
@@ -562,17 +576,16 @@ export class Highway {
       );
       line.position.set(laneX(l), 0.008, -(LENGTH + 3) / 2 + 0.5);
       this.scene.add(line);
-      const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.55, LENGTH + 3, 1, LANE_SEGS),
-        new THREE.MeshBasicMaterial({
-          color: this.colors[l],
-          map: glowTex,
-          transparent: true,
-          opacity: 0.32,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: this.colors[l],
+        map: glowTex,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.glows.push(glowMat);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.55, LENGTH + 3, 1, LANE_SEGS), glowMat);
       glow.rotation.x = -Math.PI / 2;
       glow.position.set(laneX(l), 0.006, -(LENGTH + 3) / 2 + 0.5);
       this.scene.add(glow);
@@ -802,6 +815,10 @@ export class Highway {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  private edgeColor(lane: number): THREE.Color {
+    return this.tmpColor.set(this.colors[lane]!).lerp(EDGE_BASE, 0.45);
+  }
+
   static async create(host: HTMLElement, opts: HighwayOptions = {}): Promise<Highway> {
     const highway = new Highway(host, opts);
     // The first drawing compiles every shader: do it now, before the song is scheduled.
@@ -904,15 +921,18 @@ export class Highway {
   laneHit(lane: number, grade: 'perfect' | 'great' | 'good' | 'hold' = 'great') {
     if (lane < 0 || lane > 2) return;
     this.flashUntil[lane] = performance.now() + FLASH_MS;
+    this.dead[lane] = false;
     const n = { perfect: 16, great: 11, good: 6, hold: 8 }[grade];
     this.burst(this.padX(lane), 0.15, 0, this.colors[lane]!, Math.round(n * this.fx));
   }
 
-  /** A miss on `lane` (−1 = not a lane: the whole track). */
+  /** A miss on `lane`: it goes grey until the next hit (−1 = not a lane: the track flashes). */
   laneMiss(lane: number) {
     const until = performance.now() + MISS_FLASH_MS;
-    if (lane >= 0 && lane <= 2) this.missUntil[lane] = until;
-    else this.missUntil.fill(until);
+    if (lane >= 0 && lane <= 2) {
+      this.missUntil[lane] = until;
+      this.dead[lane] = true;
+    } else this.missUntil.fill(until);
   }
 
   /** Sparks along the hit line (euphoria start, perfect scratch segment…). */
@@ -966,9 +986,9 @@ export class Highway {
     let mid = 0;
     let high = 0;
     const euph = state.euphoriaRemaining > 0;
-    if (this.analyser && this.freq) {
+    if (this.music && this.freq) {
       const f = this.freq;
-      this.analyser.getByteFrequencyData(f);
+      this.music.analyser.getByteFrequencyData(f);
       const avg = (a: number, b: number) => {
         let sum = 0;
         for (let i = a; i < b; i++) sum += f[i]!;
@@ -978,7 +998,12 @@ export class Highway {
       mid = avg(10, 60);
       high = avg(80, 200);
     }
-    this.show?.update(dt, perf / 1000, { bass, mid, high, spectrum: this.freq }, euph);
+    this.show?.update(
+      dt,
+      perf / 1000,
+      { bass, mid, high, spectrum: this.freq, low: this.music?.lowLevel() ?? 0 },
+      { euphoria: euph, fader: this.faderValue, video: this.video?.visible ?? false },
+    );
     const drift = Math.sin(perf / 4100) * 0.35;
     this.showCamera.position.x = drift;
     this.showCamera.lookAt(drift * 0.4, this.showLook.y, this.showLook.z);
@@ -1004,16 +1029,24 @@ export class Highway {
     for (let l = 0; l < 3; l++) {
       const flashLeft = Math.max(0, this.flashUntil[l]! - perf) / FLASH_MS;
       const missLeft = Math.max(0, this.missUntil[l]! - perf) / MISS_FLASH_MS;
-      this.pads[l]!.update(dt, pressed[l] ?? false, flashLeft);
+      // Grey comes in behind the red flash; a hit brings the colour back at once.
+      const grey = this.dead[l]
+        ? this.grey[l]! + (1 - this.grey[l]!) * Math.min(1, dt * 14)
+        : this.grey[l]! * Math.exp(-dt * 30);
+      this.grey[l] = grey;
+      this.pads[l]!.update(dt, pressed[l] ?? false, flashLeft, grey);
+      this.edges[l]!.color.copy(this.edgeColor(l)).lerp(DEAD_COLOR, grey);
+      this.glows[l]!.opacity = 0.32 * (1 - grey);
       this.pads[l]!.group.position.x = this.flashes[l]!.position.x = this.padX(l);
       (this.flashes[l]!.material as THREE.MeshBasicMaterial).opacity =
         0.75 * flashLeft * Math.max(0.35, this.fx);
       const tint = this.laneTints[l]!;
       tint.color.set(missLeft > 0 ? MISS_COLOR : this.colors[l]!);
-      tint.opacity = missLeft > 0 ? 0.06 + 0.22 * missLeft : 0.06;
-      this.neon[l]!.color.set(
-        missLeft > 0 ? MISS_COLOR : euph ? EUPHORIA_COLOR : this.colors[l]!,
-      ).multiplyScalar(pressed[l] ? 1.25 : 0.85 + 0.3 * kick);
+      tint.opacity = missLeft > 0 ? 0.06 + 0.22 * missLeft : 0.06 * (1 - grey);
+      this.neon[l]!.color.set(euph ? EUPHORIA_COLOR : this.colors[l]!)
+        .lerp(DEAD_COLOR, grey)
+        .multiplyScalar(pressed[l] ? 1.25 : 0.85 + 0.3 * kick);
+      if (missLeft > 0) this.neon[l]!.color.set(MISS_COLOR);
     }
     this.record.rotation.y -= dt * (1.1 + this.platterRate * 16);
 

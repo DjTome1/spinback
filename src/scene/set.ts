@@ -15,6 +15,7 @@ import {
   seeded,
   unlit,
 } from './toy';
+import type { ScreenPlace } from './videoScreen';
 
 /** Music and time, the same for everything that moves. */
 export interface ShowFrame {
@@ -28,6 +29,10 @@ export interface ShowFrame {
   spectrum: Uint8Array | null;
   /** 1 on a beat, then decays. */
   punch: number;
+  /** 0..1, how far the bass pushes the speakers. */
+  thump: number;
+  /** The player's crossfader 0..1, or null without a controller. */
+  fader: number | null;
   /** Beats counted so far (colours rotate with it). */
   beat: number;
   euphoria: boolean;
@@ -48,6 +53,8 @@ export interface LocationLight {
 
 export interface LocationDef {
   light: LocationLight;
+  /** Where the video of the map is shown in game. */
+  screen: ScreenPlace;
   build(set: SetBuilder): void;
 }
 

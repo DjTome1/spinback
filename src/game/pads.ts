@@ -14,6 +14,7 @@ interface PadParts {
 
 const DARK = 0x2a2338;
 const CREAM = 0xf3e6d2;
+const GREY = new THREE.Color(0x5c5a66);
 /** How far a pad sinks; with its rest height it always stays above the track. */
 const TRAVEL = 0.045;
 const REST_Y = 0.07;
@@ -75,11 +76,16 @@ export class Pad {
     this.group.scale.set(scale, 1, scale);
   }
 
-  /** `flash` 0..1 = a note just hit here. */
-  update(dt: number, pressed: boolean, flash: number) {
+  /** `flash` 0..1 = a note just hit here; `grey` 0..1 = the lane went dead (a miss). */
+  update(dt: number, pressed: boolean, flash: number, grey = 0) {
     this.down += ((pressed ? 1 : 0) - this.down) * Math.min(1, dt * 40);
     this.cap.position.y = REST_Y + 0.02 - this.down * TRAVEL;
-    this.capMat.emissiveIntensity = Math.min(1, (pressed ? 0.55 : 0.05) + flash * 0.6);
-    this.lightMat.color.set(this.color).multiplyScalar(pressed ? 1.35 : 0.8 + flash * 0.5);
+    this.capMat.color.set(this.color).lerp(GREY, grey * 0.8);
+    this.capMat.emissiveIntensity =
+      Math.min(1, (pressed ? 0.55 : 0.05) + flash * 0.6) * (1 - grey * 0.7);
+    this.lightMat.color
+      .set(this.color)
+      .lerp(GREY, grey)
+      .multiplyScalar(pressed ? 1.35 : 0.8 + flash * 0.5);
   }
 }

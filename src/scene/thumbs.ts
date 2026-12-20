@@ -19,7 +19,7 @@ export type ThumbSpec =
 
 const W = 264;
 const H = 168;
-const SILENCE = { bass: 0.3, mid: 0.4, high: 0.3, spectrum: null };
+const SILENCE = { bass: 0.3, mid: 0.4, high: 0.3, spectrum: null, low: 0 };
 const done = new Map<string, string>();
 const waiting = new Map<string, { spec: ThumbSpec; ready: ((url: string) => void)[] }>();
 let renderer: THREE.WebGLRenderer | null = null;

@@ -58,6 +58,8 @@ export function joinPath(folder: string, file: string): string {
   return folder.replace(/[\\/]+$/, '') + sep + file.replace(/[\\/]/g, sep);
 }
 
+export const dirOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '');
+
 /** The profile a request means ('auto' resolved from the original density). */
 export function resolveProfile(map: OsuBeatmap, req: PlayRequest): Profile {
   return req.profile === 'auto'

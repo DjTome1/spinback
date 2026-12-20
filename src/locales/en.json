@@ -1108,6 +1108,7 @@
   "settings.lightSlowerPcs": "Light (slower PCs)",
   "settings.lookForNewOrChangedMaps": "Look for new or changed maps (also done at every start)",
   "settings.mapFolders": "Map folders",
+  "settings.mapVideoOnTheScreen": "Map video on the venue's screen (if it has one)",
   "settings.measuredInCalibrationMetronome": "Measured in Calibration (metronome).",
   "settings.measuredInCalibrationNotes": "Measured in Calibration (notes without audio).",
   "settings.medium": "Medium",

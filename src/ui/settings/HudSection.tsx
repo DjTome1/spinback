@@ -133,6 +133,15 @@ export function HudSection({
           />
           {tr('settings.soundWhenAComboOf10')}
         </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={hud.video}
+            disabled={hud.effects === 'off'}
+            onChange={(e) => set({ video: e.currentTarget.checked })}
+          />
+          {tr('settings.mapVideoOnTheScreen')}
+        </label>
       </div>
       <p class="muted small">{tr('settings.shownWhileYouPlay')}</p>
       <div class="hud-show">

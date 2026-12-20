@@ -57,8 +57,7 @@ export function TrackPreview({ hud }: { hud: HudSettings }) {
       scale: 0.72,
       show: { ...hud.show, score: true, combo: true, multiplier: true, hints: false, fps: false },
     };
-    const analyser = getAudioEngine().analyser;
-    void Highway.create(host.current!, { hud: settings, look, analyser })
+    void Highway.create(host.current!, { hud: settings, look, music: getAudioEngine() })
       .then((hw) => {
         if (gone) return hw.destroy();
         const info = {
