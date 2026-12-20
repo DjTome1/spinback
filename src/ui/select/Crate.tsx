@@ -6,6 +6,7 @@
 import { tr } from '../../core/i18n';
 import type { SongGroup } from '../../core/library/songs';
 import { useCover } from './covers';
+import { VideoIcon } from './VideoIcon';
 
 const VISIBLE = 5;
 
@@ -32,6 +33,7 @@ export function SleeveFace({ song }: { song: SongGroup }) {
         {cats.map((c) => (
           <i key={c} class={`dot cat-${c}`} />
         ))}
+        {song.diffs.some((d) => d.hasVideo) && <VideoIcon />}
       </span>
       {best && (
         <span class={`sleeve-grade grade-${best.grade}`} title={tr('select.yourBestGrade')}>

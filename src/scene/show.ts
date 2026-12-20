@@ -48,6 +48,8 @@ export interface ShowHands {
   euphoria?: boolean;
   /** Crossfader 0..1 (null = no controller). */
   fader?: number | null;
+  /** Green, red and blue buttons held. */
+  buttons?: readonly boolean[];
   /** The video of the map has a picture to show now. */
   video?: boolean;
 }
@@ -149,8 +151,14 @@ export class Show {
     this.buildLocation();
   }
 
-  /** Puts the video of the map (already loaded) on the location's screen. */
-  setVideo(video: HTMLVideoElement) {
+  /** Puts the video of the map (already loaded) on the location's screen; null = takes it off. */
+  setVideo(video: HTMLVideoElement | null) {
+    if (this.screen) {
+      this.scene.remove(this.screen.group);
+      disposeTree(this.screen.group);
+      this.screen = null;
+    }
+    if (!video) return;
     this.screen = new VideoScreen(video, LOCATIONS[this.look.location].screen, this.set.ground);
     this.scene.add(this.screen.group);
   }
@@ -170,6 +178,7 @@ export class Show {
       punch: pulse.punch,
       thump: pulse.thump,
       fader: hands.fader ?? null,
+      buttons: hands.buttons ?? [],
       beat: pulse.beat,
       euphoria,
       palette: euphoria ? EUPHORIA_PALETTE : palette,

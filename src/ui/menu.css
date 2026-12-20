@@ -612,6 +612,26 @@ kbd {
   background: var(--cat);
   box-shadow: 0 0 8px var(--cat);
 }
+.video-icon {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.3rem;
+  border-radius: 4px;
+  background: rgba(8, 5, 18, 0.78);
+}
+.video-icon svg {
+  width: 1.15rem;
+  height: 0.8rem;
+  fill: #fff;
+}
+.sleeve-cats .video-icon {
+  margin: -0.28rem 0 0 0.15rem;
+}
+.details-cover .video-icon {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+}
 .sleeve-grade {
   position: absolute;
   top: 0.4rem;

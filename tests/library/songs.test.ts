@@ -24,6 +24,7 @@ const item = (id: string, songId: string, title: string, artist: string, bpm = 1
   noteCount: 500,
   lengthMs: 120000,
   inArchive: false,
+  hasVideo: false,
   background: null,
   audioFilename: 'a.mp3',
   previewTime: -1,

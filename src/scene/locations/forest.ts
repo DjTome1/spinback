@@ -32,7 +32,7 @@ export const forest: LocationDef = {
     exposure: 1,
     fog: { color: 0x6b5a86, near: 24, far: 74 },
   },
-  screen: { y: 4.1, z: -6.4, frame: true },
+  screen: { y: 4.1, z: -6.4 },
   build(set) {
     set.add(skyDome(['#232a5c', '#4c4a8c', '#9a6a9a', '#e8956f', '#ffc98a']));
     set.land(0x5f8f4e, hill, 0x78a457);

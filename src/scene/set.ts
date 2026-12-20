@@ -33,6 +33,8 @@ export interface ShowFrame {
   thump: number;
   /** The player's crossfader 0..1, or null without a controller. */
   fader: number | null;
+  /** The player's green, red and blue buttons held now. */
+  buttons: readonly boolean[];
   /** Beats counted so far (colours rotate with it). */
   beat: number;
   euphoria: boolean;

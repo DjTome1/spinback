@@ -3,6 +3,7 @@ import { rich } from '../rich';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPreview } from '../../audio/preview';
 import type { GameSettings } from '../../core/game/settings';
+import { isPlayableVideo } from '../../core/game/videoSync';
 import { categoryOf } from '../../core/convert/params';
 import { maniaStarRating } from '../../core/osu/starRating';
 import { gameLookOf } from '../../core/progress/cosmetics';
@@ -184,6 +185,17 @@ export function GameScreen({ request, preloaded, settings, onSettings, onExit }:
                 session.current?.setVolume(volume, scratchVolume);
                 onSettings({ volume, scratchVolume });
               }}
+              video={
+                game?.map.video &&
+                isPlayableVideo(game.map.video.file) &&
+                settings.hud.effects !== 'off'
+                  ? settings.hud.video
+                  : null
+              }
+              onVideo={(video) => {
+                void session.current?.setVideo(video);
+                onSettings({ hud: { ...settings.hud, video } });
+              }}
               onResume={() => session.current?.setPaused(false)}
               onRestart={restart}
               onExit={onExit}
@@ -259,6 +271,9 @@ function PauseMenu(props: {
   volume: number;
   scratchVolume: number;
   onVolume: (volume: number, scratchVolume: number) => void;
+  /** Video of the map on or off; null = the map has none. */
+  video: boolean | null;
+  onVideo: (on: boolean) => void;
   onResume: () => void;
   onRestart: () => void;
   onExit: () => void;
@@ -274,6 +289,11 @@ function PauseMenu(props: {
         </button>
         <button onClick={props.onRestart}>{rich('game.restartR')}</button>
         <button onClick={props.onExit}>{rich('game.quitQ')}</button>
+        {props.video !== null && (
+          <button onClick={() => props.onVideo(!props.video)}>
+            {props.video ? tr('game.videoOn') : tr('game.videoOff')}
+          </button>
+        )}
         <VolumeSlider
           label={tr('game.volume')}
           value={props.volume}

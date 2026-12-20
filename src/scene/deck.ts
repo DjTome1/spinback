@@ -137,9 +137,12 @@ export function buildRecord(style: DeckStyle, radius: number, height: number): T
 export interface DeckModel {
   group: THREE.Group;
   platter: THREE.Group;
+  /** The green, red and blue buttons on the record. */
+  buttons: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[];
 }
 
 const LANE_COLORS = [0x2fd17a, 0xff4b5c, 0x3d8bff];
+export const BUTTON_Y = 0.12;
 
 /** The turntable: base 2.6 × 2.2, standing on y = 0. */
 export function buildDeck(id: DeckId): DeckModel {
@@ -172,18 +175,16 @@ export function buildDeck(id: DeckId): DeckModel {
   const vinyl = buildRecord(st, 0.93, 0.04);
   vinyl.position.y = 0.075;
   platter.add(vinyl);
-  const buttons = new Batch();
-  LANE_COLORS.forEach((c, i) => {
+  const buttonGeo = puck(0.105, 0.115, 0.07, 16, 0.03);
+  const buttons = LANE_COLORS.map((color, i) => {
     const a = -0.5 + i * 0.5;
-    buttons.add(
-      puck(0.105, 0.115, 0.07, 16, 0.03),
-      c,
-      Math.cos(a) * 0.66,
-      0.12,
-      Math.sin(a) * 0.66,
-    );
+    const mat = matte({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0 });
+    const button = new THREE.Mesh(buttonGeo, mat);
+    button.position.set(Math.cos(a) * 0.66, BUTTON_Y, Math.sin(a) * 0.66);
+    button.castShadow = true;
+    platter.add(button);
+    return button;
   });
-  platter.add(buttons.mesh({ roughness: 0.4 }));
   group.add(platter);
   if (st.ring !== undefined) {
     const ring = new THREE.Mesh(
@@ -193,5 +194,5 @@ export function buildDeck(id: DeckId): DeckModel {
     ring.position.set(-0.18, 0.33, 0);
     group.add(ring);
   }
-  return { group, platter };
+  return { group, platter, buttons };
 }

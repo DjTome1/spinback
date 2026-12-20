@@ -1,7 +1,7 @@
 /** The DJ booth (M13): desk, turntable, mixer and two speakers; everything moves with the music. */
 import * as THREE from 'three';
 import type { DeckId } from '../core/progress/cosmetics';
-import { buildDeck, type DeckModel } from './deck';
+import { BUTTON_Y, buildDeck, type DeckModel } from './deck';
 import type { ShowFrame } from './set';
 import { ball, Batch, box, disposeTree, matte, puck } from './toy';
 
@@ -127,6 +127,15 @@ export class Booth {
 
   update(f: ShowFrame) {
     this.deck.platter.rotation.y -= f.dt * (3.49 + f.mid * 2);
+    // The player's buttons sink, swell and light up.
+    this.deck.buttons.forEach((b, i) => {
+      const down = f.buttons[i] ? 1 : 0;
+      const m = b.material;
+      m.emissiveIntensity += (down * 1.3 - m.emissiveIntensity) * Math.min(1, f.dt * 25);
+      const k = m.emissiveIntensity / 1.3;
+      b.position.y = BUTTON_Y - k * 0.03;
+      b.scale.set(1 + k * 0.35, 1, 1 + k * 0.35);
+    });
     // The player's crossfader; without a controller it plays by itself.
     const to = f.fader === null ? Math.sin(f.t * 0.9) * 0.8 * (0.4 + f.mid) : f.fader * 2 - 1;
     const at = this.fader.position;

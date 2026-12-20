@@ -20,7 +20,7 @@ export const club: LocationDef = {
     exposure: 1,
     fog: { color: 0x1d1230, near: 26, far: 70 },
   },
-  screen: { y: WALL_Y, z: -8.45, frame: false },
+  screen: { y: WALL_Y, z: -8.45, fill: [COLS * CELL, ROWS * CELL] },
   build(set) {
     set.land(0x46305f, () => 0, 0x54386e);
     set.stage(0x6d4f8f, 0xf3e6d2);

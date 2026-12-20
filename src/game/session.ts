@@ -187,7 +187,7 @@ export class GameSession {
     chart: SessionChart,
     private settings: GameSettings,
     private readonly cb: SessionCallbacks,
-    private readonly video: SongVideo | null,
+    private video: SongVideo | null,
     look?: GameLook,
   ) {
     this.chart = chart.startMs !== undefined ? chartFrom(chart, chart.startMs) : chart;
@@ -530,6 +530,25 @@ export class GameSession {
     this.settings = { ...this.settings, volume, scratchVolume };
     this.engine.setVolume(volume);
     this.voice?.setVolume(scratchVolume);
+  }
+
+  /** Shows or hides the video of the map (pause menu). */
+  async setVideo(on: boolean) {
+    this.settings = { ...this.settings, hud: { ...this.settings.hud, video: on } };
+    if (!on) {
+      this.highway.setVideo(null);
+      this.video?.destroy();
+      this.video = null;
+      return;
+    }
+    if (this.video || !this.chart.video || this.settings.hud.effects === 'off') return;
+    const video = await SongVideo.open(this.chart.video);
+    // Switched off again, opened twice or left meanwhile.
+    if (!video || this.destroyed || this.video || !this.settings.hud.video) video?.destroy();
+    else {
+      this.video = video;
+      this.highway.setVideo(video);
+    }
   }
 
   private readonly onBlur = () => {

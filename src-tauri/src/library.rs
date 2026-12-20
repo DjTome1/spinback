@@ -14,7 +14,7 @@
 use crate::text::msg;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -23,7 +23,9 @@ use std::time::{Instant, UNIX_EPOCH};
 use walkdir::WalkDir;
 
 pub const INDEX_FILE: &str = "library-index.json";
-pub const INDEX_VERSION: u32 = 1;
+pub const INDEX_VERSION: u32 = 2;
+/// Video formats the WebView plays (same list as `videoSync.ts`).
+const VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "webm", "mov"];
 const MANIA_MODE: i64 = 3;
 /// Folder depth searched below each root (Songs/<set>/<file>.osu, plus some nesting).
 const MAX_SCAN_DEPTH: usize = 4;
@@ -67,6 +69,8 @@ pub struct BeatmapEntry {
     pub audio_filename: String,
     pub preview_time: i64,
     pub background: Option<String>,
+    /// The map has a video the app can play, and its file is really there.
+    pub has_video: bool,
     pub bpm_min: f64,
     pub bpm_max: f64,
     /// BPM covering the longest time span.
@@ -137,6 +141,7 @@ pub struct ListItem {
     pub in_archive: bool,
     /// Background image and audio file names (cover and preview in the map selection).
     pub background: Option<String>,
+    pub has_video: bool,
     pub audio_filename: String,
     pub preview_time: i64,
 }
@@ -158,6 +163,7 @@ impl From<&BeatmapEntry> for ListItem {
             length_ms: e.length_ms,
             in_archive: matches!(e.source, Source::Osz { .. }),
             background: e.background.clone(),
+            has_video: e.has_video,
             audio_filename: e.audio_filename.clone(),
             preview_time: e.preview_time,
         }
@@ -190,6 +196,7 @@ pub struct OsuSummary {
     pub mode: i64,
     pub fields: HashMap<String, String>,
     pub background: Option<String>,
+    pub video: Option<String>,
     pub bpm_min: f64,
     pub bpm_max: f64,
     pub bpm_main: f64,
@@ -241,14 +248,19 @@ pub fn summarize_osu(text: &str) -> Option<OsuSummary> {
                 }
             }
             "Events" => {
-                if s.background.is_none() {
-                    let f: Vec<&str> = line.splitn(4, ',').collect();
-                    if f.len() >= 3 && f[0].trim() == "0" && f[1].trim() == "0" {
-                        let name = f[2].trim().trim_matches('"').trim();
-                        if !name.is_empty() {
-                            s.background = Some(name.to_string());
-                        }
-                    }
+                let f: Vec<&str> = line.splitn(4, ',').collect();
+                if f.len() < 3 {
+                    continue;
+                }
+                let name = f[2].trim().trim_matches('"').trim();
+                let kind = f[0].trim();
+                if name.is_empty() {
+                    continue;
+                }
+                if kind == "0" && f[1].trim() == "0" {
+                    s.background.get_or_insert_with(|| name.to_string());
+                } else if kind == "1" || kind.eq_ignore_ascii_case("video") {
+                    s.video.get_or_insert_with(|| name.to_string());
                 }
             }
             "TimingPoints" => {
@@ -326,7 +338,22 @@ fn md5_hex(bytes: &[u8]) -> String {
     format!("{:x}", md5::compute(bytes))
 }
 
-fn entry_from(summary: &OsuSummary, id: String, source: Source, container: &str) -> BeatmapEntry {
+/// The path of the video if the app can play it (lower case, `/` separators).
+fn playable_video(summary: &OsuSummary) -> Option<String> {
+    let rel = safe_relative(summary.video.as_deref()?)?;
+    let name = rel.to_string_lossy().replace('\\', "/").to_lowercase();
+    let ext = name.rsplit('.').next()?;
+    VIDEO_EXTENSIONS.contains(&ext).then_some(name)
+}
+
+/// `has_file` tells whether a file (lower case path) is next to the difficulty.
+fn entry_from(
+    summary: &OsuSummary,
+    id: String,
+    source: Source,
+    container: &str,
+    has_file: impl Fn(&str) -> bool,
+) -> BeatmapEntry {
     let set_id = summary.num("BeatmapSetID", -1.0) as i64;
     let song_id = if set_id > 0 {
         set_id.to_string()
@@ -362,6 +389,7 @@ fn entry_from(summary: &OsuSummary, id: String, source: Source, container: &str)
         audio_filename: summary.get("AudioFilename").to_string(),
         preview_time: summary.num("PreviewTime", -1.0) as i64,
         background: summary.background.clone(),
+        has_video: playable_video(summary).is_some_and(|v| has_file(&v)),
         bpm_min: summary.bpm_min,
         bpm_max: summary.bpm_max,
         bpm_main: summary.bpm_main,
@@ -400,6 +428,8 @@ fn read_osu_file(path: &Path, rec: &mut FileRecord) {
         md5_hex(&bytes),
         Source::Folder { osu_path: p },
         &container,
+        // Windows ignores the case of file names.
+        |name| path.parent().is_some_and(|d| d.join(name).is_file()),
     ));
 }
 
@@ -409,6 +439,10 @@ fn read_osz(path: &Path, rec: &mut FileRecord) {
         let mut zip =
             zip::ZipArchive::new(BufReader::new(file)).map_err(|e| msg("invalidOsz", &[&e]))?;
         let osz = path.to_string_lossy().into_owned();
+        let names: HashSet<String> = zip
+            .file_names()
+            .map(|n| n.replace('\\', "/").to_lowercase())
+            .collect();
         for i in 0..zip.len() {
             let mut f = zip
                 .by_index(i)
@@ -438,6 +472,7 @@ fn read_osz(path: &Path, rec: &mut FileRecord) {
                     entry: name,
                 },
                 &osz,
+                |file| names.contains(file),
             ));
         }
         Ok(())
@@ -879,6 +914,7 @@ mod tests {
                 osu_path: "x".into(),
             },
             "C:/songs/1",
+            |_| false,
         );
         assert_eq!(e.song_id, "22");
         assert_eq!(e.title_unicode, "Song"); // empty unicode → ASCII title
@@ -891,6 +927,7 @@ mod tests {
                 osu_path: "x".into(),
             },
             "C:/songs/1",
+            |_| false,
         );
         assert!(e2.song_id.starts_with('h'));
     }
@@ -922,6 +959,7 @@ mod tests {
                 osu_path: set.join("a.osu").to_string_lossy().into_owned(),
             },
             "x",
+            |_| false,
         );
         assert_eq!(read_map_file(&folder, "sub\\bg.jpg").unwrap(), b"img");
         assert!(read_map_file(&folder, "../secret.txt").is_err());
@@ -938,6 +976,7 @@ mod tests {
                 entry: "a.osu".into(),
             },
             "x",
+            |_| false,
         );
         assert_eq!(read_map_file(&archived, "audio.mp3").unwrap(), b"mp3");
         assert!(read_map_file(&archived, "missing.ogg").is_err());
@@ -995,6 +1034,42 @@ mod tests {
         let json = serde_json::to_string(&index).unwrap();
         let back: LibraryIndex = serde_json::from_str(&json).unwrap();
         assert_eq!(snapshot_of(&back).entries, snap.entries);
+    }
+
+    #[test]
+    fn finds_playable_videos_that_exist() {
+        let tmp = tempfile::tempdir().unwrap();
+        let with = |line: &str| MANIA.replace("//bg\r\n", &format!("{line}\r\n"));
+        let osu = with("Video,-450,\"Clip.MP4\"");
+        write_osz(
+            &tmp.path().join("a.osz"),
+            &[("a.osu", &osu), ("clip.mp4", "v")],
+        );
+        let gone = with("Video,0,\"gone.mp4\"");
+        write_osz(&tmp.path().join("b.osz"), &[("b.osu", &gone)]);
+        let avi = with("1,0,\"old.avi\"");
+        write_osz(
+            &tmp.path().join("c.osz"),
+            &[("c.osu", &avi), ("old.avi", "v")],
+        );
+        let dir = tmp.path().join("folder");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("d.osu"), with("Video,7,\"here.webm\"")).unwrap();
+        std::fs::write(dir.join("here.webm"), "v").unwrap();
+        let (_, snap) = scan(
+            &[tmp.path().to_path_buf()],
+            &LibraryIndex::default(),
+            &|_, _| {},
+        );
+        assert_eq!(snap.entries.len(), 4);
+        for e in &snap.entries {
+            let expected = match &e.source {
+                Source::Folder { .. } => true,
+                Source::Osz { entry, .. } => entry == "a.osu",
+            };
+            assert_eq!(e.has_video, expected, "{:?}", e.source);
+            assert_eq!(e.background.as_deref(), Some("bg.jpg"));
+        }
     }
 
     #[test]

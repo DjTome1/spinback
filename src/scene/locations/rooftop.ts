@@ -101,7 +101,7 @@ export const rooftop: LocationDef = {
     exposure: 1,
     fog: { color: 0x4a3f78, near: 32, far: 92 },
   },
-  screen: { y: 4.3, z: -7, frame: true },
+  screen: { y: 4.3, z: -7 },
   build(set) {
     set.add(skyDome(['#141a44', '#2c2f70', '#5a4692', '#a8629a', '#f09a80']));
     const g = set.ground;

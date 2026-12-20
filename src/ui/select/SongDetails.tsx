@@ -21,6 +21,7 @@ import { useSavedChart } from '../game/useSavedChart';
 import { formatDuration } from '../format';
 import { useCover } from './covers';
 import { CATEGORY_LABEL, PROFILE_LABEL } from './labels';
+import { VideoIcon } from './VideoIcon';
 
 export function usePreviewState() {
   const p = getPreview();
@@ -90,6 +91,7 @@ export function SongDetails({
     <aside class="song-details">
       <div class="details-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
         <span class={`cat-badge cat-${diff.category}`}>{CATEGORY_LABEL[diff.category]}</span>
+        {diff.hasVideo && <VideoIcon />}
         <span class="stars" title={tr('select.difficultyOfTheOriginalMapOsu')}>
           ★ {diff.stats.stars.toFixed(2)}
         </span>
@@ -293,6 +295,19 @@ export function SongDetails({
               onInput={(e) => onSettings({ scrollSpeed: Number(e.currentTarget.value) })}
             />
           </label>
+          {diff.hasVideo && (
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={settings.hud.video}
+                disabled={settings.hud.effects === 'off'}
+                onChange={(e) =>
+                  onSettings({ hud: { ...settings.hud, video: e.currentTarget.checked } })
+                }
+              />
+              {tr('select.showTheVideo')}
+            </label>
+          )}
           <p class="muted small">{tr('select.theOtherOptionsAreInSettings')}</p>
         </div>
       )}

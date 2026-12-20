@@ -50,6 +50,11 @@ function playerFader(): number | null {
   return lefty ? 1 - c.fader : c.fader;
 }
 
+const playerButtons = () => {
+  const { pressed } = getController();
+  return [pressed.has('green'), pressed.has('red'), pressed.has('blue')];
+};
+
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export class BoothScene {
@@ -202,7 +207,7 @@ export class BoothScene {
         spectrum: bass + mid > 0.01 ? this.freq : null,
         low: getAudioEngine().lowLevel(),
       },
-      { fader: playerFader() },
+      { fader: playerFader(), buttons: playerButtons() },
     );
     this.renderer.render(this.show.scene, this.camera);
   };

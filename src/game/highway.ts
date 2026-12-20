@@ -382,7 +382,7 @@ export class Highway {
   private readonly look: Partial<GameLook>;
   private readonly colors: readonly [number, number, number];
   private readonly music: MusicTap | null;
-  private readonly video: SongVideo | null;
+  private video: SongVideo | null;
   private readonly freq: Uint8Array<ArrayBuffer> | null;
   private readonly ro: ResizeObserver;
   private raf = 0;
@@ -910,6 +910,12 @@ export class Highway {
     this.faderWrong = wrong;
   }
 
+  /** The video of the map on the venue's screen (null = none). */
+  setVideo(video: SongVideo | null) {
+    this.video = video;
+    this.show?.setVideo(video?.element ?? null);
+  }
+
   /** Platter speed (−1..1, forward +): the record under the pads follows it. */
   setPlatterRate(rate: number) {
     this.platterRate = rate;
@@ -1002,7 +1008,12 @@ export class Highway {
       dt,
       perf / 1000,
       { bass, mid, high, spectrum: this.freq, low: this.music?.lowLevel() ?? 0 },
-      { euphoria: euph, fader: this.faderValue, video: this.video?.visible ?? false },
+      {
+        euphoria: euph,
+        fader: this.faderValue,
+        video: this.video?.visible ?? false,
+        buttons: pressed,
+      },
     );
     const drift = Math.sin(perf / 4100) * 0.35;
     this.showCamera.position.x = drift;

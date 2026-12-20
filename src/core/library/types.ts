@@ -17,6 +17,8 @@ export interface ListItem {
   inArchive: boolean;
   /** Background image (cover) and audio file names, relative to the map folder. */
   background: string | null;
+  /** It has a video the app can play (shown on the venue's screen). */
+  hasVideo: boolean;
   audioFilename: string;
   previewTime: number;
 }
