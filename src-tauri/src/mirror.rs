@@ -27,9 +27,8 @@ const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_CHECK: Duration = Duration::from_millis(200);
 const PROGRESS_EVERY: Duration = Duration::from_millis(120);
 const CHUNK: usize = 64 * 1024;
-/// osu.direct accepts any client. catboy.best answers 403 unless the name identifies the
-/// application: with this generic one only its search works.
-const USER_AGENT: &str = concat!("beatmap-downloader/", env!("CARGO_PKG_VERSION"));
+/// catboy.best wants the name of the application.
+const USER_AGENT: &str = concat!("Spinback/", env!("CARGO_PKG_VERSION"));
 
 struct Address {
     name: &'static str,
