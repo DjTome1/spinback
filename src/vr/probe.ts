@@ -35,12 +35,26 @@ export async function vrSupport(): Promise<VrSupport> {
 }
 
 /**
+ * Three.js 0.187 opens a session with a projection layer (antialiased, with a depth texture). With
+ * the runtimes tested (Meta Air Link, Virtual Desktop) that path never draws and the page freezes.
+ * Hiding `createProjectionLayer` makes Three.js use the older XRWebGLLayer, which works. Call it
+ * before the renderer is made. Without WebXR it does nothing.
+ */
+export function useLegacyWebXRLayer(): void {
+  const binding = (globalThis as { XRWebGLBinding?: { prototype: object } }).XRWebGLBinding;
+  if (binding && 'createProjectionLayer' in binding.prototype) {
+    delete (binding.prototype as { createProjectionLayer?: unknown }).createProjectionLayer;
+  }
+}
+
+/**
  * A short VR session with a few coloured shapes around the player. It ends by itself after
  * `seconds` (the headset is the only view), or when the headset ends it. Resolves when it is over.
  */
 export async function runVrProbe(canvas: HTMLCanvasElement, seconds = 20): Promise<void> {
   const xr = xrOf();
   if (!xr) throw new Error('no WebXR');
+  useLegacyWebXRLayer();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.xr.enabled = true;
   const scene = new THREE.Scene();
