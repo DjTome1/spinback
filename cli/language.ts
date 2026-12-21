@@ -1,4 +1,4 @@
-/** Language of the command line tools: `--lang=it|en`, otherwise the system one. Import it first. */
+/** Language of the command line tools: `--lang=it|en|ja|ko|zh`, otherwise the system one. Import it first. */
 import { isLanguage, matchLanguage, setLanguage } from '../src/core/i18n';
 
 const PREFIX = '--lang=';

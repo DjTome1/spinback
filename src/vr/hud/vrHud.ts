@@ -11,7 +11,7 @@ import { EUPHORIA_RULES } from '../../core/game/euphoria';
 import { comboMilestone, multiplierProgress } from '../../core/game/highwayMath';
 import type { HudSettings } from '../../core/game/hudSettings';
 import type { Grade } from '../../core/game/judge';
-import { currentLocale, tr } from '../../core/i18n';
+import { currentLocale, languageFonts, tr } from '../../core/i18n';
 import type { HudSkin } from '../../core/progress/cosmetics';
 import { facing, hudSlots, type HudSlot, type SlotBox } from '../../core/vr/hudLayout';
 import {
@@ -148,7 +148,8 @@ export class VrHud implements HudView {
     /** The pause menu can be seen: without it there is a word in its place. */
     private readonly menuShown: () => boolean = () => false,
   ) {
-    const p = (this.p = VR_PALETTES[skin]);
+    const style = VR_PALETTES[skin];
+    const p = (this.p = { ...style, font: `${style.font}, ${languageFonts()}` });
     const slots = (this.slots = hudSlots(opts.side, opts.scale));
     this.calm = opts.effects === 'off';
     this.pieces = { full: 50, reduced: 24, off: 0 }[opts.effects];

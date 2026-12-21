@@ -292,14 +292,14 @@ function LiveInput({
         ))}
       </div>
       <dl>
-        <dt>Scratch</dt>
+        <dt>{tr('lesson.scratch')}</dt>
         <dd>
           <span class={`duel-chip ${lit('scratchUp', platter > 0)}`}>▲ {keys('scratchUp')}</span>
           <span class={`duel-chip ${lit('scratchDown', platter < 0)}`}>
             ▼ {keys('scratchDown')}
           </span>
         </dd>
-        <dt>Crossfader</dt>
+        <dt>{tr('lesson.crossfader')}</dt>
         <dd>
           {keys('faderLeft')}
           <span class="duel-fader">
@@ -307,7 +307,7 @@ function LiveInput({
           </span>
           {keys('faderRight')}
         </dd>
-        <dt>Euphoria</dt>
+        <dt>{tr('lesson.euphoria')}</dt>
         <dd>
           <span class={`duel-chip ${lit('euphoria')}`}>★ {keys('euphoria')}</span>
         </dd>

@@ -1043,7 +1043,7 @@ button.big {
 }
 
 /* Short windows: all the slabs and the footer must still fit. */
-@media (max-height: 740px) {
+@media (max-height: 880px) {
   .menu-slabs {
     gap: 0.4rem;
     padding: 0.8rem 0;
@@ -1068,7 +1068,7 @@ button.big {
     display: none;
   }
 }
-@media (max-height: 660px) {
+@media (max-height: 760px) {
   .menu-slabs {
     gap: 0.28rem;
     padding: 0.5rem 0;

@@ -14,12 +14,21 @@
   --warn: #ffb347;
   --error: #ff6b6b;
   color-scheme: dark;
-  font-family: Bahnschrift, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-family:
+    Bahnschrift, 'Segoe UI Variable', 'Segoe UI', system-ui, var(--language-fonts, sans-serif);
   font-size: 15px;
   /* The smallest texts are never under this (it is raised in the headset). */
   --least: 0rem;
   color: var(--text);
   background: var(--bg);
+}
+
+/* Lines break between words, not in the middle of them. */
+:root:lang(ja) {
+  word-break: auto-phrase;
+}
+:root:lang(ko) {
+  word-break: keep-all;
 }
 
 * {

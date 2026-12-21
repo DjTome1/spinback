@@ -166,11 +166,11 @@ export function ResultsView({
   }, [onRetry, onExit]);
 
   const extras: [string, string][] = [];
-  extras.push(['Hold', `${s.holdsDone}/${result.totalHolds}`]);
+  extras.push([tr('game.holds'), `${s.holdsDone}/${result.totalHolds}`]);
   if (result.totalScratches > 0) {
     const rejects = result.scratchRejects.direction + result.scratchRejects.button;
     extras.push([
-      'Scratch',
+      tr('lesson.scratch'),
       `${s.scratchesHit}/${result.totalScratches}` +
         (result.scratchSegments > 0
           ? tr('game.perfect', {
@@ -189,7 +189,7 @@ export function ResultsView({
   }
   if (result.totalFader > 0)
     extras.push([
-      'Crossfader',
+      tr('lesson.crossfader'),
       tr('game.inZone', {
         fadersHit: s.fadersHit,
         totalFader: result.totalFader,
@@ -198,7 +198,7 @@ export function ResultsView({
     ]);
   if (result.euphoriaPhrases > 0)
     extras.push([
-      'Euphoria',
+      tr('lesson.euphoria'),
       tr('game.phrasesUsed', {
         charged: result.euphoriaCharged,
         phrases: result.euphoriaPhrases,

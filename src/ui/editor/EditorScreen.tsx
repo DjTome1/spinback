@@ -868,7 +868,7 @@ function EditorView({ ctx, active, settings, onTest, onExit }: Props & { ctx: Ch
           </select>
         </label>
         <button class="primary" onClick={() => void togglePlay()} title={tr('editor.space')}>
-          {playing ? tr('editor.pauseButton') : '▶ Play'}
+          {playing ? tr('editor.pauseButton') : tr('editor.play')}
         </button>
         <div class="seg" title={tr('editor.playbackSpeed')}>
           {RATES.map((r) => (

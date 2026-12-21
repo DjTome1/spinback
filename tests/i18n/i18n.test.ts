@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   currentLocale,
   isLanguage,
+  languageFonts,
   LANGUAGES,
   localizeNative,
   matchLanguage,
@@ -32,16 +33,13 @@ const english: Record<string, string> = LANGUAGES.en.messages;
 describe('locale files', () => {
   for (const [id, { messages }] of Object.entries(LANGUAGES)) {
     const own: Record<string, string> = messages;
-    it(`${id}: only known keys, no empty text, same placeholders and tags as English`, () => {
-      expect(Object.keys(own).filter((k) => !(k in english))).toEqual([]);
+    it(`${id}: every key and no other, no empty text, same placeholders and tags as English`, () => {
+      // An unfinished translation is allowed (English fills in), but not in the ones made so far.
+      expect(Object.keys(own)).toEqual(Object.keys(english));
       expect(Object.keys(own).filter((k) => !own[k]!.trim())).toEqual([]);
       expect(Object.keys(own).filter((k) => marks(own[k]!) !== marks(english[k]!))).toEqual([]);
     });
   }
-
-  it('Italian and English are complete', () => {
-    expect(Object.keys(LANGUAGES.it.messages).sort()).toEqual(Object.keys(english).sort());
-  });
 
   it('every message is used and every Rust message exists', () => {
     const ts = sources('src', /\.tsx?$/) + sources('cli', /\.ts$/);
@@ -70,9 +68,18 @@ describe('texts', () => {
   it('picks the language of the system, or English', () => {
     expect(matchLanguage('it-CH')).toBe('it');
     expect(matchLanguage('en-US')).toBe('en');
+    expect(matchLanguage('ja-JP')).toBe('ja');
+    expect(matchLanguage('ko-KR')).toBe('ko');
+    expect(matchLanguage('zh-Hans-CN')).toBe('zh');
     expect(matchLanguage('fr-FR')).toBe('en');
     expect(matchLanguage(undefined)).toBe('en');
     expect(isLanguage('toString')).toBe(false);
+  });
+
+  it('names the fonts with the characters of the language', () => {
+    expect(languageFonts()).toBe('sans-serif');
+    setLanguage('ko');
+    expect(languageFonts()).toContain('Malgun Gothic');
   });
 
   it('writes the Rust errors, also nested or inside a longer text', () => {

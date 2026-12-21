@@ -210,7 +210,8 @@
   --ink-2: #3d4f22;
   --edge: #1b2410;
   color: #1b2410;
-  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+  font-family:
+    Consolas, 'Cascadia Mono', 'Courier New', monospace, var(--language-fonts, monospace);
 }
 .ghud[data-skin='lcd'] :is(.ghud-title, .ghud-panel, .ghud-meter, .ghud-euphoria) {
   text-shadow: none;

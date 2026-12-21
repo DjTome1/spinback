@@ -117,10 +117,10 @@ export function DuelResults({
           const facts: [string, string][] = [
             [tr('game.accuracy'), `${(p.accuracy * 100).toFixed(2)}%`],
             [tr('game.maxCombo'), number(p.maxCombo)],
-            ['Hold', p.holds.join('/')],
-            ['Scratch', p.scratches.join('/')],
-            ['Crossfader', p.faders.join('/')],
-            ['Euphoria', number(p.euphoriaUses)],
+            [tr('game.holds'), p.holds.join('/')],
+            [tr('lesson.scratch'), p.scratches.join('/')],
+            [tr('lesson.crossfader'), p.faders.join('/')],
+            [tr('lesson.euphoria'), number(p.euphoriaUses)],
           ];
           return (
             <section key={i} class={`duel-column duel-card-${i} ${winner === i ? 'winner' : ''}`}>

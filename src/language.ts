@@ -6,6 +6,7 @@
 import {
   currentLanguage,
   isLanguage,
+  languageFonts,
   matchLanguage,
   setLanguage,
   type Language,
@@ -40,3 +41,4 @@ function storedLanguage(): LanguageChoice {
 
 setLanguage(resolveLanguage(storedLanguage()));
 document.documentElement.lang = currentLanguage();
+document.documentElement.style.setProperty('--language-fonts', languageFonts());

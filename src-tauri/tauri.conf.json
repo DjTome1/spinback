@@ -35,7 +35,7 @@
     "category": "Game",
     "windows": {
       "nsis": {
-        "languages": ["English", "Italian"],
+        "languages": ["English", "Italian", "Japanese", "Korean", "SimpChinese"],
         "displayLanguageSelector": false,
         "installMode": "currentUser"
       }
