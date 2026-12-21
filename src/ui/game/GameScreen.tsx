@@ -56,6 +56,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
   const game = games[0] ?? null;
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [vrError, setVrError] = useState<string | null>(null);
   /** Record book update of the last finished play (not for editor tests). */
   const [record, setRecord] = useState<AddResult | null>(null);
   /** Profile update of the last finished play (experience, achievements). */
@@ -243,6 +244,18 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
                 onSettings({ hud: { ...settings.hud, video } });
               }}
               onResume={() => session.current?.setPaused(false)}
+              onVr={
+                net || duel || typeof navigator === 'undefined' || !('xr' in navigator)
+                  ? null
+                  : () => {
+                      setVrError(null);
+                      session.current
+                        ?.enterVr()
+                        .then(() => session.current?.setPaused(false))
+                        .catch((e: unknown) => setVrError(String(e)));
+                    }
+              }
+              vrError={vrError}
               onRestart={net ? null : restart}
               onExit={onExit}
             />
@@ -380,6 +393,9 @@ function PauseMenu(props: {
   video: boolean | null;
   onVideo: (on: boolean) => void;
   onResume: () => void;
+  /** Plays in a headset; null = not possible (network, duel, no WebXR). */
+  onVr: (() => void) | null;
+  vrError: string | null;
   /** null = not possible (network). */
   onRestart: (() => void) | null;
   onExit: () => void;
@@ -393,6 +409,8 @@ function PauseMenu(props: {
         <button class="primary" ref={first} onClick={props.onResume}>
           {rich('game.resumeEscStart')}
         </button>
+        {props.onVr && <button onClick={props.onVr}>{tr('game.playVr')}</button>}
+        {props.vrError && <p class="error">{tr('game.vrError', { error: props.vrError })}</p>}
         {props.onRestart && <button onClick={props.onRestart}>{rich('game.restartR')}</button>}
         <button onClick={props.onExit}>{rich('game.quitQ')}</button>
         {props.video !== null && (

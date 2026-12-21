@@ -1259,6 +1259,11 @@ export class Highway implements StageTrack {
     if (this.ownStage) this.stage.destroy();
   }
 
+  /** Plays in a headset (see `Stage.enterVr`). */
+  enterVr(): Promise<void> {
+    return this.stage.enterVr();
+  }
+
   destroyStage() {
     this.stage.destroy();
   }

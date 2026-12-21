@@ -10,6 +10,12 @@ import type { GameLook } from '../core/progress/cosmetics';
 import { DEFAULT_LOOK, Show, type ShowHands } from '../scene/show';
 import { modelRevision } from '../scene/modelFiles';
 import type { SongVideo } from './songVideo';
+import { useLegacyWebXRLayer } from '../vr/probe';
+
+/** VR (M24b): the track in front of the player: distance, height of its hit line, scale (metres). */
+const VR_DISTANCE = 1.6;
+const VR_HEIGHT = 0.6;
+const VR_SCALE = 0.2;
 
 const BG = 0x07060f;
 
@@ -60,6 +66,7 @@ export class Stage {
   private fpsSince = performance.now();
   private width = 1;
   private height = 1;
+  private vrSession: XRSession | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -213,6 +220,51 @@ export class Stage {
       r.render(t.scene, t.camera);
     });
   }
+
+  /**
+   * Plays in a headset (M24b): the track is put in front of the player and drawn with the
+   * headset's cameras. Only for one track; needs a click (the browser asks for the session).
+   */
+  async enterVr(): Promise<void> {
+    if (this.vrSession) return;
+    if (this.tracks.length !== 1) throw new Error('VR works with one track only');
+    // Three.js 0.187 uses a projection layer that freezes with these runtimes: see vr/probe.ts.
+    useLegacyWebXRLayer();
+    const session = await navigator.xr!.requestSession('immersive-vr', {
+      optionalFeatures: ['local-floor'],
+    });
+    this.renderer.xr.enabled = true;
+    await this.renderer.xr.setSession(session as unknown as XRSession);
+    this.vrSession = session as unknown as XRSession;
+    const [track] = this.tracks;
+    track!.scene.position.set(0, VR_HEIGHT, -VR_DISTANCE);
+    track!.scene.scale.setScalar(VR_SCALE);
+    cancelAnimationFrame(this.raf);
+    this.renderer.setAnimationLoop(this.loopVr);
+    session.addEventListener('end', () => this.leaveVr());
+  }
+
+  private leaveVr() {
+    if (!this.vrSession) return;
+    this.vrSession = null;
+    this.renderer.setAnimationLoop(null);
+    const [track] = this.tracks;
+    if (track) {
+      track.scene.position.set(0, 0, 0);
+      track.scene.scale.setScalar(1);
+    }
+    this.renderer.xr.enabled = false;
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  private readonly loopVr = () => {
+    this.updateShow();
+    for (const cb of this.ticks) cb();
+    const r = this.renderer;
+    r.setScissorTest(false);
+    r.clear();
+    for (const t of this.tracks) r.render(t.scene, t.camera);
+  };
 
   private readonly loop = () => {
     this.raf = requestAnimationFrame(this.loop);

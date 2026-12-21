@@ -271,6 +271,11 @@ export class GameSession {
   }
 
   /** Shows or hides the video of the map (pause menu). */
+  /** Plays in a headset (M24b, one track only). */
+  enterVr(): Promise<void> {
+    return this.highways[0]!.enterVr();
+  }
+
   async setVideo(on: boolean) {
     const highway = this.highways[0]!;
     const source = this.charts[0]!.video;
