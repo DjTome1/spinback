@@ -1,6 +1,7 @@
 /** An oasis at sunset: dunes, palms, a pond, clay houses and a canopy over the booth. */
 import * as THREE from 'three';
-import type { LocationDef } from '../set';
+import { clearOf } from '../../core/vr/venue';
+import type { LocationDef, SetBuilder } from '../set';
 import {
   additive,
   ball,
@@ -11,15 +12,112 @@ import {
   matte,
   puck,
   skyDome,
+  softCone,
   unlit,
 } from '../toy';
 
 const POND = { x: 7.9, z: 0.3, rx: 3, rz: 1.9 };
 
+const waves = (x: number, z: number) =>
+  2 + 1.9 * Math.sin(x * 0.12 + z * 0.05) + 1.3 * Math.sin(z * 0.16 - x * 0.07);
+
 function dune(d: number, x: number, z: number): number {
   if (d < 15 || z > 8) return 0;
-  const wave = 2 + 1.9 * Math.sin(x * 0.12 + z * 0.05) + 1.3 * Math.sin(z * 0.16 - x * 0.07);
-  return Math.min(1, (d - 15) / 12) * wave;
+  return Math.min(1, (d - 15) / 12) * waves(x, z);
+}
+
+/** Dunes on every side; in front they start behind the crowd. */
+function duneAround(d: number, x: number, z: number): number {
+  const from = 15 + 6 * Math.min(1, Math.max(0, z / 8));
+  return d < from ? 0 : Math.min(1, (d - from) / 12) * waves(x, z);
+}
+
+/** A hot-air balloon of `r`, its basket hanging at the origin. */
+function balloonGeometry(r: number, stripes: readonly number[]): THREE.BufferGeometry {
+  const b = new Batch();
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const slice = new THREE.SphereGeometry(r, 6, 18, (i / n) * Math.PI * 2, (Math.PI * 2) / n);
+    // Narrow at the mouth.
+    const pos = slice.attributes.position!;
+    for (let k = 0; k < pos.count; k++) {
+      const low = Math.max(0, -pos.getY(k) / r);
+      pos.setX(k, pos.getX(k) * (1 - 0.3 * low));
+      pos.setZ(k, pos.getZ(k) * (1 - 0.3 * low));
+      pos.setY(k, pos.getY(k) * (1 + 0.25 * low));
+    }
+    b.add(slice, stripes[i % stripes.length]!, 0, r * 2.05, 0, { shade: 0.7 });
+  }
+  b.add(box(r * 0.42, r * 0.34, r * 0.42, r * 0.08), 0x9a6a42, 0, 0, 0);
+  for (const x of [-1, 1])
+    for (const z of [-1, 1])
+      b.add(puck(0.03, 0.03, r * 0.75, 6, 0.01), 0x6a4a3a, x * r * 0.17, r * 0.5, z * r * 0.17);
+  return b.geometry();
+}
+
+/** What the DJ sees over the crowd: palms, houses, tents, balloons over the dunes. */
+function oasisFront(set: SetBuilder) {
+  const g = set.ground;
+  const at = (x: number, z: number) => duneAround(Math.hypot(x, z), x, z);
+  set.scatter(
+    palmGeometry(),
+    (
+      [
+        [-19.5, 5, 1.5],
+        [19.5, 6.5, 1.6],
+        [-17.8, 13.5, 1.35],
+        [18, 14.5, 1.4],
+        [-10.5, 20.5, 1.6],
+        [11.5, 21, 1.5],
+        [-23, 10, 1.7],
+        [23.5, 11, 1.6],
+        [2.8, 24.5, 1.7],
+        [-4, 23.5, 1.4],
+      ] as const
+    ).map(([x, z, s]) => ({ x, y: at(x, z) - 0.2, z, s })),
+  );
+  const b = new Batch();
+  for (const [x, z, w, h, dome] of [
+    [-15, 25, 5, 4.4, true],
+    [-21, 21, 4.4, 6, false],
+    [16, 26, 5, 5, true],
+    [22, 20, 4.4, 3.8, false],
+    [7.5, 29, 4.6, 6.6, true],
+    [-7, 29.5, 5, 4.6, false],
+  ] as const) {
+    const y = at(x, z) + g - 0.5;
+    const ry = Math.atan2(-x, -z);
+    b.add(box(w, h, w, 0.45, 4), 0xd98a58, x, y + h / 2, z, { shade: 0.65, ry });
+    b.add(box(w + 0.35, 0.4, w + 0.35, 0.18, 3), 0xeab07a, x, y + h, z, { ry });
+    if (dome) b.add(ball(w * 0.36, 20), 0x4fb0a0, x, y + h + 0.1, z);
+    const [dx, dz] = [(Math.sin(ry) * w) / 2, (Math.cos(ry) * w) / 2];
+    b.add(box(0.9, 1.6, 0.24, 0.1), 0x6a3a34, x + dx, y + 1.3, z + dz, { shade: 1, ry });
+  }
+  // Striped tents at the edge of the crowd.
+  for (const [x, z, tint] of [
+    [-18.6, 9.4, 0xe2603c],
+    [18.8, 10.6, 0x4fb0a0],
+  ] as const) {
+    b.add(softCone(2.3, 2.2, 10), tint, x, g + 1.6, z);
+    b.add(puck(2, 2.1, 1.7, 10, 0.06), 0xfff1dc, x, g + 0.85, z);
+  }
+  set.add(b.mesh());
+
+  for (const [x, y, z, r, tint] of [
+    [-19, 15, 44, 3.6, 0xe2603c],
+    [13, 19, 52, 3.8, 0x4fb0a0],
+    [33, 13, 34, 3.2, 0xffc94a],
+    [-42, 19, 22, 3.6, 0x9a7bd0],
+  ] as const) {
+    const balloon = set.add(
+      new THREE.Mesh(balloonGeometry(r, [tint, 0xfff1dc]), matte({ vertexColors: true })),
+    );
+    balloon.position.set(x, y, z);
+    set.onFrame((f) => {
+      balloon.position.y = y + Math.sin(f.t * 0.35 + x) * 0.8;
+      balloon.rotation.y = f.t * 0.06 + x;
+    });
+  }
 }
 
 function palmGeometry(): THREE.BufferGeometry {
@@ -67,7 +165,7 @@ export const desert: LocationDef = {
   screen: { y: 4.1, z: -6.4 },
   build(set) {
     set.add(skyDome(['#4a5aa8', '#9a7ab8', '#ee9a88', '#ffbf7a', '#ffe0a0']));
-    set.land(0xe2a868, dune, 0xeebb7c);
+    set.land(0xe2a868, set.round ? duneAround : dune, 0xeebb7c);
     set.stage(0xb5653f, 0xf0d2a0);
     const g = set.ground;
 
@@ -169,6 +267,27 @@ export const desert: LocationDef = {
     ]);
     set.washes(10);
     set.dots(set.full ? 60 : 20, 0xffe0a8, 0.16, [34, 6, 22]);
-    set.crowd();
+    if (!set.round) return set.crowd();
+    oasisFront(set);
+    set.stringLights([
+      [v(-6.3, 5.2, 2.3), v(-16.5, g + 5, 13), 0.9],
+      [v(6.3, 5.2, 2.3), v(16.5, g + 5, 14), 0.9],
+    ]);
+    set.dots(set.full ? 60 : 20, 0xffe0a8, 0.16, [40, 6, 22], 17);
+    const clear = clearOf([
+      [POND.x, POND.z, 3.2],
+      [-10.6, 2.6, 2.4],
+      ...palms.map(([x, z]) => [x, z, 0.8] as const),
+      [-5.8, -6.4, 0.9],
+      [12.2, 1, 0.9],
+      [-12.8, 3.6, 0.9],
+      [17, -6, 0.9],
+      [-18.6, 9.4, 2.4],
+      [18.8, 10.6, 2.4],
+    ]);
+    set.crowd({
+      area: { x: 17, back: -9, front: 19 },
+      free: (x, z) => duneAround(Math.hypot(x, z), x, z) < 0.05 && clear(x, z),
+    });
   },
 };

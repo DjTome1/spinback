@@ -67,6 +67,7 @@ export class Show {
   private readonly sun = new THREE.DirectionalLight();
   private readonly pulse = new BeatPulse();
   private screen: VideoScreen | null = null;
+  private round = false;
 
   constructor(
     private readonly game: boolean,
@@ -103,6 +104,7 @@ export class Show {
     const dj = buildDj(this.look.dj);
     dj.group.position.set(0, 0, -2.05);
     dj.group.scale.setScalar(1.22);
+    dj.group.visible = !this.round;
     this.scene.add(dj.group);
     return dj;
   }
@@ -118,7 +120,7 @@ export class Show {
     this.sun.position.set(...light.sunPos).setLength(22);
     this.scene.fog = new THREE.Fog(light.fog.color, light.fog.near, light.fog.far);
     this.scene.background = new THREE.Color(light.fog.color);
-    this.set = new SetBuilder(this.game, this.full);
+    this.set = new SetBuilder(this.game, this.full, this.round);
     build(this.set);
     this.scene.add(this.set.root);
   }
@@ -146,6 +148,18 @@ export class Show {
       this.buildLocation();
     }
     return look.location !== old.location || look.dj !== old.dj || look.deck !== old.deck || models;
+  }
+
+  /**
+   * Seen from inside, in a headset: the location goes all the way around and the player is in
+   * the DJ's place, so the DJ is not drawn. The shadows must be drawn again.
+   */
+  setRound(round: boolean) {
+    if (round === this.round) return;
+    this.round = round;
+    this.dj.group.visible = !round;
+    this.clearLocation();
+    this.buildLocation();
   }
 
   setFull(full: boolean) {

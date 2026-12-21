@@ -12,9 +12,12 @@ import { modelRevision } from '../scene/modelFiles';
 import type { SongVideo } from './songVideo';
 import { useLegacyWebXRLayer } from '../vr/probe';
 import { VR_TRACK } from '../core/vr/hudLayout';
+import { VENUE_FLOOR, VR_VENUE } from '../core/vr/venue';
 import { bendScale, setTrackFrame } from './bend';
 
 const BG = 0x07060f;
+/** The song goes on only after the headset has shown this many frames (shaders, shadows). */
+const VR_WARM_UP = 3;
 
 export interface StageOptions {
   hud: HudSettings;
@@ -70,6 +73,11 @@ export class Stage {
   /** Drawn after the track in the headset, in metres (the 3D interface). */
   private vrOverlay: THREE.Scene | null = null;
   private onVrEnd: (() => void) | null = null;
+  /** The eyes in the venue: they stand in the DJ's place (see `core/vr/venue.ts`). */
+  private readonly vrRig = new THREE.Group();
+  private readonly vrShowCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+  private vrFrames = 0;
+  private onVrReady: (() => void) | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -110,6 +118,13 @@ export class Stage {
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.shadowMap.needsUpdate = full;
     }
+    const { eye, scale } = VR_VENUE;
+    this.vrRig.position.set(eye.x, VENUE_FLOOR, eye.z);
+    // The headset looks towards −z, the DJ towards the audience (+z).
+    this.vrRig.rotation.y = Math.PI;
+    this.vrRig.scale.setScalar(1 / scale);
+    this.vrRig.add(this.vrShowCamera);
+    this.vrRig.updateMatrixWorld(true);
     this.ro = new ResizeObserver(() => {
       cancelAnimationFrame(this.resizeRaf);
       this.resizeRaf = requestAnimationFrame(() => this.resize());
@@ -255,12 +270,15 @@ export class Stage {
     track.scene.rotation.x = VR_TRACK.tilt;
     bendScale.value = VR_TRACK.bend;
     setTrackFrame(track.scene);
-    track.setWorldScale(VR_TRACK.scale, BG);
+    track.setWorldScale(VR_TRACK.scale, this.haze);
+    this.setRound(true);
     cancelAnimationFrame(this.raf);
     this.renderer.setAnimationLoop(this.loopVr);
     session.addEventListener('end', () => this.leaveVr());
     // The game was left while the session was starting.
-    if (this.destroyed) this.closeVr();
+    if (this.destroyed) return this.closeVr();
+    this.vrFrames = 0;
+    await new Promise<void>((resolve) => (this.onVrReady = resolve));
   }
 
   /** Back to the screen (the session is over, or is about to be). */
@@ -279,10 +297,49 @@ export class Stage {
     bendScale.value = 1;
     setTrackFrame(null);
     this.renderer.xr.enabled = false;
-    if (!this.destroyed) this.raf = requestAnimationFrame(this.loop);
+    this.onVrReady?.();
+    this.onVrReady = null;
+    if (!this.destroyed) {
+      this.setRound(false);
+      // Three.js gives back the lens of one camera only.
+      this.resize();
+      this.raf = requestAnimationFrame(this.loop);
+    }
     const end = this.onVrEnd;
     this.onVrEnd = null;
     end?.();
+  }
+
+  /** The venue as seen from inside, or as seen from the screen. */
+  private setRound(round: boolean) {
+    this.show?.setRound(round);
+    if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /**
+   * The show from the DJ's place. It is not made smaller, which would change its lights and its
+   * haze: the eyes go into it at its own size, so their distance from each other and every
+   * movement of the head are divided by the scale instead.
+   */
+  private drawShowVr(show: Show) {
+    const r = this.renderer;
+    const { xr } = r;
+    xr.updateCamera(this.vrShowCamera);
+    const eyes = xr.getCamera();
+    for (const c of [eyes, ...eyes.cameras]) {
+      // The place of the eye as the rig makes it, without its size.
+      const m = c.matrixWorld.elements;
+      for (const col of [0, 4, 8]) for (let i = 0; i < 3; i++) m[col + i]! *= VR_VENUE.scale;
+      c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    }
+    xr.cameraAutoUpdate = false;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = show.exposure * 0.85;
+    r.render(show.scene, this.vrShowCamera);
+    r.toneMapping = THREE.NoToneMapping;
+    xr.cameraAutoUpdate = true;
+    // Track and interface are in the player's metres: another space, drawn over this one.
+    r.clearDepth();
   }
 
   /** Ends the session: an open one would leave the headset frozen and refuse the next one. */
@@ -305,10 +362,15 @@ export class Stage {
     const r = this.renderer;
     r.setScissorTest(false);
     r.clear();
+    if (this.show) this.drawShowVr(this.show);
     const track = this.tracks[0]!;
     r.render(track.scene, track.camera);
     if (this.vrOverlay) r.render(this.vrOverlay, track.camera);
     this.countFrame();
+    if (++this.vrFrames === VR_WARM_UP) {
+      this.onVrReady?.();
+      this.onVrReady = null;
+    }
   };
 
   private readonly loop = () => {

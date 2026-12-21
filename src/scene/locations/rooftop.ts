@@ -1,5 +1,6 @@
 /** A rooftop in the evening: skyscrapers with lit windows, a water tower, a neon sign. */
 import * as THREE from 'three';
+import { clearOf } from '../../core/vr/venue';
 import { lightOf, type LocationDef, type SetBuilder } from '../set';
 import {
   additive,
@@ -35,7 +36,8 @@ function windowTextures(rand: () => number) {
   return { map: draw('#ffffff', '#3a3a66'), glow: draw('#000000', '#000000') };
 }
 
-function skyline(set: SetBuilder) {
+/** Buildings on an arc from angle `from` over `sweep` (π..2π = behind the booth), from `near` on. */
+function skyline(set: SetBuilder, from = Math.PI + 0.12, sweep = Math.PI - 0.24, near = 27) {
   const { map, glow } = windowTextures(set.rand);
   const n = set.full ? 70 : 40;
   const mat = new THREE.MeshStandardMaterial({
@@ -51,8 +53,8 @@ function skyline(set: SetBuilder) {
   const c = new THREE.Color();
   const tints = [0x7a6ab0, 0x5f7ab8, 0xa86a9a, 0x8a5a98, 0x4f8aa0];
   for (let i = 0; i < n; i++) {
-    const a = Math.PI + 0.12 + ((i + set.rand() * 0.8) / n) * (Math.PI - 0.24);
-    const r = 27 + set.rand() * 36;
+    const a = from + ((i + set.rand() * 0.8) / n) * sweep;
+    const r = near + set.rand() * 36;
     const w = 3.6 + set.rand() * 3.4;
     const top = 1 + set.rand() * (4 + r * 0.16);
     const x = Math.cos(a) * r * 1.15;
@@ -67,6 +69,44 @@ function skyline(set: SetBuilder) {
   }
   set.add(caps.mesh());
   set.onFrame((f) => (mat.emissiveIntensity = 0.75 + f.punch * 0.5));
+}
+
+/** What the DJ sees over the crowd: the rest of the city, its searchlights, the edge of the roof. */
+function cityFront(set: SetBuilder) {
+  const g = set.ground;
+  skyline(set, -0.12, Math.PI + 0.24, 35);
+  const b = new Batch();
+  b.add(box(36.6, 1.3, 0.7, 0.25, 3), 0xc98a6a, 0, g + 0.6, 21.9);
+  // Benches and plants along the parapet.
+  for (const s of [-1, 1])
+    for (const z of [6, 11, 16]) {
+      b.add(box(0.8, 0.5, 2.6, 0.12, 3), 0xd8a070, s * 17, g + 0.28, z);
+      b.add(puck(0.5, 0.36, 0.7, 18, 0.08), 0xe2805a, s * 17, g + 0.35, z + 2.4);
+      for (let i = 0; i < 4; i++) {
+        const [px, pz] = [Math.cos(i * 1.6) * 0.3, Math.sin(i * 1.6) * 0.3];
+        b.add(ball(0.42, 12), i % 2 ? 0x5fae62 : 0x4f9a5a, s * 17 + px, g + 1.05, z + 2.4 + pz);
+      }
+    }
+  set.add(b.mesh());
+  // Searchlights from the streets: they stand far away and point up.
+  const cone = new THREE.ConeGeometry(4.5, 60, 20, 4, true).rotateX(Math.PI).translate(0, 30, 0);
+  const pos = cone.attributes.position!;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++)
+    colors.fill(Math.max(0, 1 - pos.getY(i) / 60) ** 1.5, i * 3, i * 3 + 3);
+  cone.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  [-34, -12, 15, 38].forEach((x, i) => {
+    const mat = additive(0xffffff, 0.12, { vertexColors: true });
+    const beam = set.add(new THREE.Mesh(cone, mat));
+    beam.position.set(x, -6, 56 - Math.abs(x) * 0.5);
+    set.onFrame((f) => {
+      beam.rotation.z = Math.sin(f.t * 0.23 + i * 1.7) * 0.35;
+      beam.rotation.x = 0.12 + Math.cos(f.t * 0.19 + i) * 0.15;
+      mat.color.set(lightOf(f, i));
+      mat.opacity = 0.1 + f.punch * 0.06;
+    });
+  });
+  set.stars(set.full ? 220 : 100);
 }
 
 /** A neon record with a bolt, on two posts behind the booth. */
@@ -181,6 +221,41 @@ export const rooftop: LocationDef = {
     ]);
     set.washes(22);
     set.dots(set.full ? 40 : 15, 0xffe0c0, 0.14, [30, 8, 20]);
-    set.crowd();
+    if (!set.round) return set.crowd();
+    cityFront(set);
+    const far = [
+      [-15.5, 9],
+      [-9, 20.4],
+      [9, 20.4],
+      [15.5, 9],
+    ] as const;
+    const posts = new Batch();
+    for (const [x, z] of far) posts.add(puck(0.1, 0.13, 6.2, 10, 0.04), 0x4a3f58, x, g + 3.1, z);
+    set.add(posts.mesh());
+    const tips = far.map(([x, z]) => new THREE.Vector3(x, g + 6.1, z));
+    set.stringLights([
+      [top[0]!, tips[0]!, 0.8],
+      [tips[0]!, tips[1]!, 0.9],
+      [tips[1]!, tips[2]!, 1.2],
+      [tips[2]!, tips[3]!, 0.9],
+      [tips[3]!, top[3]!, 0.8],
+    ]);
+    set.dots(set.full ? 40 : 15, 0xffe0c0, 0.14, [34, 8, 20], 16);
+    set.crowd({
+      area: { x: 15.8, back: -10, front: 20.6 },
+      free: clearOf([
+        [-9.4, -7, 1.6],
+        [9.8, -8, 1.6],
+        [12.8, -2.4, 1.6],
+        [tx, tz, 2],
+        [-6.8, -6.4, 0.7],
+        [6.8, -6.4, 0.7],
+        [8.4, 2.4, 0.7],
+        [-9, 1.6, 0.7],
+        [11, 2, 1.9],
+        ...poles.map(([x, z]) => [x, z, 0.3] as const),
+        ...far.map(([x, z]) => [x, z, 0.3] as const),
+      ]),
+    });
   },
 };

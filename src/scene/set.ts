@@ -15,6 +15,7 @@ import {
   seeded,
   unlit,
 } from './toy';
+import { crowdPlaces, VR_VENUE, type CrowdArea } from '../core/vr/venue';
 import type { ScreenPlace } from './videoScreen';
 
 /** Music and time, the same for everything that moves. */
@@ -68,6 +69,21 @@ const SKIN = [0xf0b48c, 0xd99a6c, 0xa86d48, 0x7a4b32, 0xf6cba8];
 /** Colour `i` of the show lights, rotating with the beats. */
 export const lightOf = (f: ShowFrame, i: number) => f.palette[(i + f.beat) % f.palette.length]!;
 
+/** Somebody in the audience: place, height above the ground, turn (0 = looking towards −z). */
+export interface Person {
+  x: number;
+  z: number;
+  y?: number;
+  yaw?: number;
+}
+
+export interface CrowdOptions {
+  /** Only for the headset: where people can stand, and those with a place of their own. */
+  area?: Partial<CrowdArea>;
+  free?: (x: number, z: number) => boolean;
+  extra?: readonly Person[];
+}
+
 /**
  * Builds a set around the booth. The origin is the booth's foot, +z is towards the
  * audience. In game the booth stands on a stage, so the ground is lower.
@@ -82,6 +98,11 @@ export class SetBuilder {
   constructor(
     readonly game: boolean,
     readonly full: boolean,
+    /**
+     * Seen from the DJ's place in a headset: the set goes all the way around. On screen the half
+     * in front of the booth is behind the camera, so it is not built.
+     */
+    readonly round = false,
   ) {
     this.ground = game ? -1.5 : 0;
   }
@@ -214,13 +235,16 @@ export class SetBuilder {
     }
   }
 
-  /** Floating dots (fireflies, dust) in a `[width, height, depth]` area. */
-  dots(count: number, color: number, size: number, area: [number, number, number]) {
+  /** Floating dots (fireflies, dust) in a `[width, height, depth]` area, moved by `z`. */
+  dots(count: number, color: number, size: number, area: [number, number, number], z = 0) {
     const at = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       at[i * 3] = (this.rand() - 0.5) * area[0];
       at[i * 3 + 1] = this.ground + 0.3 + this.rand() * area[1];
-      at[i * 3 + 2] = (this.rand() - 0.7) * area[2];
+      at[i * 3 + 2] = (this.rand() - 0.7) * area[2] + z;
+      // None in the player's face.
+      if (this.round && Math.hypot(at[i * 3]!, at[i * 3 + 2]! - VR_VENUE.eye.z) < 3.5)
+        at[i * 3]! += at[i * 3]! < 0 ? -5 : 5;
     }
     const base = at.slice();
     const geo = new THREE.BufferGeometry();
@@ -268,16 +292,54 @@ export class SetBuilder {
     mesh.frustumCulled = false;
   }
 
-  /** In game: toy people dancing in front of the stage, leaving room for the track. */
-  crowd() {
+  /** Stars on the upper half of the sky. */
+  stars(count: number) {
+    const at: THREE.Vector3[] = [];
+    for (let i = 0; i < count; i++) {
+      const up = 0.12 + 0.88 * this.rand();
+      const a = this.rand() * Math.PI * 2;
+      const r = Math.sqrt(1 - up * up);
+      at.push(new THREE.Vector3(Math.cos(a) * r, up, Math.sin(a) * r).multiplyScalar(84));
+    }
+    const mat = new THREE.PointsMaterial({
+      size: 0.9,
+      map: haloTexture(),
+      color: 0xfff4dc,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    this.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(at), mat));
+  }
+
+  /**
+   * In game: toy people dancing in front of the stage, leaving room for the track. In a headset
+   * they are all around it, and look at the player.
+   */
+  crowd(opts: CrowdOptions = {}) {
     if (!this.game) return;
-    const n = this.full ? 90 : 45;
+    const around: Person[] = [];
+    if (this.round) {
+      const area = { x: 16, back: -8, front: 17, ...opts.area };
+      around.push(...crowdPlaces(this.full ? 300 : 130, area, this.rand, opts.free));
+      around.push(...(opts.extra ?? []));
+    }
+    const n = this.round ? around.length : this.full ? 90 : 45;
     const body = new Batch()
       .add(capsule(0.3, 0.55, 12), 0xffffff, 0, 0.95, 0)
       .add(capsule(0.12, 0.3, 8), 0x8a8a9c, -0.14, 0.3, 0)
       .add(capsule(0.12, 0.3, 8), 0x8a8a9c, 0.14, 0.3, 0)
       .geometry();
-    const head = new Batch().add(ball(0.3, 14), 0xffffff, 0, 1.78, 0, { shade: 0.85 }).geometry();
+    const face = new Batch().add(ball(0.3, 14), 0xffffff, 0, 1.78, 0, { shade: 0.85 });
+    if (this.round) {
+      // On screen they are seen from behind.
+      for (const x of [-0.1, 0.1]) face.add(ball(0.04, 6), 0x1b1722, x, 1.75, -0.285);
+      const smile = new THREE.TorusGeometry(0.07, 0.014, 4, 8, Math.PI);
+      face.add(smile, 0x1b1722, 0, 1.67, -0.275, { rz: Math.PI });
+    }
+    const head = face.geometry();
     const hair = ball(0.33, 14).scale(1, 0.88, 1).translate(0, 1.86, 0.04);
     const armGeo = capsule(0.085, 0.5, 8).translate(0, 0.3, 0);
     const lit = matte({ vertexColors: true });
@@ -287,9 +349,10 @@ export class SetBuilder {
     const arms = this.add(new THREE.InstancedMesh(armGeo, matte(), n * 2));
     const c = new THREE.Color();
     const people = Array.from({ length: n }, (_, i) => {
-      let x = 0;
-      let z = 0;
-      for (let tries = 0; tries < 40; tries++) {
+      const own = around[i];
+      let x = own?.x ?? 0;
+      let z = own?.z ?? 0;
+      for (let tries = 0; !own && tries < 40; tries++) {
         z = 4.8 + this.rand() * 6.4;
         x = (this.rand() - 0.5) * 27;
         if (Math.abs(x) > 1.6) break;
@@ -301,7 +364,9 @@ export class SetBuilder {
       arms.setColorAt(i * 2, c);
       arms.setColorAt(i * 2 + 1, c);
       const fan = this.rand() < 0.45;
-      return { x, z, phase: this.rand() * Math.PI * 2, s: 0.85 + this.rand() * 0.25, fan };
+      const phase = this.rand() * Math.PI * 2;
+      const s = 0.85 + this.rand() * 0.25;
+      return { x, z, y: this.ground + (own?.y ?? 0), yaw: own?.yaw ?? 0, phase, s, fan };
     });
     for (const mesh of [bodies, heads, hairs, arms]) {
       mesh.frustumCulled = false;
@@ -309,15 +374,15 @@ export class SetBuilder {
     }
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
+    const e = new THREE.Euler(0, 0, 0, 'YXZ');
     const v = new THREE.Vector3();
     const s = new THREE.Vector3();
     this.onFrame((f) => {
       const energy = Math.min(1, f.bass * 1.4 + (f.euphoria ? 0.4 : 0));
       people.forEach((p, i) => {
         const hop = Math.max(0, Math.sin(f.t * 9 + p.phase)) * 0.2 * energy + f.punch * 0.12;
-        const y = this.ground + hop * p.s;
-        q.setFromEuler(e.set(0, 0, Math.sin(f.t * 3 + p.phase) * 0.07));
+        const y = p.y + hop * p.s;
+        q.setFromEuler(e.set(0, p.yaw, Math.sin(f.t * 3 + p.phase) * 0.07));
         m.compose(v.set(p.x, y, p.z), q, s.setScalar(p.s));
         bodies.setMatrixAt(i, m);
         heads.setMatrixAt(i, m);
@@ -325,8 +390,10 @@ export class SetBuilder {
         const up = f.euphoria || (p.fan && energy > 0.3);
         for (const side of [-1, 1]) {
           const swing = up ? -side * (0.3 + 0.2 * Math.sin(f.t * 6 + p.phase)) : -side * 2.75;
-          q.setFromEuler(e.set(0, 0, swing));
-          m.compose(v.set(p.x + side * 0.33 * p.s, y + 1.22 * p.s, p.z), q, s.setScalar(p.s));
+          const out = side * 0.33 * p.s;
+          q.setFromEuler(e.set(0, p.yaw, swing));
+          v.set(p.x + out * Math.cos(p.yaw), y + 1.22 * p.s, p.z - out * Math.sin(p.yaw));
+          m.compose(v, q, s.setScalar(p.s));
           arms.setMatrixAt(i * 2 + (side > 0 ? 1 : 0), m);
         }
       });

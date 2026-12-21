@@ -1,5 +1,6 @@
 /** A camp in the woods at dusk: round pines, a tent, a fire, string lights, a 4×4. */
 import * as THREE from 'three';
+import { clearOf } from '../../core/vr/venue';
 import type { LocationDef } from '../set';
 import {
   additive,
@@ -15,10 +16,19 @@ import {
 
 const FIRE = { x: 7.4, z: -0.6 };
 
+function slope(k: number, x: number, z: number): number {
+  return k * k * (3 - 2 * k) * (6.5 + 3.5 * Math.sin(x * 0.11) + 2 * Math.cos(z * 0.13 + x * 0.05));
+}
+
 function hill(d: number, x: number, z: number): number {
   if (d < 14 || z > 8) return 0;
-  const k = Math.min(1, (d - 14) / 28);
-  return k * k * (3 - 2 * k) * (6.5 + 3.5 * Math.sin(x * 0.11) + 2 * Math.cos(z * 0.13 + x * 0.05));
+  return slope(Math.min(1, (d - 14) / 28), x, z);
+}
+
+/** Hills on every side; in front they start behind the crowd. */
+function hillAround(d: number, x: number, z: number): number {
+  const from = 14 + 6 * Math.min(1, Math.max(0, z / 8));
+  return d < from ? 0 : slope(Math.min(1, (d - from) / 28), x, z);
 }
 
 export const forest: LocationDef = {
@@ -35,7 +45,8 @@ export const forest: LocationDef = {
   screen: { y: 4.1, z: -6.4 },
   build(set) {
     set.add(skyDome(['#232a5c', '#4c4a8c', '#9a6a9a', '#e8956f', '#ffc98a']));
-    set.land(0x5f8f4e, hill, 0x78a457);
+    const relief = set.round ? hillAround : hill;
+    set.land(0x5f8f4e, relief, 0x78a457);
     set.stage(0x9a6a42, 0xd9a866);
 
     const pine = new Batch()
@@ -52,7 +63,16 @@ export const forest: LocationDef = {
       const z = Math.sin(a) * r + 5;
       if (Math.abs(x) < 9 && z > -7.5) continue;
       if (trees.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1)) continue;
-      trees.push({ x, y: hill(Math.hypot(x, z), x, z) - 0.1, z, s: 1 + set.rand() * 0.85 });
+      trees.push({ x, y: relief(Math.hypot(x, z), x, z) - 0.1, z, s: 1 + set.rand() * 0.85 });
+    }
+    // The wood closes behind the crowd.
+    for (let i = 0, n = 0; set.round && i < 600 && n < (set.full ? 110 : 55); i++) {
+      const a = -0.25 + set.rand() * (Math.PI + 0.5);
+      const r = 20.5 + set.rand() * 24;
+      const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      if (trees.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1)) continue;
+      trees.push({ x, y: relief(Math.hypot(x, z), x, z) - 0.1, z, s: 1.1 + set.rand() * 0.9 });
+      n++;
     }
     set.scatter(pine, trees);
 
@@ -130,6 +150,64 @@ export const forest: LocationDef = {
     ]);
     set.washes(12);
     set.dots(set.full ? 90 : 35, 0xffe88a, 0.24, [34, 5, 22]);
-    set.crowd();
+    if (!set.round) return set.crowd();
+
+    // Over the crowd: more lights on their poles, tents at the edge of the wood, moon and stars.
+    const far = [
+      [-14.5, 8],
+      [-8.5, 17.8],
+      [8.5, 17.8],
+      [14.5, 8],
+    ] as const;
+    const camp = new Batch();
+    for (const [x, z] of far) camp.add(puck(0.12, 0.16, 6.6, 10, 0.04), 0x8f6240, x, g + 3.3, z);
+    const tents = [
+      [-17, 12.6, 0x4fb0a0],
+      [16.8, 13, 0xe2603c],
+      [18, 4.6, 0xf2a24d],
+    ] as const;
+    for (const [x, z, tint] of tents) {
+      const [tx, tz] = [x * 0.93, z * 0.93];
+      camp.add(softCone(2.1, 2.8, 5), tint, x, g, z, { ry: 0.5 });
+      camp.add(softCone(0.95, 1.7, 3), 0x5b3a4a, tx, g, tz, { ry: Math.atan2(-x, -z), shade: 1 });
+    }
+    set.add(camp.mesh());
+    const tips = far.map(([x, z]) => new THREE.Vector3(x, g + 6.5, z));
+    set.stringLights([
+      [top[0]!, tips[0]!, 0.8],
+      [tips[0]!, tips[1]!, 0.9],
+      [tips[1]!, tips[2]!, 1.2],
+      [tips[2]!, tips[3]!, 0.9],
+      [tips[3]!, top[3]!, 0.8],
+    ]);
+    const moon = set.add(
+      new THREE.Mesh(
+        new THREE.CircleGeometry(3.4, 40),
+        unlit({ color: 0xfff3d6, toneMapped: false }),
+      ),
+    );
+    moon.position.set(-30, 40, 62);
+    moon.lookAt(0, 2, 0);
+    const moonGlow = additive(0xbfc4ff, 0.35, { map: haloTexture() });
+    const moonHalo = set.add(new THREE.Mesh(new THREE.PlaneGeometry(26, 26), moonGlow));
+    moonHalo.position.set(-29.6, 39.5, 61);
+    moonHalo.lookAt(0, 2, 0);
+    set.stars(set.full ? 260 : 120);
+    set.dots(set.full ? 90 : 35, 0xffe88a, 0.24, [40, 5, 22], 17);
+    const clear = clearOf([
+      [-8.6, -4.2, 2.1],
+      [FIRE.x, FIRE.z, 2.2],
+      [7, -3, 1.2],
+      [9.7, -0.2, 1.2],
+      [-12.2, 0.4, 2.4],
+      ...poles.map(([x, z]) => [x, z, 0.3] as const),
+      ...far.map(([x, z]) => [x, z, 0.3] as const),
+      ...tents.map(([x, z]) => [x, z, 2.3] as const),
+      ...trees.map((t) => [t.x, t.z, 1.1 * t.s] as const),
+    ]);
+    set.crowd({
+      area: { x: 17, back: -9, front: 19 },
+      free: (x, z) => relief(Math.hypot(x, z), x, z) < 0.05 && clear(x, z),
+    });
   },
 };

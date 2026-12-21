@@ -149,7 +149,7 @@ export class VrHud implements HudView {
     const p = (this.p = VR_PALETTES[skin]);
     const slots = (this.slots = hudSlots(opts.side, opts.scale));
     this.calm = opts.effects === 'off';
-    this.pieces = { full: 90, reduced: 40, off: 0 }[opts.effects];
+    this.pieces = { full: 50, reduced: 24, off: 0 }[opts.effects];
     this.atlas = new GlyphAtlas(p);
 
     // --- combo

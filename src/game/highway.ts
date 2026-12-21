@@ -201,6 +201,8 @@ const CAP = {
 };
 const SPARKS = 480;
 const SPARK_SIZE = 0.14;
+/** Share of the sparks in a headset: there they fly close to the eyes. */
+const VR_SPARKS = 0.35;
 /** Distances from the eyes where the track fades into the haze. */
 const FOG_NEAR = 17;
 const FOG_FAR = 26;
@@ -481,6 +483,7 @@ export class Highway implements StageTrack {
   private readonly sparkPoints: THREE.Points;
   private readonly noteScale: number;
   private readonly fx: number;
+  private sparkShare = 1;
 
   private constructor(
     private readonly stage: Stage,
@@ -943,7 +946,12 @@ export class Highway implements StageTrack {
     const mode = this.look.sparkColor ?? 'lane';
     const base = mode === 'white' ? 0xffffff : mode === 'gold' ? 0xffc93d : color;
     const c = new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.25);
-    for (let i = 0; i < count; i++) {
+    // A single one (a long note held) is there or not by chance.
+    let n = count;
+    if (this.sparkShare < 1)
+      n =
+        count === 1 ? Number(Math.random() < this.sparkShare) : Math.round(count * this.sparkShare);
+    for (let i = 0; i < n; i++) {
       if (this.sparks.length >= SPARKS) this.sparks.shift();
       const a = Math.random() * Math.PI * 2;
       const sp = 1.2 + Math.random() * 2.2;
@@ -1271,6 +1279,7 @@ export class Highway implements StageTrack {
 
   /** What is measured in the world, not on the track, for a track drawn at `scale`. */
   setWorldScale(scale: number, haze: THREE.ColorRepresentation) {
+    this.sparkShare = scale === 1 ? 1 : VR_SPARKS;
     const fog = this.scene.fog as THREE.Fog;
     fog.near = FOG_NEAR * scale;
     fog.far = FOG_FAR * scale;
