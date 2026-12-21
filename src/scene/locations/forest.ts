@@ -13,6 +13,7 @@ import {
   softCone,
   unlit,
 } from '../toy';
+import { frontScreen } from '../videoScreen';
 
 const FIRE = { x: 7.4, z: -0.6 };
 
@@ -43,6 +44,7 @@ export const forest: LocationDef = {
     fog: { color: 0x6b5a86, near: 24, far: 74 },
   },
   screen: { y: 4.1, z: -6.4 },
+  frontScreen: frontScreen(19.8),
   build(set) {
     set.add(skyDome(['#232a5c', '#4c4a8c', '#9a6a9a', '#e8956f', '#ffc98a']));
     const relief = set.round ? hillAround : hill;
@@ -70,6 +72,8 @@ export const forest: LocationDef = {
       const a = -0.25 + set.rand() * (Math.PI + 0.5);
       const r = 20.5 + set.rand() * 24;
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      // Room for the screen of the video.
+      if (Math.abs(x) < 9.5 && z < 22.5) continue;
       if (trees.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1)) continue;
       trees.push({ x, y: relief(Math.hypot(x, z), x, z) - 0.1, z, s: 1.1 + set.rand() * 0.9 });
       n++;

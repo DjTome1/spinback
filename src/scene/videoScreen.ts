@@ -1,5 +1,6 @@
 /** The big screen behind the DJ that shows the video of the map, with the look of LED tiles. */
 import * as THREE from 'three';
+import { FRONT_SCREEN } from '../core/vr/venue';
 import { Batch, box, canvasTexture, puck } from './toy';
 
 export interface ScreenPlace {
@@ -7,7 +8,17 @@ export interface ScreenPlace {
   z: number;
   /** Size the video fills, cropped (the club's LED wall); without it, a framed screen on posts. */
   fill?: [number, number];
+  /** The most a framed screen can take. */
+  most?: [number, number];
+  /** Looks towards −z: in front of the player in a headset. */
+  front?: boolean;
 }
+
+/** The screen in front of the player in a headset; `fill` = on a wall, without its frame. */
+export const frontScreen = (z: number, fill = false): ScreenPlace => {
+  const { y, w, h } = FRONT_SCREEN;
+  return { y, z, front: true, most: [w, h], ...(fill ? { fill: [w, h] } : {}) };
+};
 
 const MAX_W = 8.9;
 const MAX_H = 4.9;
@@ -26,7 +37,8 @@ export class VideoScreen {
     ground: number,
   ) {
     const aspect = video.videoWidth / Math.max(1, video.videoHeight);
-    const framedW = Math.min(MAX_W, MAX_H * aspect);
+    const [mostW, mostH] = place.most ?? [MAX_W, MAX_H];
+    const framedW = Math.min(mostW, mostH * aspect);
     const [w, h] = place.fill ?? [framedW, framedW / aspect];
     if (!place.fill) {
       const b = new Batch();
@@ -67,6 +79,7 @@ export class VideoScreen {
     tiles.renderOrder = 1;
     this.group.add(tiles);
     this.group.position.set(0, place.y, place.z);
+    if (place.front) this.group.rotation.y = Math.PI;
   }
 
   /** The picture fades in and out over what is behind it; it breathes a little with the beat. */

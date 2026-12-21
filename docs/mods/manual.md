@@ -137,6 +137,9 @@ app places the DJ and the booth. The **screen** for the video goes in `screen`:
   LED wall. Without `fill` the video sits in a frame, like the forest and desert venues (which use
   y = 4.1 and z = -6.4).
 
+In VR the player looks at the crowd, so the app adds another screen in front of them, high up
+behind the audience. If a wall of the model hides it, it comes closer: nothing to do on your side.
+
 Example: [venue-stage](esempi/palco-semplice/).
 
 ### Pads (`pads`)

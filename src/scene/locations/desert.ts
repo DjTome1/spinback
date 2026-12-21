@@ -15,6 +15,7 @@ import {
   softCone,
   unlit,
 } from '../toy';
+import { frontScreen } from '../videoScreen';
 
 const POND = { x: 7.9, z: 0.3, rx: 3, rz: 1.9 };
 
@@ -163,6 +164,7 @@ export const desert: LocationDef = {
     fog: { color: 0xe59a6c, near: 28, far: 82 },
   },
   screen: { y: 4.1, z: -6.4 },
+  frontScreen: frontScreen(20),
   build(set) {
     set.add(skyDome(['#4a5aa8', '#9a7ab8', '#ee9a88', '#ffbf7a', '#ffe0a0']));
     set.land(0xe2a868, set.round ? duneAround : dune, 0xeebb7c);

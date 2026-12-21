@@ -4,6 +4,7 @@ import {
   clearOf,
   CROWD_GAP,
   crowdPlaces,
+  FRONT_SCREEN,
   STAGE_AREA,
   venueToPlayer,
   VR_VENUE,
@@ -40,6 +41,28 @@ describe('venue in the headset', () => {
     const slots = hudSlots('right', 1);
     for (const s of [slots.multiplier, slots.euphoria])
       expect(s.y - s.h / 2).toBeGreaterThan(venueToPlayer({ x: 0, y: 1.72, z: 0 }).y);
+  });
+});
+
+describe('video of the map in front of the player', () => {
+  const { y, h, w } = FRONT_SCREEN;
+  const top = (z: number) => sightOf(venueToPlayer({ x: 0, y: y + h / 2, z }), 1.2).el;
+  const bottom = (z: number) => sightOf(venueToPlayer({ x: 0, y: y - h / 2, z }), 1.2).el;
+
+  it('is behind the crowd, over their heads, without looking up too much', () => {
+    for (const z of [19, 21.5]) {
+      expect(venueToPlayer({ x: 0, y, z }).z).toBeLessThan(-15);
+      // The people of the last row, with an arm up.
+      expect(bottom(z)).toBeGreaterThan(sightOf(venueToPlayer({ x: 0, y: 1.8, z: 18 }), 1.2).el);
+      expect(top(z)).toBeLessThan(30);
+      expect(sightOf(venueToPlayer({ x: -w / 2, y, z }), 1.2).az).toBeLessThan(25);
+    }
+  });
+
+  it('is mostly above the panel of the score', () => {
+    const { score } = hudSlots('right', 1);
+    const over = sightOf({ ...score, y: score.y + score.h / 2 }, 1.2).el;
+    for (const z of [19, 21.5]) expect((top(z) - over) / (top(z) - bottom(z))).toBeGreaterThan(0.5);
   });
 });
 

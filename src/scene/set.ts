@@ -58,6 +58,8 @@ export interface LocationDef {
   light: LocationLight;
   /** Where the video of the map is shown in game. */
   screen: ScreenPlace;
+  /** The same for who plays in a headset: in front of them, behind the crowd. */
+  frontScreen: ScreenPlace;
   build(set: SetBuilder): void;
 }
 

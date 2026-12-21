@@ -1,7 +1,7 @@
 /** Where the show takes place: one entry for each built-in `LocationId`, and the venues of the mods. */
 import { isModKey, type BuiltinLocationId, type LocationId } from '../../core/progress/cosmetics';
 import * as THREE from 'three';
-import type { ScreenPlace } from '../videoScreen';
+import { frontScreen, type ScreenPlace } from '../videoScreen';
 import { cloneModel, modModelByKey } from '../modelFiles';
 import type { LocationDef, SetBuilder } from '../set';
 import { matte, skyDome } from '../toy';
@@ -55,6 +55,7 @@ function modVenue(path: string, screen: ScreenPlace): LocationDef {
   return {
     light: club.light,
     screen,
+    frontScreen: frontScreen(20),
     build(set) {
       const scene = cloneModel(path);
       if (scene) {

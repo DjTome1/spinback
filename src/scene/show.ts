@@ -4,7 +4,8 @@
  * look that change. Whoever renders it brings the renderer and the camera.
  */
 import * as THREE from 'three';
-import type { DeckId, DjId, LocationId } from '../core/progress/cosmetics';
+import { isModKey, type DeckId, type DjId, type LocationId } from '../core/progress/cosmetics';
+import { FRONT_SCREEN, VR_VENUE } from '../core/vr/venue';
 import { BeatPulse } from '../core/audio/beatPulse';
 import { Booth } from './booth';
 import { buildDj, type DjModel } from './dj';
@@ -178,12 +179,36 @@ export class Show {
       this.screen = null;
     }
     if (!video) return;
-    this.screen = new VideoScreen(
-      video,
-      resolveLocation(this.look.location).screen,
-      this.set.ground,
-    );
+    const { screen, frontScreen } = resolveLocation(this.look.location);
+    this.screen = new VideoScreen(video, this.round ? frontScreen : screen, this.set.ground);
+    if (this.round && isModKey(this.look.location)) this.bringForward(this.screen.group);
     this.scene.add(this.screen.group);
+  }
+
+  /** A wall of a mod's venue may hide the screen: then it comes closer, as big as before to the eyes. */
+  private bringForward(screen: THREE.Object3D) {
+    const eye = new THREE.Vector3(VR_VENUE.eye.x, VR_VENUE.eye.y, VR_VENUE.eye.z);
+    const ray = new THREE.Raycaster();
+    ray.params.Points.threshold = 0;
+    const { w, h } = FRONT_SCREEN;
+    this.set.root.updateMatrixWorld(true);
+    let k = 1;
+    for (const [x, y] of [
+      [0, 0],
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+    ] as const) {
+      const way = new THREE.Vector3(x * w, y * h, 0).add(screen.position).sub(eye);
+      const far = way.length();
+      ray.set(eye, way.normalize());
+      ray.far = far;
+      const [hit] = ray.intersectObject(this.set.root, true);
+      if (hit) k = Math.min(k, Math.max(0.35, (hit.distance - 0.6) / far));
+    }
+    screen.position.sub(eye).multiplyScalar(k).add(eye);
+    screen.scale.setScalar(k);
   }
 
   update(dt: number, t: number, lv: ShowLevels, hands: ShowHands = {}) {

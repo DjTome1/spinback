@@ -15,6 +15,7 @@ import {
   softCone,
   unlit,
 } from '../toy';
+import { frontScreen } from '../videoScreen';
 
 /** The window grid twice: as painted on the wall, and only the lit windows (emissive). */
 function windowTextures(rand: () => number) {
@@ -142,6 +143,7 @@ export const rooftop: LocationDef = {
     fog: { color: 0x4a3f78, near: 32, far: 92 },
   },
   screen: { y: 4.3, z: -7 },
+  frontScreen: frontScreen(21.1),
   build(set) {
     set.add(skyDome(['#141a44', '#2c2f70', '#5a4692', '#a8629a', '#f09a80']));
     const g = set.ground;

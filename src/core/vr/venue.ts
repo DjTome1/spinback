@@ -26,6 +26,13 @@ export function venueToPlayer(p: Vec3): Vec3 {
   };
 }
 
+/**
+ * The video of the map in the headset: the screen of the location is behind the booth, so there
+ * is another one in front of the player, over the heads of the crowd (`z` is up to the
+ * location). Most of it is above the panel of the score.
+ */
+export const FRONT_SCREEN = { y: 9.2, w: 14, h: 7.9 };
+
 // --- the crowd -----------------------------------------------------------------------
 
 /** The stage with its steps, and a little room around it. */

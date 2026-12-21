@@ -4,11 +4,13 @@ import { buildRecord, DECKS } from '../deck';
 import { clearOf } from '../../core/vr/venue';
 import { lightOf, type LocationDef, type Person, type SetBuilder } from '../set';
 import { additive, Batch, box, haloTexture, matte, puck, unlit } from '../toy';
+import { frontScreen } from '../videoScreen';
 
 const COLS = 26;
 const ROWS = 8;
 const CELL = 0.62;
 const WALL_Y = 4.6;
+const FAR_TRUSS = 1.8;
 
 /** A panel of LED tiles that follows the music, turned by `ry`. */
 function ledPanel(
@@ -71,11 +73,15 @@ function room(set: SetBuilder): Person[] {
   }
   for (const x of [-10, 0, 10]) b.add(puck(0.3, 0.36, 4.6, 14, 0.08), 0x7a5a9d, x, g + 2.3, 17.2);
   // Truss across the room, with its lamps.
-  for (const z of [5.5, 12.5]) {
-    for (const y of [10.2, 10.9])
+  // The far one is above the video of the map.
+  for (const [z, up] of [
+    [5.5, 0],
+    [12.5, FAR_TRUSS],
+  ] as const) {
+    for (const y of [10.2 + up, 10.9 + up])
       b.add(puck(0.13, 0.13, 43, 10, 0.03), cream, 0, g + y, z, { rz: Math.PI / 2 });
     for (let i = 0; i < 9; i++)
-      b.add(puck(0.28, 0.36, 0.55, 14, 0.08), 0x4a3a63, -16 + i * 4, g + 9.8, z);
+      b.add(puck(0.28, 0.36, 0.55, 14, 0.08), 0x4a3a63, -16 + i * 4, g + 9.8 + up, z);
   }
   set.add(b.mesh());
   // Ceiling: no light reaches it from below, so its panels have a colour of their own.
@@ -137,6 +143,7 @@ export const club: LocationDef = {
     fog: { color: 0x1d1230, near: 26, far: 70 },
   },
   screen: { y: WALL_Y, z: -8.45, fill: [COLS * CELL, ROWS * CELL] },
+  frontScreen: frontScreen(20.2, true),
   build(set) {
     set.land(0x46305f, () => 0, 0x54386e);
     set.stage(0x6d4f8f, 0xf3e6d2);
@@ -213,7 +220,7 @@ export const club: LocationDef = {
     if (set.round) {
       // Over the crowd: those behind the booth would sweep through the player's eyes.
       set.beams(set.full ? 7 : 4, 28, g + 9.7, 5.5);
-      set.beams(set.full ? 7 : 3, 32, g + 9.7, 12.5);
+      set.beams(set.full ? 7 : 3, 32, g + 9.7 + FAR_TRUSS, 12.5);
     } else set.beams(set.full ? 8 : 4, 14.7, g + 8.4, -3.3);
     set.washes(34);
     set.dots(set.full ? 70 : 25, 0xffe0c0, 0.16, [26, 8, 18]);

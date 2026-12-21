@@ -137,6 +137,9 @@ Il DJ e la console li mette l'app. Lo **schermo** del video va in `screen`:
   come il muro a LED del club. Senza `fill` il video è in una cornice, come quelli di bosco e
   deserto (che usano y = 4,1 e z = -6,4).
 
+In VR il giocatore guarda il pubblico, quindi l'app mette da sola un altro schermo davanti a lui,
+in alto dietro la folla. Se una parete del modello lo copre, lo avvicina: non devi fare nulla.
+
 Esempio: [palco-semplice](esempi/palco-semplice/).
 
 ### Pulsanti (`pads`)
