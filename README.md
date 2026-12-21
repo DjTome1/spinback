@@ -6,6 +6,10 @@ Spinback is a Windows desktop rhythm game. It takes your **osu!mania** maps, con
 **3 lanes** and lets you play them with the **DJ Hero turntable for PS3**: buttons, scratches (with
 sound) and crossfader. No turntable? The keyboard works too.
 
+You can also play it in **[virtual reality](#virtual-reality)**, line songs up in
+**[setlists](#setlists)**, and change it with **[mods](#mods)**: characters, turntables, venues, buttons,
+notes and colours.
+
 ![The track during a song: three lanes, scratches, and the green lane moved out by the crossfader](docs/gameplay.png)
 
 ## Why it exists
@@ -38,12 +42,13 @@ Some places to start:
 
 | Idea                                                  | Where to look                                                                        |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A mod, without touching the code                      | [Mod manual](docs/mods/manual.md) and [examples](docs/mods/esempi/)                   |
 | New DJs, turntables, places, buttons, themes          | `src/core/progress/cosmetics.ts`, then `src/scene/` (3D models) or `src/game/pads.ts` |
 | New achievements                                      | `src/core/progress/achievements.ts`                                                  |
 | Better 3-lane conversion                              | `src/core/convert/`                                                                  |
 | Better generated scratches and crossfader             | `src/core/generate/`                                                                 |
 | Other controllers (Xbox or Wii turntables, MIDI, ...) | `src-tauri/src/hid/`, `src/core/controller/`, `src/input/`                           |
-| Translations (Italian and English for now)            | `src/locales/`, see [below](#translate-it)                                           |
+| Translations, new or to be corrected                  | `src/locales/`, see [below](#translate-it)                                           |
 
 Before a pull request, run `npm run check`: it must pass. Please don't add maps, songs, or anything
 taken from DJ Hero, osu! or other games. Everything in the repository has to be original or freely
@@ -54,6 +59,9 @@ licensed.
 fine, of course: just try your change before sending it.
 
 ### Translate it
+
+The app speaks Italian, English, Japanese, Korean and Simplified Chinese. The last three were translated
+by an AI and no native speaker has checked them yet: if a sentence sounds odd, please correct it.
 
 Every text of the app is in one file per language, `src/locales/<language>.json`. To add one:
 
@@ -72,8 +80,10 @@ placeholder got lost.
 - Crossfader that moves the lanes, euphoria (while it runs the crossfader plays by itself), combos,
   multiplier, results and records.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
-- Setlists: up to 10 songs one after another, with 15 seconds in between that show the next title and the score
-  to beat.
+- Virtual reality: the whole app in the headset, from the menus to the results, with the crowd all around.
+  See [below](#virtual-reality).
+- Mods: your own characters, turntables, venues, buttons, notes, colours and panels. See [below](#mods).
+- Setlists: up to 10 songs one after another. See [below](#setlists).
 - Two players on one PC, side by side: two turntables, a turntable and a keyboard, two keyboards, or
   one keyboard split in half. Each picks their own profile.
 - Two players on two PCs, on the same network or over the internet. See
@@ -85,7 +95,8 @@ placeholder got lost.
 - Maps from scratch: pick a song, the app finds its tempo and drafts the notes, you finish them in
   the editor.
 - Editor to adjust the generated charts.
-- Interface in English and Italian.
+- Menus that work with the turntable alone, apart from a few things listed [below](#turntable-in-the-menus).
+- Interface in English, Italian, Japanese, Korean and Simplified Chinese.
 
 Your osu! files are only read, never changed.
 
@@ -95,6 +106,7 @@ Your osu! files are only read, never changed.
 - Some osu!mania maps: folders with `.osu` files and their audio, or `.osz` files. **No maps or songs
   are included.**
 - Optional: the PS3 DJ Hero turntable with its USB dongle. It is the only controller tested.
+- Optional: a VR headset connected to the PC.
 
 ## Install from source
 
@@ -140,7 +152,7 @@ the Start menu. It is not signed, so Windows may show a "Windows protected your 
 
 ## First run
 
-The app follows the language of Windows: Italian, or English for any other. You can change it in
+The app follows the language of Windows, or uses English if yours is missing. You can change it in
 **Options → Settings → General**.
 
 1. **Options → Settings → General**: add the folder with your maps, then wait for the scan. A large
@@ -191,6 +203,45 @@ Two players sharing one keyboard (positions of a US keyboard, the app shows the 
 
 Many keyboards miss some keys when several are held at once. With two keyboards each player has a
 whole one, with the keys of the first table.
+
+## Setlists
+
+**Play → Setlists**: line up to 10 songs, each with its own profile, and play them one after another.
+Between one song and the next there are 15 seconds, in which you hear a preview and see the title and the
+score to beat. Green starts at once, red stops the countdown. At the end there is a summary of the night.
+Each song counts as a normal game, for records and levels.
+
+## Virtual reality
+
+![The view from the headset: the decks under your hands, the track in the middle and the crowd in front](docs/vr.png)
+
+With the headset on, you stand where the DJ does: the decks, the track and the crowd are in front of you,
+you see your character's hands playing, and the video of the map is behind the crowd. The menus are in the
+headset too.
+
+1. Connect the headset to the PC and start its program. The game has been tried with Virtual Desktop.
+2. Press **Play → Enter VR** with the mouse or Enter: the turntable's green button is not enough here. You
+   can also enter from the pause menu of a song.
+3. Play as usual, with the turntable or the keyboard. The headset's controllers are not needed or used.
+
+To leave: **Play → Leave VR**. Taking the headset off during a song pauses it. The tutorial, two player
+games and the editor's test stay flat, on a panel in front of you.
+
+## Mods
+
+A mod is a folder with a `mod.json` file and its own files. It can bring:
+
+- the colours and style of the interface (CSS);
+- turntables, venues, buttons and note shapes, as `.glb` models;
+- MMD characters in `.pmx` format, who dance to the beat in place of the DJ;
+- HTML panels that open full screen, isolated from the rest of the app.
+
+To use one: **Options → Mods → Open the mods folder**, copy its folder there, press **Reload** and turn it
+on. Characters and models are then chosen in **Career → Customize**. If a mod stops the app, start
+`Spinback.exe --safe-mode`: it runs without any mod.
+
+To make your own there are the [manual](docs/mods/manual.md) and an [example](docs/mods/esempi/) of each
+kind. If you use models made by others, respect their licence.
 
 ## Two players over the network
 

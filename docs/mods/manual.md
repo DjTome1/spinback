@@ -4,8 +4,8 @@ A mod is a folder with a `mod.json` file and the files it names (CSS, `.glb` mod
 characters). Spinback reads it at start-up and when you press **Reload** in Mod management.
 Ready-to-copy examples, one per kind of mod, are in [examples/](esempi/).
 
-> Mods are folders of data: there is no JavaScript to run. A stylesheet and 3D models are all a
-> mod can bring.
+> Mods are folders of data: none of their code runs inside the game. Only an HTML panel can have
+> JavaScript, and it stays in a page isolated from the rest of the app.
 
 ## 1. Where they live and how to switch them on
 

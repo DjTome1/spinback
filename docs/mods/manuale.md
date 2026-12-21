@@ -4,8 +4,8 @@ Una mod è una cartella con un file `mod.json` e i file che il manifesto nomina 
 personaggi `.pmx`). Spinback la legge all'avvio e quando premi **Ricarica** in Gestione mod. Gli
 esempi pronti da copiare sono in [esempi/](esempi/): un mod per ogni tipo.
 
-> Le mod sono cartelle di file: non c'è codice JavaScript da eseguire. Un foglio di stile e dei
-> modelli 3D sono tutto ciò che una mod può portare.
+> Le mod sono cartelle di file: nessun loro codice gira dentro il gioco. Solo un pannello HTML può
+> avere JavaScript, e resta in una pagina isolata dal resto dell'app.
 
 ## 1. Dove stanno e come si attivano
 

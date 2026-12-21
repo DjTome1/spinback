@@ -6,6 +6,10 @@ Spinback è un gioco musicale per Windows. Prende le tue mappe di **osu!mania**,
 **3 corsie** e te le fa giocare col **giradischi di DJ Hero per PS3**: pulsanti, scratch (col suono) e
 crossfader. Non hai il giradischi? Si gioca anche con la tastiera.
 
+Si gioca anche in **[realtà virtuale](#realtà-virtuale)**, con i brani in fila nelle
+**[scalette](#scalette)**, e si può cambiare con le **[mod](#mod)**: personaggi, giradischi, ambienti,
+pulsanti, note e colori.
+
 ![La pista durante una canzone: tre corsie, gli scratch e la corsia verde spostata dal crossfader](docs/gameplay.png)
 
 ## Perché esiste
@@ -38,12 +42,13 @@ Qualche punto da cui partire:
 
 | Idea                                                 | Dove guardare                                                                        |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Una mod, senza toccare il codice                     | [Manuale delle mod](docs/mods/manuale.md) ed [esempi](docs/mods/esempi/)              |
 | Nuovi DJ, giradischi, location, pulsanti, temi       | `src/core/progress/cosmetics.ts`, poi `src/scene/` (modelli 3D) o `src/game/pads.ts` |
 | Nuovi achievement                                    | `src/core/progress/achievements.ts`                                                  |
 | Conversione a 3 corsie migliore                      | `src/core/convert/`                                                                  |
 | Scratch e crossfader generati meglio                 | `src/core/generate/`                                                                 |
 | Altri controller (giradischi Xbox o Wii, MIDI, ...)  | `src-tauri/src/hid/`, `src/core/controller/`, `src/input/`                           |
-| Traduzioni (per ora italiano e inglese)              | `src/locales/`, vedi [sotto](#tradurla)                                              |
+| Traduzioni, nuove o da correggere                    | `src/locales/`, vedi [sotto](#tradurla)                                              |
 
 Prima di una pull request lancia `npm run check`: deve passare. Non aggiungere mappe, canzoni o materiale
 preso da DJ Hero, osu! o altri giochi: nel repository ci va solo roba originale o con licenza libera.
@@ -53,6 +58,9 @@ preso da DJ Hero, osu! o altri giochi: nel repository ci va solo roba originale 
 basta che provi la modifica prima di mandarla.
 
 ### Tradurla
+
+L'app parla italiano, inglese, giapponese, coreano e cinese semplificato. Le ultime tre le ha tradotte
+un'AI e nessun madrelingua le ha ancora rilette: se trovi una frase strana, correggila pure.
 
 Tutti i testi dell'app stanno in un file per lingua, `src/locales/<lingua>.json`. Per aggiungerne una:
 
@@ -71,10 +79,12 @@ perso un segnaposto.
 - Crossfader che sposta le corsie, euphoria (finché dura il crossfader si muove da solo), combo,
   moltiplicatore, risultati e record.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
+- Realtà virtuale: tutta l'app nel visore, dai menu ai risultati, col pubblico intorno. Vedi
+  [sotto](#realtà-virtuale).
+- Mod: personaggi, giradischi, ambienti, pulsanti, note, colori e pannelli tuoi. Vedi [sotto](#mod).
 - In due sullo stesso PC, fianco a fianco: due giradischi, un giradischi e una tastiera, due tastiere,
   oppure una tastiera divisa a metà. Ognuno sceglie il suo profilo.
-- Scalette: fino a 10 brani uno dopo l'altro, con 15 secondi tra uno e il successivo che mostrano titolo e
-  record da battere.
+- Scalette: fino a 10 brani uno dopo l'altro. Vedi [sotto](#scalette).
 - In due su due PC, nella stessa rete o via internet. Vedi [sotto](#in-due-in-rete).
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.
@@ -83,7 +93,8 @@ perso un segnaposto.
 - Mappe da zero: scegli una canzone, l'app ne trova il tempo e propone le note, tu le finisci
   nell'editor.
 - Editor per ritoccare i chart generati.
-- Interfaccia in italiano e in inglese.
+- Menu che si usano col solo giradischi, tranne poche cose elencate [sotto](#giradischi-nei-menu).
+- Interfaccia in italiano, inglese, giapponese, coreano e cinese semplificato.
 
 I tuoi file di osu! vengono solo letti, mai modificati.
 
@@ -93,6 +104,7 @@ I tuoi file di osu! vengono solo letti, mai modificati.
 - Qualche mappa di osu!mania: cartelle con i file `.osu` e il loro audio, oppure file `.osz`. **Mappe e
   canzoni non sono incluse.**
 - Facoltativo: il giradischi di DJ Hero per PS3 con la sua chiavetta USB. È l'unico controller provato.
+- Facoltativo: un visore VR collegato al PC.
 
 ## Installarlo dal codice
 
@@ -138,7 +150,7 @@ Start. Non è firmato, quindi Windows può mostrare l'avviso "PC protetto da Win
 
 ## Primo avvio
 
-L'app segue la lingua di Windows: italiano, oppure inglese per tutte le altre. Si cambia in
+L'app segue la lingua di Windows, oppure usa l'inglese se la tua non c'è. Si cambia in
 **Opzioni → Impostazioni → Generale**.
 
 1. **Opzioni → Impostazioni → Generale**: aggiungi la cartella con le tue mappe e aspetta la scansione.
@@ -189,6 +201,44 @@ In due sulla stessa tastiera (tasti della tastiera italiana, l'app mostra quelli
 
 Molte tastiere perdono qualche tasto quando se ne tengono premuti tanti insieme. Con due tastiere
 ognuno ha la sua intera, con i tasti della prima tabella.
+
+## Scalette
+
+**Gioca → Scalette**: metti in fila fino a 10 brani, ognuno col suo profilo, e suonali uno dopo l'altro.
+Tra un brano e il successivo passano 15 secondi, in cui senti un'anteprima e vedi il titolo e il record da
+battere. Il verde parte subito, il rosso ferma il conto alla rovescia. Alla fine c'è il riepilogo della
+serata. Ogni brano conta come una partita normale, per record e livelli.
+
+## Realtà virtuale
+
+![La vista dal visore: la console sotto le mani, la pista in mezzo e il pubblico davanti](docs/vr.png)
+
+Col visore sei al posto del DJ: hai davanti la console, la pista e il pubblico, vedi le mani del tuo
+personaggio che suonano e il video della mappa sta dietro la folla. Anche i menu sono nel visore.
+
+1. Collega il visore al PC e avvia il suo programma. Il gioco è stato provato con Virtual Desktop.
+2. Premi **Gioca → Entra in VR** col mouse o con Invio: il verde del giradischi qui non basta. Si può
+   entrare anche dalla pausa di una canzone.
+3. Gioca come sempre, col giradischi o con la tastiera. I controller del visore non servono e non si usano.
+
+Per uscire: **Gioca → Esci dalla VR**. Togliersi il visore durante una canzone la mette in pausa. Tutorial,
+partite in due e prova dell'editor restano piatte, su un pannello davanti a te.
+
+## Mod
+
+Una mod è una cartella con un file `mod.json` e i suoi file. Può portare:
+
+- i colori e lo stile dell'interfaccia (CSS);
+- giradischi, ambienti, pulsanti e forma delle note, come modelli `.glb`;
+- personaggi MMD in formato `.pmx`, che ballano a tempo al posto del DJ;
+- pannelli HTML da aprire a tutto schermo, isolati dal resto dell'app.
+
+Per usarne una: **Opzioni → Mod → Apri la cartella delle mod**, copia lì la sua cartella, premi **Ricarica** e
+accendila. Personaggi e modelli si scelgono poi in **Carriera → Personalizza**. Se una mod blocca l'app,
+avvia `Spinback.exe --safe-mode`: parte senza nessuna mod.
+
+Per farne una tua ci sono il [manuale](docs/mods/manuale.md) e un [esempio](docs/mods/esempi/) per ogni
+tipo. Se usi modelli di altri, rispetta la loro licenza.
 
 ## In due in rete
 
