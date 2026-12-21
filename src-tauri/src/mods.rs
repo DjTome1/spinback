@@ -53,6 +53,20 @@ struct Manifest {
     venues: Vec<VenueEntry>,
     #[serde(default)]
     characters: Vec<CharacterEntry>,
+    #[serde(default)]
+    pads: Vec<ModelEntry>,
+    #[serde(default)]
+    notes: Vec<ModelEntry>,
+}
+
+/// A model of one piece: a pad (its part that sinks is the node named `cap`) or a note (its
+/// first mesh is the head of the note). See `scene/pads` and `game/highway` in the app.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ModelEntry {
+    id: String,
+    name: String,
+    file: String,
 }
 
 /// A character (a PMX model with its textures in the mod folder). `height` is how tall it
@@ -283,6 +297,22 @@ fn read_mod(folder: &Path) -> Result<(Manifest, Applied), String> {
             height: None,
         };
         applied.models.push(model_of(&manifest, folder, draft));
+    }
+    for (list, kind) in [(&manifest.pads, "pad"), (&manifest.notes, "note")] {
+        for e in list {
+            check_entry(&e.id, &mut seen)?;
+            let path = inside(folder, &e.file, "glb", MAX_MODEL_BYTES)?;
+            let draft = Draft {
+                kind,
+                id: &e.id,
+                name: &e.name,
+                path: &path,
+                platter: None,
+                screen: None,
+                height: None,
+            };
+            applied.models.push(model_of(&manifest, folder, draft));
+        }
     }
     for c in &manifest.characters {
         check_entry(&c.id, &mut seen)?;
@@ -640,5 +670,29 @@ mod tests {
         assert_eq!(ch.height, Some(2.8));
         assert!(ch.root.ends_with("pack"));
         assert!(ch.path.ends_with("c.pmx"));
+    }
+
+    #[test]
+    fn pads_and_notes_come_as_models() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            &tmp.path().join("pack/mod.json"),
+            r#"{"id":"pack","name":"Pacchetto",
+                "pads":[{"id":"btn","name":"Tasto","file":"btn.glb"}],
+                "notes":[{"id":"nota","name":"Moneta","file":"nota.glb"}]}"#,
+        );
+        write(&tmp.path().join("pack/btn.glb"), "glTF");
+        write(&tmp.path().join("pack/nota.glb"), "glTF");
+        let (mods, applied) = scan(tmp.path(), &["pack".to_string()], false);
+        assert!(mods[0].error.is_none(), "{:?}", mods[0].error);
+        let kinds: Vec<(&str, &str)> = applied
+            .models
+            .iter()
+            .map(|m| (m.kind.as_str(), m.key.as_str()))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![("pad", "mod:pack:btn"), ("note", "mod:pack:nota")]
+        );
     }
 }

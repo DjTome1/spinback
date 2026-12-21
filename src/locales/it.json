@@ -1105,6 +1105,8 @@
   "mods.intro": "Ogni mod è una cartella nella cartella delle mod, con dentro un file mod.json. Attivarla o spegnerla ha effetto subito.",
   "mods.kindCharacter": "Personaggio",
   "mods.kindDeck": "Giradischi",
+  "mods.kindNote": "Nota",
+  "mods.kindPad": "Pulsante",
   "mods.kindVenue": "Ambiente",
   "mods.modelFailed": "file non caricato: controlla il .glb",
   "mods.modelLoading": "caricamento…",

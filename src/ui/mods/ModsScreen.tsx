@@ -13,6 +13,8 @@ const KIND_KEY: Record<string, MessageKey> = {
   deck: 'mods.kindDeck',
   venue: 'mods.kindVenue',
   character: 'mods.kindCharacter',
+  pad: 'mods.kindPad',
+  note: 'mods.kindNote',
 };
 
 /** How a model of a mod is doing: loading, ready, or not loaded (a wrong file). */

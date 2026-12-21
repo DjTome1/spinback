@@ -31,7 +31,8 @@ export type ModKey = `mod:${string}`;
 export type DeckId = BuiltinDeckId | ModKey;
 export type LocationId = BuiltinLocationId | ModKey;
 export const isModKey = (id: string): id is ModKey => id.startsWith('mod:');
-export type PadShape = 'ring' | 'arcade' | 'square' | 'hex';
+export type BuiltinPadShape = 'ring' | 'arcade' | 'square' | 'hex';
+export type PadShape = BuiltinPadShape | ModKey;
 export type HudSkin = 'neon' | 'toy' | 'minimal' | 'lcd';
 
 export type Unlock =
@@ -47,7 +48,8 @@ export interface ThemeData {
 export interface VenueData {
   palette: [number, number, number, number];
 }
-export type NoteSkinData = { shape: 'disc' | 'gem' | 'ring' };
+export type BuiltinNoteShape = 'disc' | 'gem' | 'ring';
+export type NoteSkinData = { shape: BuiltinNoteShape | ModKey };
 export type HitFxData = { color: 'lane' | 'gold' | 'rainbow' | 'white' };
 export interface AvatarData {
   glyph: string;
@@ -536,6 +538,10 @@ export function setModCosmetics(models: readonly ModModel[]): void {
       return [{ id: m.key, kind: 'location', name, unlock: free, data: { location: m.key } }];
     if (m.kind === 'character')
       return [{ id: m.key, kind: 'dj', name, unlock: free, data: { dj: m.key } }];
+    if (m.kind === 'pad')
+      return [{ id: m.key, kind: 'pads', name, unlock: free, data: { pads: m.key } }];
+    if (m.kind === 'note')
+      return [{ id: m.key, kind: 'noteSkin', name, unlock: free, data: { shape: m.key } }];
     return [];
   });
 }

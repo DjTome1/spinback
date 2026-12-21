@@ -1105,6 +1105,8 @@
   "mods.intro": "Each mod is a folder inside the mods folder, with a mod.json file in it. Turning one on or off takes effect at once.",
   "mods.kindCharacter": "Character",
   "mods.kindDeck": "Turntable",
+  "mods.kindNote": "Note",
+  "mods.kindPad": "Button",
   "mods.kindVenue": "Venue",
   "mods.modelFailed": "file not loaded: check the .glb",
   "mods.modelLoading": "loading…",

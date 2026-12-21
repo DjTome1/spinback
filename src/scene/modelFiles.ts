@@ -80,9 +80,18 @@ export function cloneModel(path: string): THREE.Group | null {
   if (!src) return null;
   const copy = src.clone(true);
   copy.traverse((o) => {
-    if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+    if (!(o instanceof THREE.Mesh)) return;
+    o.castShadow = o.receiveShadow = true;
+    // Own materials: a copy may be tinted (a pad takes its lane colour) without the others.
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
   });
   return copy;
+}
+
+/** A copy of the model of a look key (a pad, a note, a deck or a venue), if it has loaded. */
+export function cloneModelOf(key: string): THREE.Group | null {
+  const m = modModelByKey(key);
+  return m ? cloneModel(m.path) : null;
 }
 
 /** Counts every change of the models: scenes built with an older count are built again. */

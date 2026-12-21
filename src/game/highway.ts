@@ -36,8 +36,15 @@ import {
 import type { PlayNote } from '../core/game/judge';
 import { NoteState } from '../core/game/judge';
 import type { PlayScratch } from '../core/game/scratchJudge';
-import type { GameLook } from '../core/progress/cosmetics';
+import {
+  isModKey,
+  type BuiltinNoteShape,
+  type GameLook,
+  type ModKey,
+} from '../core/progress/cosmetics';
 import { buildRecord, deckStyleOf } from '../scene/deck';
+import { cloneModelOf } from '../scene/modelFiles';
+import { headOf } from '../scene/modelParts';
 import { DEFAULT_LOOK, type ShowHands } from '../scene/show';
 import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from '../scene/toy';
 import { Pad } from './pads';
@@ -339,13 +346,25 @@ class Instances {
   }
 }
 
+/** Note head width on the track, for a mod model (the built-in disc is 0.68 wide). */
+const MOD_NOTE_WIDTH = 0.7;
+
 /** Note head and its top cap for each note shape (cosmetics `noteSkin`). */
-function noteShapeGeometry(shape: 'disc' | 'gem' | 'ring'): {
+function noteShapeGeometry(shape: BuiltinNoteShape | ModKey): {
   head: THREE.BufferGeometry;
   cap: THREE.BufferGeometry;
   flat: boolean;
 } {
-  switch (shape) {
+  // A mod model: its first mesh is the head; the cap stays the disc one. Not loaded: the disc.
+  const model = isModKey(shape) ? cloneModelOf(shape) : null;
+  const modHead = model ? headOf(model, MOD_NOTE_WIDTH) : null;
+  if (modHead)
+    return {
+      head: modHead,
+      cap: puck(0.16, 0.16, 0.03, 20, 0.01),
+      flat: false,
+    };
+  switch (isModKey(shape) ? 'disc' : shape) {
     case 'gem':
       // A faceted hexagonal stone, pointed corner towards the player.
       return {
