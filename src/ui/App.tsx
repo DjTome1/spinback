@@ -23,6 +23,8 @@ import { getDownloads } from '../mirror/downloads';
 import { getRoom } from '../net';
 import type { NetGame } from '../net/room';
 import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
+import { refreshMods } from '../mods/modsStore';
+import { ModsScreen } from './mods/ModsScreen';
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
 import { startMenuNav } from './menuNav';
@@ -46,6 +48,7 @@ type Screen =
   | 'calibration'
   | 'settings'
   | 'inspector'
+  | 'mods'
   | 'game'
   | 'editor'
   | 'tutorial'
@@ -60,6 +63,7 @@ const PRESET: Record<Screen, CameraPreset> = {
   calibration: 'calibration',
   settings: 'settings',
   inspector: 'settings',
+  mods: 'settings',
   game: 'menu',
   editor: 'menu',
   tutorial: 'calibration',
@@ -73,6 +77,7 @@ const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
   calibration: 'app.titleCalibration',
   settings: 'app.titleSettings',
   inspector: 'app.titleInspector',
+  mods: 'app.titleMods',
   progress: 'app.titleCareer',
 };
 
@@ -117,6 +122,7 @@ export function App() {
   useEffect(() => {
     if (!inTauri()) return;
     getController().start();
+    void refreshMods();
     startLibrary();
     getDownloads().start(rescanLibrary);
     startPlayer();
@@ -348,6 +354,7 @@ export function App() {
                   />
                 )}
                 {screen === 'inspector' && <InspectorScreen onExit={back} />}
+                {screen === 'mods' && <ModsScreen />}
                 {screen === 'progress' && <ProgressScreen onView={setView} />}
               </div>
               {screen !== 'inspector' && <NavHints hints={frameHints(screen)} />}

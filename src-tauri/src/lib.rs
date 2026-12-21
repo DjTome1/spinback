@@ -6,6 +6,7 @@ mod hid;
 mod keyboards;
 mod library;
 mod mirror;
+mod mods;
 mod net;
 mod paths;
 mod settings;
@@ -77,6 +78,9 @@ pub fn run() {
             commands::library_read_file,
             commands::store_read,
             commands::store_write,
+            mods::mods_status,
+            mods::mods_set_enabled,
+            mods::mods_open_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spinback");

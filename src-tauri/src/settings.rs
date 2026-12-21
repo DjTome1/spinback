@@ -13,6 +13,9 @@ pub struct Settings {
     /// Folders scanned for maps (e.g. `osu!/Songs`). Read-only for the app.
     #[serde(default)]
     pub map_folders: Vec<String>,
+    /// Ids of the mods switched on (see `mods.rs`).
+    #[serde(default)]
+    pub enabled_mods: Vec<String>,
     #[serde(flatten)]
     pub other: serde_json::Map<String, serde_json::Value>,
 }

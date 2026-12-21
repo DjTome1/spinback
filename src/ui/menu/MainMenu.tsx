@@ -32,7 +32,8 @@ export type MenuTarget =
   | 'tutorial'
   | 'calibration'
   | 'settings'
-  | 'inspector';
+  | 'inspector'
+  | 'mods';
 
 interface Item {
   id: MenuTarget | 'exit';
@@ -92,6 +93,7 @@ const MENU: (Item | Group)[] = [
         label: tr('menu.turntableMapping'),
         hint: tr('menu.whichButtonIsWhich'),
       },
+      { id: 'mods', label: tr('menu.mods'), hint: tr('menu.modsHint') },
     ],
   },
   { id: 'exit', label: tr('menu.quit'), hint: tr('menu.closeSpinback') },

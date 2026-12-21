@@ -1,0 +1,58 @@
+/**
+ * The mods of the session: reads their state from the Rust side, applies the stylesheets of the
+ * active ones (a `<style>` at the end of the page, so they win over the app's own), and tells
+ * the screens when something changed.
+ */
+import { invoke } from '../native';
+import { MOD_STYLE_ID, modStyleText, type ModsStatus } from '../core/mods/mods';
+import { useEffect, useState } from 'preact/hooks';
+
+let current: ModsStatus | null = null;
+let failure: string | null = null;
+const listeners = new Set<() => void>();
+
+const emit = () => listeners.forEach((l) => l());
+
+function apply(status: ModsStatus): void {
+  current = status;
+  failure = null;
+  let el = document.getElementById(MOD_STYLE_ID) as HTMLStyleElement | null;
+  if (!el) {
+    el = document.createElement('style');
+    el.id = MOD_STYLE_ID;
+  }
+  // Appended again on every change: it stays last, after the app's stylesheets.
+  el.textContent = modStyleText(status.styles);
+  document.head.appendChild(el);
+  emit();
+}
+
+/** Rereads the mods folder and applies it (also after a change made by hand in the folder). */
+export async function refreshMods(): Promise<void> {
+  try {
+    apply(await invoke<ModsStatus>('mods_status'));
+  } catch (e) {
+    failure = String(e);
+    emit();
+  }
+}
+
+/** Switches one mod on or off; the change is applied at once. */
+export async function setModEnabled(id: string, enabled: boolean): Promise<void> {
+  apply(await invoke<ModsStatus>('mods_set_enabled', { id, enabled }));
+}
+
+export const openModsFolder = (): Promise<void> => invoke<void>('mods_open_folder');
+
+/** The state of the mods, and the last error of reading them (null when all is well). */
+export function useMods(): { status: ModsStatus | null; error: string | null } {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const listener = () => tick((n) => n + 1);
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+  return { status: current, error: failure };
+}
