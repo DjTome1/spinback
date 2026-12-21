@@ -41,16 +41,23 @@ async function loadCover(id: string, name: string): Promise<string | null> {
   return URL.createObjectURL(small);
 }
 
+async function loadSetCover(setId: number): Promise<string> {
+  const bytes = await invoke<ArrayBuffer>('mirror_cover', { id: setId });
+  return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+}
+
 export function coverUrl(id: string, name: string | null): Promise<string | null> {
-  if (!name) return Promise.resolve(null);
-  const key = `${id}/${name}`;
+  return name ? cached(`${id}/${name}`, () => loadCover(id, name)) : Promise.resolve(null);
+}
+
+function cached(key: string, load: () => Promise<string | null>): Promise<string | null> {
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
     cache.set(key, hit);
     return hit;
   }
-  const p = slot(() => loadCover(id, name)).catch(() => null);
+  const p = slot(load).catch(() => null);
   cache.set(key, p);
   while (cache.size > CACHE_SIZE) {
     const oldest = cache.keys().next().value!;
@@ -72,5 +79,20 @@ export function useCover(id: string | null, name: string | null): string | null 
       alive = false;
     };
   }, [id, name]);
+  return url;
+}
+
+/** The cover of a set of the osu! site as a local image: the only kind the headset can show. */
+export function useSetCover(setId: number | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setUrl(null);
+    if (setId === null) return;
+    let alive = true;
+    void cached(`set/${setId}`, () => loadSetCover(setId)).then((u) => alive && setUrl(u));
+    return () => {
+      alive = false;
+    };
+  }, [setId]);
   return url;
 }

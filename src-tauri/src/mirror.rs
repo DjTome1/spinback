@@ -27,6 +27,8 @@ const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_CHECK: Duration = Duration::from_millis(200);
 const PROGRESS_EVERY: Duration = Duration::from_millis(120);
 const CHUNK: usize = 64 * 1024;
+const COVER_TIMEOUT: Duration = Duration::from_secs(20);
+const COVER_MAX_BYTES: u64 = 4 * 1024 * 1024;
 /// catboy.best wants the name of the application.
 const USER_AGENT: &str = concat!("Spinback/", env!("CARGO_PKG_VERSION"));
 
@@ -274,6 +276,37 @@ pub async fn mirror_download(
     result?
 }
 
+/// The picture of a set from the site of osu!, which the interface can show by itself but not
+/// draw on a canvas (the panel in the headset).
+fn cover(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>, String> {
+    let answer = agent
+        .get(url)
+        .config()
+        .timeout_global(Some(COVER_TIMEOUT))
+        .build()
+        .call()
+        .map_err(|e| e.to_string())?;
+    match answer.status().as_u16() {
+        200 => {}
+        code => return Err(msg("mirrorStatus", &[&code])),
+    }
+    answer
+        .into_body()
+        .into_with_config()
+        .limit(COVER_MAX_BYTES)
+        .read_to_vec()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn mirror_cover(id: u32) -> Result<tauri::ipc::Response, String> {
+    let url = format!("https://assets.ppy.sh/beatmaps/{id}/covers/card@2x.jpg");
+    let bytes = tauri::async_runtime::spawn_blocking(move || cover(&agent(true), &url))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[tauri::command]
 pub fn mirror_cancel(state: State<'_, MirrorState>, id: u32) {
     if let Some(flag) = state.0.lock().ok().and_then(|a| a.get(&id).cloned()) {
@@ -449,6 +482,15 @@ mod tests {
             Err(Failure::Mirror(msg("mirrorStalled", &[])))
         );
         assert_eq!(go(true, 60_000), Err(Failure::Cancelled));
+    }
+
+    #[test]
+    fn covers_are_read_whole_or_not_at_all() {
+        let url = serve(vec![(200, vec![7; 5000]), (404, vec![])]);
+        assert_eq!(cover(&agent(false), &url).unwrap(), vec![7; 5000]);
+        assert!(cover(&agent(false), &url).is_err());
+        let big = serve(vec![(200, vec![0; COVER_MAX_BYTES as usize + 1])]);
+        assert!(cover(&agent(false), &big).is_err());
     }
 
     #[test]

@@ -248,7 +248,7 @@ export function App() {
       data-transition={look.transition}
     >
       <SceneLayer
-        active={!vr && !fullScreen && view !== 'track'}
+        active={!fullScreen && view !== 'track' && (!vr || view !== null)}
         preset={view && view !== 'track' ? view : quick ? 'quick' : PRESET[screen]}
         quality={settings.sceneQuality}
         look={look.scene}

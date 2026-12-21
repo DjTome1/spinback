@@ -10,9 +10,10 @@ import {
   type ScreenKey,
 } from '../../core/nav/keyboard';
 import type { Direction } from '../../core/nav/spatial';
+import { useHeadset } from '../../vr/headset';
 import { NAV_BLUE, NAV_EUPHORIA, NAV_START } from '../menuNav';
 import { NavHints } from './NavHints';
-import { captureNav, closeField, commitField, useNavField, writeField } from './overlay';
+import { captureNav, closeField, commitField, openField, useNavField, writeField } from './overlay';
 
 const ARROWS: Record<string, Direction> = {
   ArrowUp: 'up',
@@ -30,8 +31,38 @@ const ACTION_LABEL: Record<KeyAction, string> = {
 /** Clicks on the overlay must not take the focus away from the field. */
 const keepFocus = (e: MouseEvent) => e.preventDefault();
 
+/** Keys that open the list of a select. */
+const opensList = (e: KeyboardEvent) =>
+  e.key === 'Enter' ||
+  e.key === ' ' ||
+  e.key === 'F4' ||
+  (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'));
+
 export function NavOverlay() {
   const field = useNavField();
+  const vr = useHeadset();
+  const open = useRef(false);
+  open.current = field !== null;
+  // The browser's own lists are windows of the system, not seen in the headset.
+  useEffect(() => {
+    if (!vr) return;
+    const instead = (e: MouseEvent | KeyboardEvent) => {
+      const el = e.target;
+      if (!(el instanceof HTMLSelectElement)) return;
+      if (e instanceof KeyboardEvent && !opensList(e)) return;
+      e.preventDefault();
+      if (open.current) return;
+      e.stopPropagation();
+      el.focus();
+      openField(el);
+    };
+    window.addEventListener('mousedown', instead, true);
+    window.addEventListener('keydown', instead, true);
+    return () => {
+      window.removeEventListener('mousedown', instead, true);
+      window.removeEventListener('keydown', instead, true);
+    };
+  }, [vr]);
   if (!field) return null;
   return (
     <div

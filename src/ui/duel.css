@@ -397,7 +397,7 @@
 }
 .duel-facts dt {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }

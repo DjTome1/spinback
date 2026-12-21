@@ -14,7 +14,7 @@ export const VR_PAGE = { width: 1120, height: 700, density: 2 };
 export const PANEL_RADIUS = 1.4;
 const HEIGHT = 1.25;
 /** Metres (along the curve) for a page of the size above, and the most it can take. */
-const WIDTH = 1.5;
+const WIDTH = 1.6;
 const MOST = { w: 1.9, h: 1.1 };
 
 /** Zoom of the window for a page close to `VR_PAGE`, from its size without zoom. */

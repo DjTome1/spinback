@@ -104,7 +104,7 @@ button.link:hover {
 }
 kbd {
   font: inherit;
-  font-size: 0.8em;
+  font-size: max(0.8em, var(--least));
   padding: 0 0.35em;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-bottom-width: 2px;
@@ -341,7 +341,7 @@ kbd {
   color: var(--accent-2);
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  font-size: 0.65rem;
+  font-size: max(0.65rem, var(--least));
 }
 .np-text b,
 .np-text span {
@@ -862,7 +862,7 @@ kbd {
   background: rgba(255, 255, 255, 0.04);
 }
 .facts-row dt {
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--least));
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -874,7 +874,7 @@ kbd {
 }
 .profile-picker .label {
   display: block;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -889,7 +889,7 @@ kbd {
 }
 .profile-picker .seg button small {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--least));
 }
 .profile-picker .seg button.over {
   opacity: 0.4;
@@ -922,7 +922,7 @@ kbd {
   margin-left: 0.5rem;
   padding: 0 0.4rem;
   border-radius: 3px;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--least));
   font-weight: 800;
   color: #0b0814;
   background: #ffe066;
@@ -1055,7 +1055,7 @@ button.big {
     font-size: 1.3rem;
   }
   .slab-hint {
-    font-size: 0.72rem;
+    font-size: max(0.72rem, var(--least));
   }
   .menu-slab.exit {
     margin-top: 0.3rem;
@@ -1095,7 +1095,7 @@ button.big {
   margin: -0.28rem 0 0 0.15rem;
   background: rgba(8, 5, 18, 0.78);
   color: #fff;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, var(--least));
   font-weight: 700;
   line-height: 1.1rem;
 }
@@ -1274,7 +1274,7 @@ button.big {
   border-radius: 4px;
   background: rgba(8, 5, 18, 0.78);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, var(--least));
 }
 .set-info {
   flex: 1;
@@ -1300,7 +1300,7 @@ button.big {
   border-left: 3px solid var(--cat, var(--muted));
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.06);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   font-style: normal;
 }
 .set-card > button,

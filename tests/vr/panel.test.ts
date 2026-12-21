@@ -86,7 +86,7 @@ describe('the app in the headset', () => {
   });
 
   it('has texts big enough to read', () => {
-    // The smallest ones are about 13 px; the headset shows ~20 dots for a degree.
-    expect(pageDegrees(13)).toBeGreaterThan(0.65);
+    // The smallest ones are 0.8 × 17 px (`game.css`); the headset shows ~20–25 dots for a degree.
+    expect(pageDegrees(0.8 * 17)).toBeGreaterThan(0.75);
   });
 });

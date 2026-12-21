@@ -370,7 +370,6 @@ export class GameSession {
     this.destroyed = true;
     this.escape?.stop();
     this.offHeadset?.();
-    const inVr = this.players[0]!.inVr;
     window.removeEventListener('blur', this.onBlur);
     window.removeEventListener('keydown', this.onKeyExtra);
     window.removeEventListener('wheel', this.onWheel);
@@ -379,7 +378,6 @@ export class GameSession {
     this.engine.clearDucks();
     for (const p of this.players) p.destroy();
     // The rest of the app takes the place of the track.
-    if (inVr) getHeadset().setView('page');
     if (this.players.length > 1) this.highways[0]!.destroyStage();
     void this.engine.resume();
     this.video?.destroy();

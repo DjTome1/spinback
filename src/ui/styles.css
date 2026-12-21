@@ -16,6 +16,8 @@
   color-scheme: dark;
   font-family: Bahnschrift, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   font-size: 15px;
+  /* The smallest texts are never under this (it is raised in the headset). */
+  --least: 0rem;
   color: var(--text);
   background: var(--bg);
 }
@@ -137,7 +139,7 @@ button:disabled {
 }
 .tag {
   margin-left: 0.6rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   color: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 10px;
@@ -184,7 +186,7 @@ button:disabled {
   outline: 2px solid var(--blue);
 }
 .hexcell .idx {
-  font-size: 0.65rem;
+  font-size: max(0.65rem, var(--least));
   color: var(--muted);
 }
 .hexcell .val {
@@ -345,7 +347,7 @@ aside {
 }
 .badge {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
   border: 1px solid var(--line);

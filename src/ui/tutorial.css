@@ -101,7 +101,7 @@
 }
 .tut-goal-line span {
   color: var(--accent-2);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   text-transform: uppercase;
   letter-spacing: 0.15em;
   margin-right: 0.5rem;
@@ -176,7 +176,7 @@
 .tut-goal small {
   display: block;
   color: var(--accent-2);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--least));
   text-transform: uppercase;
   letter-spacing: 0.2em;
 }
@@ -211,7 +211,7 @@
 }
 .tut-goal-bar span {
   position: relative;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   font-weight: 800;
   line-height: 1.1rem;
 }

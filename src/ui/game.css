@@ -431,7 +431,7 @@
   position: absolute;
   left: 0.8rem;
   bottom: 0.6rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   color: #6b7385;
 }
 .ghud-hints {
@@ -439,7 +439,7 @@
   left: 50%;
   bottom: 0.6rem;
   transform: translateX(-50%);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   color: rgba(200, 195, 220, 0.55);
   white-space: nowrap;
 }
@@ -514,7 +514,66 @@
   width: 100vw;
   height: 100vh;
 }
-[data-vr] .scene-layer {
+/* The dots of a headset are few for each degree: bigger texts (see `core/vr/panel.ts`). */
+:root[data-vr] {
+  --least: 0.8rem;
+  font-size: 17px;
+}
+:where([data-vr]) small {
+  font-size: max(0.833em, var(--least));
+}
+/* The selection with those texts: all the filters in one row, «Play» always in sight. */
+[data-vr] .select-tools {
+  min-width: 0;
+}
+[data-vr] .select-tools input {
+  flex: 0 1 12rem;
+  min-width: 6rem;
+}
+[data-vr] .details-cover {
+  aspect-ratio: 5 / 2;
+  flex-shrink: 0;
+}
+[data-vr] .song-details {
+  padding-bottom: 0;
+}
+[data-vr] .details-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.6rem 0 0.8rem;
+  background: #0f0920;
+}
+/* The results, whole on the panel or almost: what is left scrolls, the buttons stay. */
+[data-vr] .results {
+  gap: 0.6rem;
+  max-width: 1040px;
+  padding: 1rem 1.5rem 0;
+}
+[data-vr] .results > * {
+  flex-shrink: 0;
+  margin-block: 0;
+}
+[data-vr] .results > .offset-graph {
+  height: 5rem;
+}
+[data-vr] .results > .actions {
+  position: sticky;
+  bottom: 0;
+  padding: 0.5rem 0 0.8rem;
+  background: #150d2b;
+}
+[data-vr] .tabs button {
+  white-space: nowrap;
+}
+[data-vr] .frame-side .tabs .status {
+  display: none;
+}
+[data-vr] .frame-side .tabs button {
+  padding-inline: 0.55rem;
+}
+/* On only where a choice is seen on it (Customize). */
+[data-vr] .scene-layer.off {
   display: none;
 }
 /* Without it Chromium (159) leaves out the canvases that are not in the corner of the page. */
@@ -525,6 +584,21 @@
   overflow: hidden;
   border-radius: 28px;
   background: linear-gradient(160deg, #22153c, #0d081c);
+}
+/* The main menu leaves the venue in sight on its empty side. */
+[data-vr='page'] #app:has(.screen-slot:not([hidden]) > .main-menu) {
+  background:
+    linear-gradient(0deg, rgba(16, 9, 34, 0.96) 8%, transparent 16%),
+    linear-gradient(
+      90deg,
+      rgba(20, 12, 40, 0.96) 38%,
+      rgba(16, 9, 34, 0.35) 72%,
+      rgba(16, 9, 34, 0.2)
+    );
+}
+[data-vr] .menu-player,
+[data-vr] .jukebox {
+  background: rgba(16, 9, 34, 0.96);
 }
 /* The panel has its own background, and none while the game is all around. */
 [data-vr] .game-screen:not(.track-preview) {
@@ -594,7 +668,7 @@
   color: var(--muted);
 }
 .chip {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   text-transform: uppercase;
   letter-spacing: 0.1em;
   padding: 0.1rem 0.55rem;
@@ -671,7 +745,7 @@
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--least));
 }
 .res-facts b {
   font-size: 1.4rem;

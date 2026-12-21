@@ -2,7 +2,9 @@
 import { currentLocale, tr } from '../../core/i18n';
 import { coverOf, diffMatches, type MirrorQuery, type MirrorSet } from '../../core/mirror/search';
 import { useDownloads, type Download } from '../../mirror/downloads';
+import { useHeadset } from '../../vr/headset';
 import { formatDuration } from '../format';
+import { useSetCover } from '../select/covers';
 import { VideoIcon } from '../select/VideoIcon';
 import type { Presence } from './usePresence';
 
@@ -33,6 +35,8 @@ export function SetCard({
 }) {
   const downloads = useDownloads();
   const job = downloads.jobOf(set.id);
+  const vr = useHeadset();
+  const local = useSetCover(vr ? set.id : null);
   // The difficulties asked for come first when they do not all fit.
   const chips = [...set.diffs]
     .sort((a, b) => Number(diffMatches(b, query)) - Number(diffMatches(a, query)))
@@ -43,7 +47,8 @@ export function SetCard({
     <li class="set-card" data-set={set.id}>
       <div class="set-cover">
         <img
-          src={coverOf(set.id)}
+          key={String(vr)}
+          src={vr ? (local ?? undefined) : coverOf(set.id)}
           alt=""
           loading="lazy"
           onError={(e) => {

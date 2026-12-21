@@ -111,6 +111,10 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
     let cancelled = false;
     let created: GameSession | null = null;
     setPaused(false);
+    // In the headset the page goes away at once and comes back when the game is over: between a
+    // game and the next one it would be empty.
+    const alone = !net && !duel;
+    if (alone) getHeadset().setView('hidden');
     const callbacks: SessionCallbacks = {
       onPauseChange: (on) => {
         setPaused(on);
@@ -159,7 +163,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
           callbacks,
           look,
           net && { name: net.rival, gate: () => getRoom().loaded(net.n) },
-          !net,
+          alone,
         );
       const slots = slotsOf(now.duel);
       const capture = () => !created?.paused;
@@ -177,12 +181,13 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
           session.current = s;
         }
       })
-      .catch((e) => setPhase({ kind: 'error', message: String(e) }));
+      .catch((e) => !cancelled && setPhase({ kind: 'error', message: String(e) }));
     const unfollow = net && followRival(net, () => created);
     return () => {
       cancelled = true;
       unfollow?.();
       created?.destroy();
+      if (alone) getHeadset().setView('page');
       session.current = null;
     };
     // A new attempt (restart) recreates the session.

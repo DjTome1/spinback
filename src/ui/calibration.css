@@ -30,7 +30,7 @@
   margin: 0;
 }
 .tap-stats dt {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, var(--least));
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--muted);
@@ -41,7 +41,7 @@
   font-weight: 700;
 }
 .tap-stats dd small {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--least));
   font-weight: 400;
   color: var(--muted);
 }

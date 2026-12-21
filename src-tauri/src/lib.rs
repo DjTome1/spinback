@@ -60,6 +60,7 @@ pub fn run() {
             created::created_delete,
             mirror::mirror_download,
             mirror::mirror_cancel,
+            mirror::mirror_cover,
             mirror::mirror_list,
             mirror::mirror_delete,
             net::net_host,
