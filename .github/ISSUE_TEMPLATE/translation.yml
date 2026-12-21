@@ -1,0 +1,29 @@
+name: Translation
+description: A sentence that sounds wrong, or a new language.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Japanese, Korean and Chinese were translated by an AI and nobody has checked them yet, so
+        every correction helps. You can also edit `src/locales/<language>.json` directly and open a pull
+        request: see "Translate it" in the README.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English
+        - Italian
+        - Japanese
+        - Korean
+        - Simplified Chinese
+        - A new language
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where and what
+      description: The screen, the text you see, and how it should read.
+    validations:
+      required: true

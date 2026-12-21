@@ -1,0 +1,20 @@
+name: Idea
+description: Something you would like to see in the game.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: English or Italian are both fine. If you would like to build it yourself, say so!
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like, and when you would use it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to work on it myself

@@ -2,6 +2,12 @@
 
 [English](README.md) · **Italiano**
 
+[![Latest version](https://img.shields.io/github/v/release/DjTome1/spinback?label=versione)](https://github.com/DjTome1/spinback/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/DjTome1/spinback/total?label=download)](https://github.com/DjTome1/spinback/releases)
+[![Checks](https://github.com/DjTome1/spinback/actions/workflows/ci.yml/badge.svg)](https://github.com/DjTome1/spinback/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/licenza-MIT-blue)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+
 Spinback è un gioco musicale per Windows. Prende le tue mappe di **osu!mania**, le converte a
 **3 corsie** e te le fa giocare col **giradischi di DJ Hero per PS3**: pulsanti, scratch (col suono) e
 crossfader. Non hai il giradischi? Si gioca anche con la tastiera.
@@ -9,6 +15,8 @@ crossfader. Non hai il giradischi? Si gioca anche con la tastiera.
 Si gioca anche in **[realtà virtuale](#realtà-virtuale)**, con i brani in fila nelle
 **[scalette](#scalette)**, e si può cambiare con le **[mod](#mod)**: personaggi, giradischi, ambienti,
 pulsanti, note e colori.
+
+**[Scarica l'installer per Windows](https://github.com/DjTome1/spinback/releases/latest)** · [Novità](CHANGELOG.md) (in inglese)
 
 ![La pista durante una canzone: tre corsie, gli scratch e la corsia verde spostata dal crossfader](docs/gameplay.png)
 
@@ -106,7 +114,20 @@ I tuoi file di osu! vengono solo letti, mai modificati.
 - Facoltativo: il giradischi di DJ Hero per PS3 con la sua chiavetta USB. È l'unico controller provato.
 - Facoltativo: un visore VR collegato al PC.
 
+## Scaricarlo
+
+1. Apri l'[ultima versione](https://github.com/DjTome1/spinback/releases/latest) e scarica `Spinback_<versione>_x64-setup.exe`.
+2. Lancialo. L'installer non è firmato, quindi Windows può mostrare "PC protetto da Windows": premi
+   **Ulteriori informazioni → Esegui comunque**.
+3. Apri **Spinback** dal menu Start, poi segui il [primo avvio](#primo-avvio).
+
+Per aggiornarlo installa la versione nuova sopra la vecchia: impostazioni, record e chart restano. Cosa
+cambia in ogni versione è nel [changelog](CHANGELOG.md) (in inglese).
+
 ## Installarlo dal codice
+
+Per lavorare sul codice, o per provare ciò che non è ancora in una versione pubblicata.
+
 
 1. Installa gli strumenti. In PowerShell:
 
@@ -139,7 +160,7 @@ npm run tauri dev
 
 Il primo avvio compila tutto e richiede qualche minuto; i successivi sono veloci.
 
-**Per installarlo come un programma normale:**
+**Per creare l'installer da te:**
 
 ```powershell
 npm run tauri build
@@ -280,6 +301,11 @@ stanno in `%APPDATA%\Spinback`: elimina anche quella cartella se vuoi ripartire 
 | Convertire una mappa da terminale   | `npm run convert -- "<mappa>" --summary` |
 
 È fatto con Tauri 2 (Rust), TypeScript, Preact, Three.js e Web Audio.
+
+Ogni push e pull request lancia `npm run check` su GitHub. Per pubblicare una versione alza il numero in
+`package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`, scrivi la sua sezione in
+[CHANGELOG.md](CHANGELOG.md), poi fai il push di un tag come `v0.2.0`: GitHub crea l'installer e lo mette
+in una nuova release.
 
 ## Licenza e note legali
 

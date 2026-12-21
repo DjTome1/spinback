@@ -152,7 +152,8 @@ describe('draft from the audio', () => {
     const map = draftMap(mapOf({ bpm: 200, offsetMs: 0 }), analyzeAudio(loop), 'expert', ID);
     const { chart } = createChart(map, source, { osuMd5: ID, profile: 'expert' });
     expect(chartElements(chart)).toBeLessThanOrEqual(MAX_PLAYABLE_NOTES);
-  });
+    // ~3 s here, several times that on a busy PC or a CI machine.
+  }, 30_000);
 
   it('regenerating keeps what was written by hand', () => {
     const map = draftMap(mapOf(), analysis, 'medium', ID);

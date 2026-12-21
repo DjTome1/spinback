@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. English or Italian are both fine.
+        Please don't attach maps or songs: the name of the map and a link to its page are enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got instead.
+      placeholder: |
+        1. Open Play → Song
+        2. Pick ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Spinback version
+      description: The version of the installer, or the commit if you started it from the code.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: What were you playing with
+      multiple: true
+      options:
+        - PS3 DJ Hero turntable
+        - Keyboard
+        - VR headset
+        - Two players on one PC
+        - Two players over the network
+        - A mod
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: input
+    id: map
+    attributes:
+      label: Map, if it matters
+      description: Name and difficulty, and a link to its osu! page if you have it.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, or a diagnostic log from Options → Mapping for turntable problems.

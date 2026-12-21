@@ -2,6 +2,12 @@
 
 **English** · [Italiano](README.it.md)
 
+[![Latest version](https://img.shields.io/github/v/release/DjTome1/spinback?label=version)](https://github.com/DjTome1/spinback/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/DjTome1/spinback/total?label=downloads)](https://github.com/DjTome1/spinback/releases)
+[![Checks](https://github.com/DjTome1/spinback/actions/workflows/ci.yml/badge.svg)](https://github.com/DjTome1/spinback/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+
 Spinback is a Windows desktop rhythm game. It takes your **osu!mania** maps, converts them to
 **3 lanes** and lets you play them with the **DJ Hero turntable for PS3**: buttons, scratches (with
 sound) and crossfader. No turntable? The keyboard works too.
@@ -9,6 +15,8 @@ sound) and crossfader. No turntable? The keyboard works too.
 You can also play it in **[virtual reality](#virtual-reality)**, line songs up in
 **[setlists](#setlists)**, and change it with **[mods](#mods)**: characters, turntables, venues, buttons,
 notes and colours.
+
+**[Download the installer for Windows](https://github.com/DjTome1/spinback/releases/latest)** · [What's new](CHANGELOG.md)
 
 ![The track during a song: three lanes, scratches, and the green lane moved out by the crossfader](docs/gameplay.png)
 
@@ -108,7 +116,20 @@ Your osu! files are only read, never changed.
 - Optional: the PS3 DJ Hero turntable with its USB dongle. It is the only controller tested.
 - Optional: a VR headset connected to the PC.
 
+## Download
+
+1. Open the [latest release](https://github.com/DjTome1/spinback/releases/latest) and download `Spinback_<version>_x64-setup.exe`.
+2. Run it. The installer is not signed, so Windows may show "Windows protected your PC": press
+   **More info → Run anyway**.
+3. Open **Spinback** from the Start menu, then go on with the [first run](#first-run).
+
+To update, install the new version over the old one: settings, records and charts stay. What changes in
+each version is in the [changelog](CHANGELOG.md).
+
 ## Install from source
+
+To work on the code, or to try what is not in a release yet.
+
 
 1. Install the tools. In PowerShell:
 
@@ -141,7 +162,7 @@ npm run tauri dev
 
 The first start compiles everything and takes a few minutes; the next ones are quick.
 
-**To install it like a normal program:**
+**To build the installer yourself:**
 
 ```powershell
 npm run tauri build
@@ -282,6 +303,11 @@ To remove it, uninstall Spinback from the Windows settings. Settings, records an
 | Convert a map from the command line | `npm run convert -- "<map>" --summary` |
 
 It is built with Tauri 2 (Rust), TypeScript, Preact, Three.js and Web Audio.
+
+Every push and pull request runs `npm run check` on GitHub. To publish a version, raise the version in
+`package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, write its section in
+[CHANGELOG.md](CHANGELOG.md), then push a tag like `v0.2.0`: GitHub builds the installer and puts it in a
+new release.
 
 ## Licence and legal notes
 
