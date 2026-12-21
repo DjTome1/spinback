@@ -30,6 +30,8 @@ pub const SAFE_MODE_FLAG: &str = "--safe-mode";
 pub const MAX_STYLE_BYTES: u64 = 512 * 1024;
 /// A 3D model above this size is refused (the scene must stay light enough to play).
 pub const MAX_MODEL_BYTES: u64 = 30 * 1024 * 1024;
+/// A PMX character (the model file alone; its textures are checked when it is loaded).
+pub const MAX_CHARACTER_BYTES: u64 = 80 * 1024 * 1024;
 const MAX_ID_LEN: usize = 40;
 
 #[derive(Deserialize)]
@@ -49,6 +51,20 @@ struct Manifest {
     decks: Vec<DeckEntry>,
     #[serde(default)]
     venues: Vec<VenueEntry>,
+    #[serde(default)]
+    characters: Vec<CharacterEntry>,
+}
+
+/// A character (a PMX model with its textures in the mod folder). `height` is how tall it
+/// stands in the scene, in the scene's units (default 2.9, the height of the built-in DJs).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct CharacterEntry {
+    id: String,
+    name: String,
+    file: String,
+    #[serde(default)]
+    height: Option<f32>,
 }
 
 /// A turntable model. `platter` is where the record sits, in the model's own units (the
@@ -119,10 +135,13 @@ pub struct ModModel {
     pub name: String,
     /// Name of the mod that brings it.
     pub mod_name: String,
-    /// Absolute path of the `.glb` file.
+    /// Absolute path of the model file (`.glb` or `.pmx`).
     pub path: String,
+    /// Absolute path of the mod folder: the textures of a character must stay inside it.
+    pub root: String,
     pub platter: Option<[f32; 3]>,
     pub screen: Option<ScreenAnchor>,
+    pub height: Option<f32>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -237,9 +256,16 @@ fn read_mod(folder: &Path) -> Result<(Manifest, Applied), String> {
     for d in &manifest.decks {
         check_entry(&d.id, &mut seen)?;
         let path = inside(folder, &d.file, "glb", MAX_MODEL_BYTES)?;
-        applied.models.push(model_of(
-            &manifest, "deck", &d.id, &d.name, &path, d.platter, None,
-        ));
+        let draft = Draft {
+            kind: "deck",
+            id: &d.id,
+            name: &d.name,
+            path: &path,
+            platter: d.platter,
+            screen: None,
+            height: None,
+        };
+        applied.models.push(model_of(&manifest, folder, draft));
     }
     for v in &manifest.venues {
         check_entry(&v.id, &mut seen)?;
@@ -247,31 +273,59 @@ fn read_mod(folder: &Path) -> Result<(Manifest, Applied), String> {
             return Err(msg("modInvalidScreen", &[&v.id]));
         }
         let path = inside(folder, &v.file, "glb", MAX_MODEL_BYTES)?;
-        let screen = Some(v.screen.clone());
-        applied.models.push(model_of(
-            &manifest, "venue", &v.id, &v.name, &path, None, screen,
-        ));
+        let draft = Draft {
+            kind: "venue",
+            id: &v.id,
+            name: &v.name,
+            path: &path,
+            platter: None,
+            screen: Some(v.screen.clone()),
+            height: None,
+        };
+        applied.models.push(model_of(&manifest, folder, draft));
+    }
+    for c in &manifest.characters {
+        check_entry(&c.id, &mut seen)?;
+        if c.height.is_some_and(|h| h <= 0.0) {
+            return Err(msg("modInvalidHeight", &[&c.id]));
+        }
+        let path = inside(folder, &c.file, "pmx", MAX_CHARACTER_BYTES)?;
+        let draft = Draft {
+            kind: "character",
+            id: &c.id,
+            name: &c.name,
+            path: &path,
+            platter: None,
+            screen: None,
+            height: c.height,
+        };
+        applied.models.push(model_of(&manifest, folder, draft));
     }
     Ok((manifest, applied))
 }
 
-fn model_of(
-    m: &Manifest,
-    kind: &str,
-    id: &str,
-    name: &str,
-    path: &Path,
+/// One model of a mod, before it is named after the mod.
+struct Draft<'a> {
+    kind: &'static str,
+    id: &'a str,
+    name: &'a str,
+    path: &'a Path,
     platter: Option<[f32; 3]>,
     screen: Option<ScreenAnchor>,
-) -> ModModel {
+    height: Option<f32>,
+}
+
+fn model_of(m: &Manifest, folder: &Path, d: Draft) -> ModModel {
     ModModel {
-        key: format!("mod:{}:{id}", m.id),
-        kind: kind.to_string(),
-        name: name.to_string(),
+        key: format!("mod:{}:{}", m.id, d.id),
+        kind: d.kind.to_string(),
+        name: d.name.to_string(),
         mod_name: m.name.clone(),
-        path: path.display().to_string(),
-        platter,
-        screen,
+        path: d.path.display().to_string(),
+        root: folder.display().to_string(),
+        platter: d.platter,
+        screen: d.screen,
+        height: d.height,
     }
 }
 
@@ -565,5 +619,26 @@ mod tests {
         assert_eq!(err("wrong-ext"), "\u{1}modFilePath");
         assert_eq!(err("twice"), "\u{1}modDuplicateEntry");
         assert_eq!(err("no-screen"), "\u{1}modInvalidManifest");
+    }
+
+    #[test]
+    fn characters_come_with_their_folder_and_height() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            &tmp.path().join("pack/mod.json"),
+            r#"{"id":"pack","name":"Pacchetto",
+                "characters":[{"id":"ch","name":"Ch","file":"PMX/c.pmx","height":2.8}]}"#,
+        );
+        write(&tmp.path().join("pack/PMX/c.pmx"), "pmx");
+        let (mods, applied) = scan(tmp.path(), &["pack".to_string()], false);
+        assert!(mods[0].error.is_none(), "{:?}", mods[0].error);
+        let [ch] = applied.models.as_slice() else {
+            panic!("one character expected")
+        };
+        assert_eq!(ch.kind, "character");
+        assert_eq!(ch.key, "mod:pack:ch");
+        assert_eq!(ch.height, Some(2.8));
+        assert!(ch.root.ends_with("pack"));
+        assert!(ch.path.ends_with("c.pmx"));
     }
 }

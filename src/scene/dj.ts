@@ -4,7 +4,9 @@
  * more `dress` function.
  */
 import * as THREE from 'three';
-import type { DjId } from '../core/progress/cosmetics';
+import { isModKey, type BuiltinDjId, type DjId } from '../core/progress/cosmetics';
+import { buildCharacter } from './pmxCharacter';
+import { characterOf } from './modelFiles';
 import { ball, Batch, box, capsule, puck, softCone } from './toy';
 
 /** The parts a character is built on; coordinates are local to each joint. */
@@ -54,7 +56,7 @@ const simpleArm = (sleeve: number, hand: number) => (b: Batch) => {
   b.add(ball(0.15, 12), hand, 0, -0.72, 0);
 };
 
-const DRESS: Record<DjId, (r: Omit<Rig, 'arm'>) => Rig['arm']> = {
+const DRESS: Record<BuiltinDjId, (r: Omit<Rig, 'arm'>) => Rig['arm']> = {
   classic({ body, head }) {
     const skin = 0xf0b48c;
     legs(body, 0x35406b, 0xf4f1ea);
@@ -163,6 +165,12 @@ const DRESS: Record<DjId, (r: Omit<Rig, 'arm'>) => Rig['arm']> = {
 };
 
 export function buildDj(id: DjId): DjModel {
+  // A character of a mod; until its model has loaded, the first built-in DJ.
+  if (isModKey(id)) {
+    const character = characterOf(id);
+    if (character) return buildCharacter(character.data, character.height);
+    return buildDj('classic');
+  }
   const group = new THREE.Group();
   const body = new Batch();
   const head = new Batch();

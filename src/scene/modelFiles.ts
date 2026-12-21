@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import type { ModModel } from '../core/mods/mods';
+import { loadPmx, type PmxData } from './pmxCharacter';
 
 export type ModelState = 'loading' | 'ready' | 'failed';
 
@@ -14,6 +15,8 @@ const loader = new GLTFLoader();
 let models: ModModel[] = [];
 /** Loaded scenes, by file path. */
 const scenes = new Map<string, THREE.Group>();
+/** Loaded characters, by file path. */
+const characters = new Map<string, PmxData>();
 const states = new Map<string, ModelState>();
 let revision = 0;
 const listeners = new Set<() => void>();
@@ -26,23 +29,34 @@ function changed(): void {
 /** The models of the active mods: starts loading the ones not loaded yet. */
 export function setModModels(next: readonly ModModel[]): void {
   models = [...next];
-  for (const m of next) if (!states.has(m.path)) load(m.path);
+  for (const m of next) if (!states.has(m.path)) load(m);
   changed();
 }
 
-function load(path: string): void {
+function load(m: ModModel): void {
+  const { path } = m;
   states.set(path, 'loading');
+  const done = (ok: boolean, e?: unknown) => {
+    if (!ok) console.error('model not loaded', path, e);
+    states.set(path, ok ? 'ready' : 'failed');
+    changed();
+  };
+  if (m.kind === 'character') {
+    loadPmx(path, m.root, convertFileSrc).then(
+      (data) => {
+        characters.set(path, data);
+        done(true);
+      },
+      (e: unknown) => done(false, e),
+    );
+    return;
+  }
   loader.loadAsync(convertFileSrc(path)).then(
     (gltf) => {
       scenes.set(path, gltf.scene);
-      states.set(path, 'ready');
-      changed();
+      done(true);
     },
-    (e: unknown) => {
-      console.error('model not loaded', path, e);
-      states.set(path, 'failed');
-      changed();
-    },
+    (e: unknown) => done(false, e),
   );
 }
 
@@ -51,6 +65,14 @@ export const modModelByKey = (key: string): ModModel | undefined =>
   models.find((m) => m.key === key);
 
 export const modelState = (path: string): ModelState | undefined => states.get(path);
+
+/** A character of a look key, once its model has loaded, with how tall it stands. */
+export function characterOf(key: string): { data: PmxData; height: number } | null {
+  const m = modModelByKey(key);
+  if (!m) return null;
+  const data = characters.get(m.path);
+  return data ? { data, height: m.height ?? 2.9 } : null;
+}
 
 /** A copy of the loaded model, or null while it loads (or if it failed). */
 export function cloneModel(path: string): THREE.Group | null {

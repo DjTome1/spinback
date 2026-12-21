@@ -136,7 +136,7 @@ export class Show {
     const models = look.models !== old.models;
     this.booth.setDeck(look.deck, models);
     this.booth.setAccents(look.accents);
-    if (look.dj !== old.dj) {
+    if (look.dj !== old.dj || models) {
       this.scene.remove(this.dj.group);
       disposeTree(this.dj.group);
       this.dj = this.placeDj();

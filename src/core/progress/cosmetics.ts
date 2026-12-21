@@ -22,7 +22,8 @@ export type CosmeticKind =
   | 'transition';
 
 /** 3D models and looks (M13); the drawing code has one entry for each id. */
-export type DjId = 'classic' | 'robot' | 'cat' | 'explorer' | 'astronaut';
+export type BuiltinDjId = 'classic' | 'robot' | 'cat' | 'explorer' | 'astronaut';
+export type DjId = BuiltinDjId | ModKey;
 export type BuiltinDeckId = 'night' | 'wood' | 'candy' | 'neon' | 'gold';
 export type BuiltinLocationId = 'club' | 'forest' | 'desert' | 'rooftop';
 /** A model brought by a mod: `mod:<mod id>:<entry id>` (see `src-tauri/src/mods.rs`). */
@@ -533,6 +534,8 @@ export function setModCosmetics(models: readonly ModModel[]): void {
       return [{ id: m.key, kind: 'deck', name, unlock: free, data: { deck: m.key } }];
     if (m.kind === 'venue')
       return [{ id: m.key, kind: 'location', name, unlock: free, data: { location: m.key } }];
+    if (m.kind === 'character')
+      return [{ id: m.key, kind: 'dj', name, unlock: free, data: { dj: m.key } }];
     return [];
   });
 }

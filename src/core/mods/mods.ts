@@ -32,8 +32,12 @@ export interface ModModel {
   name: string;
   /** Name of the mod that brings it. */
   modName: string;
-  /** Absolute path of the `.glb` file. */
+  /** Absolute path of the model file (`.glb`, or `.pmx` for a character). */
   path: string;
+  /** Absolute path of the mod folder. */
+  root: string;
+  /** How tall a character stands (scene units). */
+  height: number | null;
   /** Where the record sits on a turntable (default: the built-in place). */
   platter: [number, number, number] | null;
   /** Where the video goes in a venue. */

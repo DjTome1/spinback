@@ -13,6 +13,8 @@ const model = (over: Partial<ModModel>): ModModel => ({
   name: 'Mio',
   modName: 'Pacchetto',
   path: 'C:/x/deck.glb',
+  root: 'C:/x',
+  height: null,
   platter: null,
   screen: null,
   ...over,

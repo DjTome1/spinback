@@ -111,6 +111,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### mmd-parser
+
+Reads MikuMikuDance files (`.pmx`, `.pmd`, `.vmd`) for the PMX characters of the mods. The
+parser is used as it is, from npm (`mmd-parser`, MIT licence, © 2016 Takahiro). Its notice is in
+`node_modules/mmd-parser/LICENSE`.
+
 ## Rust crates
 
 Used unmodified. Source code and licence texts are on [crates.io](https://crates.io), under each name.
