@@ -25,12 +25,29 @@ export interface ModStyle {
   css: string;
 }
 
+/** A 3D model of an active mod; `key` is the id the look and the cosmetics use. */
+export interface ModModel {
+  key: string;
+  kind: 'deck' | 'venue' | string;
+  name: string;
+  /** Name of the mod that brings it. */
+  modName: string;
+  /** Absolute path of the `.glb` file. */
+  path: string;
+  /** Where the record sits on a turntable (default: the built-in place). */
+  platter: [number, number, number] | null;
+  /** Where the video goes in a venue. */
+  screen: { y: number; z: number; fill?: [number, number] } | null;
+}
+
 export interface ModsStatus {
   safeMode: boolean;
   folder: string;
   mods: ModInfo[];
   /** Stylesheets of the active mods, in folder order. */
   styles: ModStyle[];
+  /** 3D models of the active mods, in folder order. */
+  models: ModModel[];
 }
 
 /** The `<style>` element that holds the mods' CSS. */

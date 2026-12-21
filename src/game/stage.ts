@@ -8,6 +8,7 @@ import type { MusicTap } from '../audio/engine';
 import type { HudSettings } from '../core/game/hudSettings';
 import type { GameLook } from '../core/progress/cosmetics';
 import { DEFAULT_LOOK, Show, type ShowHands } from '../scene/show';
+import { modelRevision } from '../scene/modelFiles';
 import type { SongVideo } from './songVideo';
 
 const BG = 0x07060f;
@@ -88,6 +89,7 @@ export class Stage {
         dj: opts.look.dj ?? DEFAULT_LOOK.dj,
         deck: opts.look.deck ?? DEFAULT_LOOK.deck,
         location: opts.look.location ?? DEFAULT_LOOK.location,
+        models: modelRevision(),
         palette,
         accents: palette,
       });

@@ -3,7 +3,8 @@
  * booth and the record under the pads of the track.
  */
 import * as THREE from 'three';
-import type { DeckId } from '../core/progress/cosmetics';
+import { isModKey, type BuiltinDeckId, type DeckId } from '../core/progress/cosmetics';
+import { cloneModel, modModelByKey } from './modelFiles';
 import { ball, Batch, box, canvasTexture, capsule, matte, puck } from './toy';
 
 export interface DeckStyle {
@@ -22,7 +23,7 @@ export interface DeckStyle {
   ring?: number;
 }
 
-export const DECKS: Record<DeckId, DeckStyle> = {
+export const DECKS: Record<BuiltinDeckId, DeckStyle> = {
   night: {
     body: 0x3a3350,
     top: 0x4a4266,
@@ -81,6 +82,11 @@ export const DECKS: Record<DeckId, DeckStyle> = {
     ring: 0xffd877,
   },
 };
+
+/** The finish a deck takes: a mod's turntable is dressed like the first built-in one. */
+export function deckStyleOf(id: DeckId): DeckStyle {
+  return isModKey(id) ? DECKS.night : DECKS[id];
+}
 
 /** Grooves, two light wedges (so the spin can be seen) and a label with a mark. */
 export function vinylTexture(style: DeckStyle): THREE.CanvasTexture {
@@ -144,10 +150,11 @@ export interface DeckModel {
 const LANE_COLORS = [0x2fd17a, 0xff4b5c, 0x3d8bff];
 export const BUTTON_Y = 0.12;
 
-/** The turntable: base 2.6 × 2.2, standing on y = 0. */
-export function buildDeck(id: DeckId): DeckModel {
-  const st = DECKS[id];
-  const group = new THREE.Group();
+/** Where the record sits on the built-in turntable. */
+const PLATTER: [number, number, number] = [-0.18, 0.36, 0];
+
+/** The built-in body: base 2.6 × 2.2 standing on y = 0, tonearm, slider and buttons. */
+function builtinBody(st: DeckStyle): THREE.Mesh {
   const b = new Batch();
   b.add(box(2.62, 0.26, 2.24, 0.12, 3), st.body, 0, 0.14, 0);
   b.add(box(2.48, 0.08, 2.1, 0.04), st.top, 0, 0.28, 0);
@@ -166,10 +173,25 @@ export function buildDeck(id: DeckId): DeckModel {
   b.add(box(0.1, 0.02, 0.8, 0.01), st.body, 1.06, 0.325, 0.42);
   b.add(box(0.2, 0.08, 0.12, 0.03), st.detail, 1.06, 0.35, 0.5);
   b.add(puck(0.12, 0.12, 0.07, 16, 0.02), st.detail, -1.05, 0.34, 0.86);
-  group.add(b.mesh({ metalness: st.metalness, roughness: 0.55 }));
+  return b.mesh({ metalness: st.metalness, roughness: 0.55 });
+}
+
+/**
+ * The turntable. A mod's turntable brings its own body (a `.glb` standing on y = 0, centred on
+ * its foot, 2.6 × 2.2 as the built-in one); the record and the buttons are always the game's,
+ * on the platter place of the model (or the built-in one). Until the model has loaded, the
+ * built-in body is shown.
+ */
+export function buildDeck(id: DeckId): DeckModel {
+  const st = deckStyleOf(id);
+  const model = isModKey(id) ? modModelByKey(id) : undefined;
+  const at = model?.platter ?? PLATTER;
+  const group = new THREE.Group();
+  const body = model ? cloneModel(model.path) : null;
+  group.add(body ?? builtinBody(st));
 
   const platter = new THREE.Group();
-  platter.position.set(-0.18, 0.36, 0);
+  platter.position.set(at[0], at[1], at[2]);
   const rim = new Batch().add(puck(1, 1.02, 0.12, 40, 0.04), st.platter);
   platter.add(rim.mesh({ metalness: st.metalness, roughness: 0.45 }));
   const vinyl = buildRecord(st, 0.93, 0.04);
@@ -191,7 +213,7 @@ export function buildDeck(id: DeckId): DeckModel {
       new THREE.TorusGeometry(1.07, 0.03, 8, 48).rotateX(Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: st.ring }),
     );
-    ring.position.set(-0.18, 0.33, 0);
+    ring.position.set(at[0], at[1] - 0.03, at[2]);
     group.add(ring);
   }
   return { group, platter, buttons };

@@ -112,8 +112,9 @@ export class Booth {
     return deck;
   }
 
-  setDeck(id: DeckId) {
-    if (id === this.deckId) return;
+  /** `force`: built again even with the same id (a model has arrived). */
+  setDeck(id: DeckId, force = false) {
+    if (id === this.deckId && !force) return;
     this.deckId = id;
     this.group.remove(this.deck.group);
     disposeTree(this.deck.group);

@@ -54,6 +54,11 @@
 .mod-text {
   margin: 0;
 }
+.mod-model {
+  margin: 0;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
 .mod-error {
   margin: 0;
   color: #ff9a86;

@@ -37,7 +37,7 @@ import type { PlayNote } from '../core/game/judge';
 import { NoteState } from '../core/game/judge';
 import type { PlayScratch } from '../core/game/scratchJudge';
 import type { GameLook } from '../core/progress/cosmetics';
-import { buildRecord, DECKS } from '../scene/deck';
+import { buildRecord, deckStyleOf } from '../scene/deck';
 import { DEFAULT_LOOK, type ShowHands } from '../scene/show';
 import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from '../scene/toy';
 import { Pad } from './pads';
@@ -561,7 +561,7 @@ export class Highway implements StageTrack {
     }
     this.railMat = new THREE.MeshBasicMaterial({ color: RAIL_COLORS[0] });
     // A light tube on each side, held by a thick rounded rail in the turntable's finish.
-    const deck = DECKS[this.look.deck ?? DEFAULT_LOOK.deck];
+    const deck = deckStyleOf(this.look.deck ?? DEFAULT_LOOK.deck);
     const tube = (r: number, x: number, y: number, mat: THREE.Material) => {
       const geo = new THREE.CylinderGeometry(r, r, LENGTH + 3, 14, SEGS).rotateX(Math.PI / 2);
       const mesh = new THREE.Mesh(geo, mat);

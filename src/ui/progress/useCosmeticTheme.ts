@@ -1,9 +1,10 @@
 /** Applies the equipped menu theme (CSS accents) and returns the look of the 3D scene. */
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { equippedOf, gameLookOf, hexColor } from '../../core/progress/cosmetics';
 import type { TransitionData } from '../../core/progress/cosmetics';
 import { usePlayer } from '../../progress/playerStore';
 import type { ShowLook } from '../../scene/show';
+import { modelRevision, subscribeModels } from '../../scene/modelFiles';
 
 export function useCosmeticTheme(): { scene: ShowLook; transition: TransitionData['style'] } {
   const player = usePlayer();
@@ -17,6 +18,10 @@ export function useCosmeticTheme(): { scene: ShowLook; transition: TransitionDat
     root.setProperty('--accent-3', theme.data.accent3);
   }, [theme.id]);
 
+  // A mod model that has just loaded: the scene is built with it.
+  const [models, setModels] = useState(modelRevision());
+  useEffect(() => subscribeModels(() => setModels(modelRevision())), []);
+
   const look = gameLookOf(player);
   const scene = useMemo<ShowLook>(
     () => ({
@@ -25,8 +30,9 @@ export function useCosmeticTheme(): { scene: ShowLook; transition: TransitionDat
       location: look.location,
       palette: look.venuePalette,
       accents: [theme.data.accent, theme.data.accent2, theme.data.accent3].map(hexColor),
+      models,
     }),
-    [theme.id, look.dj, look.deck, look.location, look.venuePalette],
+    [theme.id, look.dj, look.deck, look.location, look.venuePalette, models],
   );
   return { scene, transition };
 }

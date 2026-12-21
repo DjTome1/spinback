@@ -5,6 +5,7 @@
  */
 import { tr } from '../i18n';
 import { levelInfo, type PlayerProfile } from './player';
+import type { ModModel } from '../mods/mods';
 
 export type CosmeticKind =
   | 'dj'
@@ -22,8 +23,13 @@ export type CosmeticKind =
 
 /** 3D models and looks (M13); the drawing code has one entry for each id. */
 export type DjId = 'classic' | 'robot' | 'cat' | 'explorer' | 'astronaut';
-export type DeckId = 'night' | 'wood' | 'candy' | 'neon' | 'gold';
-export type LocationId = 'club' | 'forest' | 'desert' | 'rooftop';
+export type BuiltinDeckId = 'night' | 'wood' | 'candy' | 'neon' | 'gold';
+export type BuiltinLocationId = 'club' | 'forest' | 'desert' | 'rooftop';
+/** A model brought by a mod: `mod:<mod id>:<entry id>` (see `src-tauri/src/mods.rs`). */
+export type ModKey = `mod:${string}`;
+export type DeckId = BuiltinDeckId | ModKey;
+export type LocationId = BuiltinLocationId | ModKey;
+export const isModKey = (id: string): id is ModKey => id.startsWith('mod:');
 export type PadShape = 'ring' | 'arcade' | 'square' | 'hex';
 export type HudSkin = 'neon' | 'toy' | 'minimal' | 'lcd';
 
@@ -515,11 +521,29 @@ export const COSMETICS: readonly Cosmetic[] = [
   },
 ];
 
+/** Turntables and venues of the active mods; replaced whenever the mods change. */
+let modItems: Cosmetic[] = [];
+
+/** Which mod models the player can choose now (free, listed after the built-in ones). */
+export function setModCosmetics(models: readonly ModModel[]): void {
+  modItems = models.flatMap((m): Cosmetic[] => {
+    if (!isModKey(m.key)) return [];
+    const name = `${m.modName}: ${m.name}`;
+    if (m.kind === 'deck')
+      return [{ id: m.key, kind: 'deck', name, unlock: free, data: { deck: m.key } }];
+    if (m.kind === 'venue')
+      return [{ id: m.key, kind: 'location', name, unlock: free, data: { location: m.key } }];
+    return [];
+  });
+}
+
+const allCosmetics = (): readonly Cosmetic[] => [...COSMETICS, ...modItems];
+
 export const cosmeticsOf = <K extends CosmeticKind>(kind: K): CosmeticOf<K>[] =>
-  COSMETICS.filter((c): c is CosmeticOf<K> => c.kind === kind);
+  allCosmetics().filter((c): c is CosmeticOf<K> => c.kind === kind);
 
 export const cosmeticById = (id: string): Cosmetic | undefined =>
-  COSMETICS.find((c) => c.id === id);
+  allCosmetics().find((c) => c.id === id);
 
 export function isUnlocked(c: Cosmetic, p: PlayerProfile): boolean {
   switch (c.unlock.type) {

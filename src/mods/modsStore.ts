@@ -5,6 +5,8 @@
  */
 import { invoke } from '../native';
 import { MOD_STYLE_ID, modStyleText, type ModsStatus } from '../core/mods/mods';
+import { setModCosmetics } from '../core/progress/cosmetics';
+import { setModModels, subscribeModels } from '../scene/modelFiles';
 import { useEffect, useState } from 'preact/hooks';
 
 let current: ModsStatus | null = null;
@@ -12,6 +14,8 @@ let failure: string | null = null;
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
+// Models finishing to load change what the screens show too.
+subscribeModels(emit);
 
 function apply(status: ModsStatus): void {
   current = status;
@@ -24,6 +28,8 @@ function apply(status: ModsStatus): void {
   // Appended again on every change: it stays last, after the app's stylesheets.
   el.textContent = modStyleText(status.styles);
   document.head.appendChild(el);
+  setModCosmetics(status.models);
+  setModModels(status.models);
   emit();
 }
 

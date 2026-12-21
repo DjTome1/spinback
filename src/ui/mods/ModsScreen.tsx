@@ -5,7 +5,18 @@
 import { localizeNative, tr } from '../../core/i18n';
 import type { ModInfo } from '../../core/mods/mods';
 import { openModsFolder, refreshMods, setModEnabled, useMods } from '../../mods/modsStore';
+import { modelState } from '../../scene/modelFiles';
 import { useState } from 'preact/hooks';
+
+/** How a model of a mod is doing: loading, ready, or not loaded (a wrong file). */
+function modelText(path: string): string {
+  const s = modelState(path);
+  return s === 'ready'
+    ? tr('mods.modelReady')
+    : s === 'failed'
+      ? tr('mods.modelFailed')
+      : tr('mods.modelLoading');
+}
 
 function details(m: ModInfo): string {
   return [
@@ -44,6 +55,15 @@ export function ModsScreen() {
             </div>
             {m.description && <p class="mod-text">{m.description}</p>}
             {m.error && <p class="mod-error">{localizeNative(m.error)}</p>}
+            {(status?.models ?? [])
+              .filter((x) => x.key.startsWith(`mod:${m.id}:`))
+              .map((x) => (
+                <p class="mod-model" key={x.key}>
+                  {tr(x.kind === 'venue' ? 'mods.kindVenue' : 'mods.kindDeck')}: {x.name}
+                  {' · '}
+                  {modelText(x.path)}
+                </p>
+              ))}
             <div class="mod-actions">
               {m.error || !m.id ? (
                 <span class="muted">{tr('mods.broken')}</span>

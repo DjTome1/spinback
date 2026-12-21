@@ -8,7 +8,7 @@ import type { DeckId, DjId, LocationId } from '../core/progress/cosmetics';
 import { BeatPulse } from '../core/audio/beatPulse';
 import { Booth } from './booth';
 import { buildDj, type DjModel } from './dj';
-import { LOCATIONS } from './locations';
+import { resolveLocation } from './locations';
 import { SetBuilder, type ShowFrame } from './set';
 import { disposeTree } from './toy';
 import { VideoScreen } from './videoScreen';
@@ -21,6 +21,8 @@ export interface ShowLook {
   palette: readonly number[];
   /** Light strips of the booth. */
   accents: readonly number[];
+  /** Revision of the mod models (`modelFiles`): when it changes, the deck and the set are built again. */
+  models: number;
 }
 
 export const DEFAULT_LOOK: ShowLook = {
@@ -29,6 +31,7 @@ export const DEFAULT_LOOK: ShowLook = {
   location: 'club',
   palette: [0xff3da6, 0x3de1ff, 0x8a5cff, 0xffd34a],
   accents: [0xff3da6, 0x3de1ff, 0x8a5cff],
+  models: 0,
 };
 
 const EUPHORIA_PALETTE = [0x5ff3ff, 0xffffff, 0x8af7ff, 0x3de1ff];
@@ -89,11 +92,11 @@ export class Show {
 
   /** Tone mapping exposure of the current location. */
   get exposure() {
-    return LOCATIONS[this.look.location].light.exposure;
+    return resolveLocation(this.look.location).light.exposure;
   }
   /** Haze colour of the current location. */
   get haze() {
-    return LOCATIONS[this.look.location].light.fog.color;
+    return resolveLocation(this.look.location).light.fog.color;
   }
 
   private placeDj() {
@@ -105,7 +108,7 @@ export class Show {
   }
 
   private buildLocation() {
-    const { light, build } = LOCATIONS[this.look.location];
+    const { light, build } = resolveLocation(this.look.location);
     this.hemi.color.set(light.sky);
     this.hemi.groundColor.set(light.ground);
     this.hemi.intensity = light.hemi;
@@ -129,18 +132,20 @@ export class Show {
   setLook(look: ShowLook): boolean {
     const old = this.look;
     this.look = look;
-    this.booth.setDeck(look.deck);
+    // A model that has just arrived replaces the deck and the set built without it.
+    const models = look.models !== old.models;
+    this.booth.setDeck(look.deck, models);
     this.booth.setAccents(look.accents);
     if (look.dj !== old.dj) {
       this.scene.remove(this.dj.group);
       disposeTree(this.dj.group);
       this.dj = this.placeDj();
     }
-    if (look.location !== old.location) {
+    if (look.location !== old.location || models) {
       this.clearLocation();
       this.buildLocation();
     }
-    return look.location !== old.location || look.dj !== old.dj || look.deck !== old.deck;
+    return look.location !== old.location || look.dj !== old.dj || look.deck !== old.deck || models;
   }
 
   setFull(full: boolean) {
@@ -159,7 +164,11 @@ export class Show {
       this.screen = null;
     }
     if (!video) return;
-    this.screen = new VideoScreen(video, LOCATIONS[this.look.location].screen, this.set.ground);
+    this.screen = new VideoScreen(
+      video,
+      resolveLocation(this.look.location).screen,
+      this.set.ground,
+    );
     this.scene.add(this.screen.group);
   }
 
