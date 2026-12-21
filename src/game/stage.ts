@@ -208,6 +208,7 @@ export class Stage {
         euphoria: hands.some((h) => h.euphoria),
         fader: hands.find((h) => h.fader !== null && h.fader !== undefined)?.fader ?? null,
         buttons: [0, 1, 2].map((l) => hands.some((h) => h.buttons?.[l])),
+        platter: hands.find((h) => h.platter)?.platter ?? 0,
         video: this.video?.visible ?? false,
       },
     );

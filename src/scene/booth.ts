@@ -1,7 +1,9 @@
 /** The DJ booth (M13): desk, turntable, mixer and two speakers; everything moves with the music. */
 import * as THREE from 'three';
 import type { DeckId } from '../core/progress/cosmetics';
-import { BUTTON_Y, buildDeck, type DeckModel } from './deck';
+import { heldRecord, type Side } from '../core/vr/body';
+import { BUTTON_R, BUTTON_STEP, BUTTON_Y, buildDeck, type DeckModel } from './deck';
+import type { Tips } from './djBody';
 import type { ShowFrame } from './set';
 import { ball, Batch, box, disposeTree, matte, puck } from './toy';
 
@@ -17,6 +19,13 @@ const turnX = (x: number) => 2 * MIXER_X - x;
 const FADER_X = turnX(1.55);
 const FADER_TRAVEL = 0.54;
 const CONE_Z = 0.79;
+/** Turn of the record that brings its buttons under the right hand of who stands behind the booth. */
+const HELD_ANGLE = Math.atan2(-0.9, -0.43);
+const threePoints = (): [THREE.Vector3, THREE.Vector3, THREE.Vector3] => [
+  new THREE.Vector3(),
+  new THREE.Vector3(),
+  new THREE.Vector3(),
+];
 
 export class Booth {
   readonly group = new THREE.Group();
@@ -28,6 +37,11 @@ export class Booth {
   private readonly cones: THREE.Object3D[] = [];
   private readonly cabinets: THREE.Object3D[] = [];
   private readonly color = new THREE.Color();
+  private held = false;
+  private turn = 0;
+  private readonly down = [0, 0, 0];
+  private readonly left = threePoints();
+  private readonly right = threePoints();
   /** Light strips: main accent, second, third. */
   private readonly accents = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ fog: false }));
   private accentColors = [0xff3da6, 0x3de1ff, 0x8a5cff];
@@ -129,6 +143,7 @@ export class Booth {
     this.group.remove(this.deck.group);
     disposeTree(this.deck.group);
     this.deck = this.placeDeck(id);
+    this.orderButtons();
   }
 
   setAccents(colors: readonly number[]) {
@@ -136,14 +151,57 @@ export class Booth {
     this.accents.forEach((m, i) => m.color.set(this.accentColors[i]!));
   }
 
+  /** In the headset the player's hand is on the record: it does not spin by itself. */
+  hold(on: boolean) {
+    this.held = on;
+    this.turn = 0;
+    this.orderButtons();
+  }
+
+  private orderButtons() {
+    // Under the fingers, green comes first from the left, as the lanes.
+    this.deck.buttons.forEach((b, i) => {
+      const a = (i - 1) * (this.held ? -BUTTON_STEP : BUTTON_STEP);
+      b.position.x = Math.cos(a) * BUTTON_R;
+      b.position.z = Math.sin(a) * BUTTON_R;
+    });
+  }
+
+  /** Where the player's fingers go: the buttons of the record and the knob of the crossfader. */
+  tips(): Record<Side, Tips> {
+    this.group.updateMatrixWorld(true);
+    this.deck.buttons.forEach((b, i) => {
+      // Over the outer edge of the button, on it when it is held: its colour stays in sight.
+      const out = 0.09 / BUTTON_R;
+      this.right[i]!.set(b.position.x * out, 0.08 - this.down[i]! * 0.04, b.position.z * out);
+      b.localToWorld(this.right[i]!);
+    });
+    this.left.forEach((v, i) => {
+      v.set(
+        this.fader.position.x + (1 - i) * 0.1,
+        this.fader.position.y + 0.1,
+        this.fader.position.z,
+      );
+      this.group.localToWorld(v);
+    });
+    return { left: this.left, right: this.right };
+  }
+
   update(f: ShowFrame) {
-    this.deck.platter.rotation.y -= f.dt * (3.49 + f.mid * 2);
+    const { platter } = this.deck;
+    if (this.held) {
+      this.turn = heldRecord(this.turn, f.platter, f.dt);
+      // At rest the hand still moves a little with the music.
+      const idle = Math.sin(f.t * 2.2) * 0.05 + f.punch * 0.05;
+      platter.rotation.y = HELD_ANGLE - this.turn - idle;
+    } else platter.rotation.y -= f.dt * (3.49 + f.mid * 2);
     // The player's buttons sink, swell and light up.
     this.deck.buttons.forEach((b, i) => {
       const down = f.buttons[i] ? 1 : 0;
       const m = b.material;
       m.emissiveIntensity += (down * 1.3 - m.emissiveIntensity) * Math.min(1, f.dt * 25);
       const k = m.emissiveIntensity / 1.3;
+      this.down[i] = k;
       b.position.y = BUTTON_Y - k * 0.03;
       b.scale.set(1 + k * 0.35, 1, 1 + k * 0.35);
     });

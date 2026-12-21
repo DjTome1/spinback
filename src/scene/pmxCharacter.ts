@@ -6,7 +6,10 @@
 import * as THREE from 'three';
 import { Parser, type Pmx } from 'mmd-parser';
 import { boneIndex, fitHeight, resolveInside, skinOf } from '../core/mmd/pose';
+import { bendArm } from '../core/vr/body';
+import { VR_VENUE } from '../core/vr/venue';
 import type { DjModel } from './dj';
+import type { DjBody } from './djBody';
 
 /** A model read from its file, with the textures it names (by name, as the file has them). */
 export interface PmxData {
@@ -69,11 +72,101 @@ function point(bone: THREE.Bone, toward: THREE.Bone, target: THREE.Vector3): voi
   bone.updateWorldMatrix(true, false);
 }
 
+const ARM_BONES = {
+  right: { upper: '右腕', elbow: '右ひじ', wrist: '右手首' },
+  left: { upper: '左腕', elbow: '左ひじ', wrist: '左手首' },
+} as const;
+
+/** From the wrist of a character to its fingertips, as a part of the forearm. */
+const HAND = 0.6;
+
+/**
+ * The body of a character seen from its own eyes: no head (its bone is closed on the neck), and
+ * the hands go where the fingers of the player are, as far as the arms arrive.
+ */
+export function buildCharacterBody(data: PmxData, height: number): DjBody {
+  const model = buildCharacter(data, height);
+  const { bones, mesh } = model;
+  const find = (name: string) => bones.find((b) => b.name === name);
+  const group = new THREE.Group();
+  group.add(model.group);
+  mesh.castShadow = false;
+  mesh.frustumCulled = false;
+  const head = find('頭');
+  const eyes = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, height, 0);
+  // Its eyes, just over the start of the head, are those of the player.
+  const { eye } = VR_VENUE;
+  const scale = (eye.y - 0.14) / eyes.y;
+  model.group.scale.setScalar(scale);
+  (find('首') ?? head)?.scale.setScalar(1e-4);
+  const rest = new THREE.Vector3(eye.x - eyes.x * scale, 0, eye.z - 0.14 - eyes.z * scale);
+
+  const arms = (['left', 'right'] as const).flatMap((side) => {
+    const n = ARM_BONES[side];
+    const [upper, elbow, wrist] = [find(n.upper), find(n.elbow), find(n.wrist)];
+    if (!upper || !elbow || !wrist) return [];
+    return [
+      { side, upper, elbow, wrist, a: upper.quaternion.clone(), b: elbow.quaternion.clone() },
+    ];
+  });
+  const [shoulder, joint, end, to] = [0, 1, 2, 3].map(() => new THREE.Vector3()) as [
+    THREE.Vector3,
+    THREE.Vector3,
+    THREE.Vector3,
+    THREE.Vector3,
+  ];
+  return {
+    group,
+    update(lean, punch, tips) {
+      model.group.position.set(rest.x + lean.x, lean.y - punch * 0.015, rest.z + lean.z);
+      group.updateMatrixWorld(true);
+      for (const { side, upper, elbow, wrist, a, b } of arms) {
+        // From the resting pose every time, so that turns do not add up.
+        upper.quaternion.copy(a);
+        elbow.quaternion.copy(b);
+        upper.updateWorldMatrix(false, true);
+        upper.getWorldPosition(shoulder);
+        elbow.getWorldPosition(joint);
+        wrist.getWorldPosition(end);
+        const fore = joint.distanceTo(end);
+        to.subVectors(tips[side][1], shoulder).setY(0).normalize();
+        to.multiplyScalar(-fore * HAND).add(tips[side][1]);
+        to.y += 0.1;
+        const arm = bendArm(shoulder, to, shoulder.distanceTo(joint), fore, side);
+        point(
+          upper,
+          elbow,
+          to
+            .copy(arm.elbow as THREE.Vector3)
+            .sub(shoulder)
+            .normalize(),
+        );
+        upper.updateWorldMatrix(false, true);
+        elbow.getWorldPosition(joint);
+        point(
+          elbow,
+          wrist,
+          to
+            .copy(arm.hand as THREE.Vector3)
+            .sub(joint)
+            .normalize(),
+        );
+      }
+    },
+  };
+}
+
+/** A character with what it is made of. */
+export interface Character extends DjModel {
+  bones: readonly THREE.Bone[];
+  mesh: THREE.SkinnedMesh;
+}
+
 /**
  * A character from its data, standing `height` tall (scene units; the built-in DJs are about
  * 2.9). Its bones are the model's own; the skin follows them.
  */
-export function buildCharacter(data: PmxData, height: number): DjModel {
+export function buildCharacter(data: PmxData, height: number): Character {
   const { pmx } = data;
   const fit = fitHeight(pmx, height);
   // Every coordinate is scaled and lifted once, before the bones and the skin use them.
@@ -155,10 +248,7 @@ export function buildCharacter(data: PmxData, height: number): DjModel {
   // The forearm is set here once; only the upper arm swings, in its rest pose.
   const named = (name: string) => boneIndex(pmx, [name]);
   const arms: { bone: THREE.Bone; rest: THREE.Quaternion; phase: number }[] = [];
-  [
-    { upper: '右腕', elbow: '右ひじ', wrist: '右手首' },
-    { upper: '左腕', elbow: '左ひじ', wrist: '左手首' },
-  ].forEach(({ upper, elbow, wrist }, side) => {
+  [ARM_BONES.right, ARM_BONES.left].forEach(({ upper, elbow, wrist }, side) => {
     const a = named(upper);
     const e = named(elbow);
     const w = named(wrist);
@@ -179,6 +269,8 @@ export function buildCharacter(data: PmxData, height: number): DjModel {
 
   return {
     group,
+    bones,
+    mesh,
     update(t, punch, energy) {
       if (centre) centre.position.y = centreY + punch * 0.06 * (0.4 + energy);
       if (body) body.rotation.x = punch * 0.04 * (0.4 + energy);

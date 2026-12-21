@@ -36,6 +36,8 @@ export interface ShowFrame {
   fader: number | null;
   /** The player's green, red and blue buttons held now. */
   buttons: readonly boolean[];
+  /** Speed of the player's platter (as `Highway.setPlatterRate` has it). */
+  platter: number;
   /** Beats counted so far (colours rotate with it). */
   beat: number;
   euphoria: boolean;

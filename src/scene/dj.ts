@@ -164,6 +164,25 @@ const DRESS: Record<BuiltinDjId, (r: Omit<Rig, 'arm'>) => Rig['arm']> = {
   },
 };
 
+/** The DJ behind the booth: size and place. */
+export const DJ_SCALE = 1.22;
+export const DJ_Z = -2.05;
+export const SHOULDER = { x: 0.56, y: SHOULDER_Y, z: 0.02 };
+
+/** Without what is around the neck, which would be in front of the eyes. */
+class BelowNeck extends Batch {
+  override add(...[geo, color, x, y = 0, z, o]: Parameters<Batch['add']>): this {
+    return y > 1.75 ? this : super.add(geo, color, x, y, z, o);
+  }
+}
+
+/** Torso and legs alone (the player's own body in the headset). */
+export function dressBody(id: BuiltinDjId): THREE.Mesh {
+  const body = new BelowNeck();
+  DRESS[id]({ body, head: new Batch(), glow: new Batch() });
+  return body.mesh();
+}
+
 export function buildDj(id: DjId): DjModel {
   // A character of a mod; until its model has loaded, the first built-in DJ.
   if (isModKey(id)) {
@@ -187,7 +206,7 @@ export function buildDj(id: DjId): DjModel {
     const b = new Batch();
     arm(b, side);
     const joint = new THREE.Group();
-    joint.position.set(side * 0.56, SHOULDER_Y, 0.02);
+    joint.position.set(side * SHOULDER.x, SHOULDER.y, SHOULDER.z);
     joint.add(b.mesh());
     torso.add(joint);
     return joint;

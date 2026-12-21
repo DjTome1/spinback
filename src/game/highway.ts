@@ -993,7 +993,12 @@ export class Highway implements StageTrack {
     const ns = this.noteScale;
 
     const euph = state.euphoriaRemaining > 0;
-    this.hands = { euphoria: euph, fader: this.faderValue, buttons: pressed };
+    this.hands = {
+      euphoria: euph,
+      fader: this.faderValue,
+      buttons: pressed,
+      platter: this.platterRate,
+    };
     const kick = this.stage.bass * this.fx;
     this.camera.position.set(
       this.camBase.x,

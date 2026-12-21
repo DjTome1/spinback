@@ -8,7 +8,8 @@ import { isModKey, type DeckId, type DjId, type LocationId } from '../core/progr
 import { FRONT_SCREEN, VR_VENUE } from '../core/vr/venue';
 import { BeatPulse } from '../core/audio/beatPulse';
 import { Booth } from './booth';
-import { buildDj, type DjModel } from './dj';
+import { buildDj, DJ_SCALE, DJ_Z, type DjModel } from './dj';
+import { PlayerBody } from './djBody';
 import { resolveLocation } from './locations';
 import { SetBuilder, type ShowFrame } from './set';
 import { disposeTree } from './toy';
@@ -54,6 +55,8 @@ export interface ShowHands {
   fader?: number | null;
   /** Green, red and blue buttons held. */
   buttons?: readonly boolean[];
+  /** Speed of the platter. */
+  platter?: number;
   /** The video of the map has a picture to show now. */
   video?: boolean;
 }
@@ -69,6 +72,8 @@ export class Show {
   private readonly pulse = new BeatPulse();
   private screen: VideoScreen | null = null;
   private round = false;
+  /** The player's own body, in a headset. */
+  private body: PlayerBody | null = null;
 
   constructor(
     private readonly game: boolean,
@@ -103,8 +108,8 @@ export class Show {
 
   private placeDj() {
     const dj = buildDj(this.look.dj);
-    dj.group.position.set(0, 0, -2.05);
-    dj.group.scale.setScalar(1.22);
+    dj.group.position.set(0, 0, DJ_Z);
+    dj.group.scale.setScalar(DJ_SCALE);
     dj.group.visible = !this.round;
     this.scene.add(dj.group);
     return dj;
@@ -143,6 +148,7 @@ export class Show {
       this.scene.remove(this.dj.group);
       disposeTree(this.dj.group);
       this.dj = this.placeDj();
+      if (this.round) this.placeBody();
     }
     if (look.location !== old.location || models) {
       this.clearLocation();
@@ -151,14 +157,34 @@ export class Show {
     return look.location !== old.location || look.dj !== old.dj || look.deck !== old.deck || models;
   }
 
+  private placeBody() {
+    const head = this.body?.head;
+    if (this.body) {
+      this.scene.remove(this.body.group);
+      disposeTree(this.body.group);
+      this.body = null;
+    }
+    if (!this.round) return;
+    this.body = new PlayerBody(this.look.dj);
+    if (head) this.body.head.copy(head);
+    this.scene.add(this.body.group);
+  }
+
+  /** Where the player's eyes are now, in the set: the body goes along. */
+  setHead(at: THREE.Vector3) {
+    this.body?.head.copy(at);
+  }
+
   /**
    * Seen from inside, in a headset: the location goes all the way around and the player is in
-   * the DJ's place, so the DJ is not drawn. The shadows must be drawn again.
+   * the DJ's place: only the body is drawn, as its eyes see it. The shadows must be drawn again.
    */
   setRound(round: boolean) {
     if (round === this.round) return;
     this.round = round;
     this.dj.group.visible = !round;
+    this.booth.hold(round);
+    this.placeBody();
     this.clearLocation();
     this.buildLocation();
   }
@@ -227,6 +253,7 @@ export class Show {
       thump: pulse.thump,
       fader: hands.fader ?? null,
       buttons: hands.buttons ?? [],
+      platter: hands.platter ?? 0,
       beat: pulse.beat,
       euphoria,
       palette: euphoria ? EUPHORIA_PALETTE : palette,
@@ -234,7 +261,8 @@ export class Show {
     this.set.update(f);
     this.booth.update(f);
     this.screen?.update(dt, hands.video ?? false, f.punch);
-    this.dj.update(t, f.punch, Math.min(1, lv.bass * 1.4), euphoria);
+    if (this.body) this.body.update(dt, f.punch, this.booth.tips());
+    else this.dj.update(t, f.punch, Math.min(1, lv.bass * 1.4), euphoria);
   }
 
   dispose() {

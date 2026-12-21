@@ -149,6 +149,9 @@ export interface DeckModel {
 
 const LANE_COLORS = [0x2fd17a, 0xff4b5c, 0x3d8bff];
 export const BUTTON_Y = 0.12;
+/** The buttons on the record: distance from the centre, and angle from one to the next. */
+export const BUTTON_R = 0.66;
+export const BUTTON_STEP = 0.5;
 
 /** Where the record sits on the built-in turntable. */
 const PLATTER: [number, number, number] = [-0.18, 0.36, 0];
@@ -199,10 +202,10 @@ export function buildDeck(id: DeckId): DeckModel {
   platter.add(vinyl);
   const buttonGeo = puck(0.105, 0.115, 0.07, 16, 0.03);
   const buttons = LANE_COLORS.map((color, i) => {
-    const a = -0.5 + i * 0.5;
+    const a = (i - 1) * BUTTON_STEP;
     const mat = matte({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0 });
     const button = new THREE.Mesh(buttonGeo, mat);
-    button.position.set(Math.cos(a) * 0.66, BUTTON_Y, Math.sin(a) * 0.66);
+    button.position.set(Math.cos(a) * BUTTON_R, BUTTON_Y, Math.sin(a) * BUTTON_R);
     button.castShadow = true;
     platter.add(button);
     return button;

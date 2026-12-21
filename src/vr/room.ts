@@ -32,6 +32,7 @@ export class VrRoom {
   /** The eyes in the venue: they stand in the DJ's place (see `core/vr/venue.ts`). */
   private readonly rig = new THREE.Group();
   private readonly showCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+  private readonly head = new THREE.Vector3();
   private last = performance.now();
   private waiting: { frames: number; done: () => void }[] = [];
   private closed = false;
@@ -131,6 +132,7 @@ export class VrRoom {
       for (const col of [0, 4, 8]) for (let i = 0; i < 3; i++) m[col + i]! *= VR_VENUE.scale;
       c.matrixWorldInverse.copy(c.matrixWorld).invert();
     }
+    show.setHead(this.head.setFromMatrixPosition(eyes.matrixWorld));
     xr.cameraAutoUpdate = false;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = show.exposure * 0.85;
