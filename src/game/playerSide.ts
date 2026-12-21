@@ -37,7 +37,8 @@ import type { HidMessage } from '../input/hidBridge';
 import { laneOf, type InputEvent, type InputSource } from '../input/inputSource';
 import type { GameLook } from '../core/progress/cosmetics';
 import type { Highway, HighwaySegment } from './highway';
-import { GameHud, type HudInfo } from './hud';
+import { GameHud, HudGroup, type HudInfo } from './hud';
+import { VrHud } from '../vr/hud/vrHud';
 import type { VideoSource } from './songVideo';
 
 /** The scratch sound is live this long around a segment. */
@@ -158,7 +159,10 @@ export class PlayerSide {
   private readonly faderJudge: FaderJudge;
   private readonly euphoria: EuphoriaMeter;
   private readonly segmentBonus: ScratchSegmentBonus;
-  readonly hud: GameHud;
+  readonly hud: HudGroup;
+  private readonly info: HudInfo;
+  /** The headset is on, or about to be. */
+  private vr = false;
   readonly highway: Highway;
   private readonly side: 0 | 1;
   private settings: GameSettings;
@@ -222,12 +226,8 @@ export class PlayerSide {
     if (chart.demo) this.autoFader.start();
     this.euphoria = new EuphoriaMeter(settings.euphoria ? chart.euphoria : []);
     this.segmentBonus = new ScratchSegmentBonus(chart.scratches.map((s) => s.segmentId));
-    this.hud = new GameHud(
-      opts.hudHost,
-      settings.hud,
-      chart.info ?? { title: '', artist: '', version: '', tags: [] },
-      look?.hudSkin,
-    );
+    this.info = chart.info ?? { title: '', artist: '', version: '', tags: [] };
+    this.hud = new HudGroup(new GameHud(opts.hudHost, settings.hud, this.info, look?.hudSkin));
     this.effects = new EffectJudge(settings.effects ? chart.effects : []);
     this.input = opts.device.input;
     this.controller = opts.device.controller;
@@ -643,7 +643,28 @@ export class PlayerSide {
           : null,
       fps: this.highway.fps,
       speed: this.highway.speed,
+      paused: this.shared.paused,
     });
+  }
+
+  /** Plays in a headset: the track, and an interface of its own around it. */
+  async enterVr(): Promise<void> {
+    if (this.vr) return;
+    this.vr = true;
+    const view = new VrHud(this.settings.hud, this.info, this.opts.look?.hudSkin);
+    const leave = () => {
+      if (!this.vr) return;
+      this.vr = false;
+      this.hud.setExtra(null);
+      view.destroy();
+    };
+    this.hud.setExtra(view);
+    try {
+      await this.highway.enterVr(view.scene, leave);
+    } catch (e) {
+      leave();
+      throw e;
+    }
   }
 
   result(): GameResult {

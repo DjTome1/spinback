@@ -36,17 +36,43 @@ export interface HudFrame {
   euphoria: { meter: number; level: number; running: boolean } | null;
   fps: number;
   speed: number;
+  /** Said by the interface in the headset; on screen there is the pause menu. */
+  paused?: boolean;
+}
+
+/** What a game tells its interface: the one on screen and the one in the headset. */
+export interface HudView {
+  update(f: HudFrame): void;
+  judgement(grade: Grade | 'break', offset?: number): void;
+  hint(text: string): void;
+  needEuphoria(text: string): void;
+  setFaderCall(to: FaderPos | null): void;
+  notice(text: string): void;
+  banner(text: string, kind: BannerKind): void;
+  destroy(): void;
 }
 
 export type BannerKind = 'combo' | 'euphoria' | 'scratch' | 'phrase' | 'ready';
 
-const GRADE_TEXT: Record<Grade | 'break', string> = {
+export const GRADE_TEXT: Record<Grade | 'break', string> = {
   perfect: 'PERFECT',
   great: 'GREAT',
   good: 'GOOD',
   miss: 'MISS',
   break: tr('play.holdLost'),
 };
+
+/** "early 12 ms", for what is not perfect. */
+export function offsetText(grade: Grade | 'break', offset?: number): string {
+  if (offset === undefined || grade === 'perfect') return '';
+  return `${offset < 0 ? tr('play.early') : tr('play.late')} ${Math.abs(Math.round(offset))} ms`;
+}
+
+export function faderCallText(to: FaderPos): string {
+  if (to === 'L') return `◀ ${tr('play.faderBackLeft')}`;
+  if (to === 'R') return `${tr('play.faderBackRight')} ▶`;
+  return `▶ ${tr('play.faderBackCentre')} ◀`;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement) {
   const e = document.createElement(tag);
@@ -55,7 +81,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?:
   return e;
 }
 
-export class GameHud {
+export class GameHud implements HudView {
   readonly root: HTMLDivElement;
   private readonly score: HTMLElement;
   private readonly multValue: HTMLElement;
@@ -255,10 +281,7 @@ export class GameHud {
     this.judge.textContent = GRADE_TEXT[grade];
     this.judge.dataset.grade = grade;
     this.offset.classList.remove('hint');
-    this.offset.textContent =
-      !this.opts.show.offsetMs || offset === undefined || grade === 'perfect'
-        ? ''
-        : `${offset < 0 ? tr('play.early') : tr('play.late')} ${Math.abs(Math.round(offset))} ms`;
+    this.offset.textContent = this.opts.show.offsetMs ? offsetText(grade, offset) : '';
     this.pop();
   }
 
@@ -288,9 +311,7 @@ export class GameHud {
   setFaderCall(to: FaderPos | null) {
     this.set('faderCall', to ?? '', () => {
       this.callEl.classList.toggle('shown', to !== null);
-      if (to === 'L') this.callEl.textContent = `◀ ${tr('play.faderBackLeft')}`;
-      else if (to === 'R') this.callEl.textContent = `${tr('play.faderBackRight')} ▶`;
-      else if (to === 'C') this.callEl.textContent = `▶ ${tr('play.faderBackCentre')} ◀`;
+      if (to !== null) this.callEl.textContent = faderCallText(to);
     });
   }
 
@@ -338,5 +359,51 @@ export class GameHud {
 
   destroy() {
     this.root.remove();
+  }
+}
+
+/** The interface on screen and, while it is on, the one in the headset: both get every call. */
+export class HudGroup implements HudView {
+  private extra: HudView | null = null;
+  constructor(private readonly screen: GameHud) {}
+
+  setExtra(view: HudView | null) {
+    this.extra = view;
+  }
+  setAnchor(a: Parameters<GameHud['setAnchor']>[0]) {
+    this.screen.setAnchor(a);
+  }
+  update(f: HudFrame) {
+    this.screen.update(f);
+    this.extra?.update(f);
+  }
+  judgement(grade: Grade | 'break', offset?: number) {
+    this.screen.judgement(grade, offset);
+    this.extra?.judgement(grade, offset);
+  }
+  hint(text: string) {
+    this.screen.hint(text);
+    this.extra?.hint(text);
+  }
+  needEuphoria(text: string) {
+    this.screen.needEuphoria(text);
+    this.extra?.needEuphoria(text);
+  }
+  setFaderCall(to: FaderPos | null) {
+    this.screen.setFaderCall(to);
+    this.extra?.setFaderCall(to);
+  }
+  notice(text: string) {
+    this.screen.notice(text);
+    this.extra?.notice(text);
+  }
+  banner(text: string, kind: BannerKind) {
+    this.screen.banner(text, kind);
+    this.extra?.banner(text, kind);
+  }
+  destroy() {
+    this.screen.destroy();
+    this.extra?.destroy();
+    this.extra = null;
   }
 }

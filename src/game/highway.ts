@@ -21,10 +21,15 @@ import type { FaderPos, TimingEntry } from '../core/chart/types';
 import type { PlayFader } from '../core/game/fader';
 import {
   beatLines,
+  LANE_SHIFT,
+  LANE_WIDTH as LANE_W,
   lanePath,
   laneShiftAt,
   laneShiftOfFader,
   lookaheadMs,
+  TRACK_CURVE,
+  TRACK_EDGE as EDGE,
+  TRACK_LENGTH as LENGTH,
   type LanePathPoint,
 } from '../core/game/highwayMath';
 import {
@@ -50,7 +55,7 @@ import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from
 import { Pad } from './pads';
 import type { SongVideo } from './songVideo';
 import { fovFor, Stage, type StageTrack } from './stage';
-import { bendScale } from './bend';
+import { bendScale, trackToWorld, worldToTrack } from './bend';
 
 export interface HighwaySegment {
   start: number;
@@ -77,19 +82,10 @@ export interface HighwayOptions {
   video?: SongVideo | null;
 }
 
-// --- geometry of the track (world units; the hit line is at z = 0, the far end at -LENGTH)
-const LANE_W = 1;
-const HALF_W = 1.5 * LANE_W;
-/** How far a side lane moves out with the crossfader. */
-const LANE_SHIFT = 0.52;
-/** Half width of the track: the lanes and, on each side, the groove a lane moves into. */
-const EDGE = HALF_W + LANE_SHIFT + 0.03;
-const LENGTH = 16;
+// --- geometry of the track: see `highwayMath.ts` for its size
 /** Notes stay drawn until this far past the line (towards the camera). */
 const PAST_Z = 2.2;
-/** Curvature of the track beyond the hit line: y and x drop by `c·z²` (z < 0). */
-const CURVE_DOWN = 0.0052;
-const CURVE_SIDE = 0.003;
+const { down: CURVE_DOWN, side: CURVE_SIDE } = TRACK_CURVE;
 const curveY = (z: number) => (z < 0 ? -CURVE_DOWN * z * z : 0);
 const curveX = (z: number) => (z < 0 ? -CURVE_SIDE * z * z : 0);
 /** Depth segments of the static track pieces, so the bend is smooth. */
@@ -109,16 +105,17 @@ vec4 mvPosition = vec4( transformed, 1.0 );
 #endif
 mvPosition = modelMatrix * mvPosition;
 #ifdef LANE_SHIFT
-  // What stands on a side lane moves out with it, each vertex by the shift at its own z.
+  // What stands on a side lane moves out with it, each vertex by the shift at its own z (in the
+  // track's own coordinates: in a headset the world is another thing).
   vec4 laneOrigin = vec4( 0.0, 0.0, 0.0, 1.0 );
   #ifdef USE_INSTANCING
     laneOrigin = instanceMatrix * laneOrigin;
   #endif
-  float laneX = ( modelMatrix * laneOrigin ).x;
+  float laneX = ( worldToTrack * modelMatrix * laneOrigin ).x;
   if ( abs( laneX ) > 0.5 && abs( laneX ) < 1.55 ) {
-    float laneU = ( mvPosition.z - ( ${SHIFT_FAR.toFixed(3)} ) ) / ${(SHIFT_NEAR - SHIFT_FAR).toFixed(3)};
+    float laneU = ( ( worldToTrack * mvPosition ).z - ( ${SHIFT_FAR.toFixed(3)} ) ) / ${(SHIFT_NEAR - SHIFT_FAR).toFixed(3)};
     vec2 laneOut = texture2D( laneShift, vec2( laneU, 0.5 ) ).rg * ${LANE_SHIFT.toFixed(3)};
-    mvPosition.x += laneX < 0.0 ? -laneOut.r : laneOut.g;
+    mvPosition.xyz += trackToWorld[ 0 ].xyz * ( laneX < 0.0 ? -laneOut.r : laneOut.g );
   }
 #endif
 float bendZ = min( mvPosition.z, 0.0 );
@@ -143,7 +140,9 @@ function bend(material: THREE.Material, shift: THREE.Texture | null) {
     shader.vertexShader = `uniform float bendScale_;\n${shader.vertexShader.replace('#include <project_vertex>', BEND_CHUNK)}`;
     if (shift) {
       shader.uniforms.laneShift = { value: shift };
-      shader.vertexShader = `#define LANE_SHIFT\nuniform sampler2D laneShift;\n${shader.vertexShader}`;
+      shader.uniforms.trackToWorld = trackToWorld;
+      shader.uniforms.worldToTrack = worldToTrack;
+      shader.vertexShader = `#define LANE_SHIFT\nuniform sampler2D laneShift;\nuniform mat4 trackToWorld;\nuniform mat4 worldToTrack;\n${shader.vertexShader}`;
     }
     if (light)
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', FADE_CHUNK);
@@ -201,6 +200,10 @@ const CAP = {
   hints: 4,
 };
 const SPARKS = 480;
+const SPARK_SIZE = 0.14;
+/** Distances from the eyes where the track fades into the haze. */
+const FOG_NEAR = 17;
+const FOG_FAR = 26;
 /** Spacing of the chevrons in a scratch lane (anchored to song time, so they scroll). */
 const LADDER_MS = 95;
 
@@ -496,7 +499,7 @@ export class Highway implements StageTrack {
     this.camLook.set(...cam.look);
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(this.camLook);
-    this.scene.fog = new THREE.Fog(stage.haze, 17, 26);
+    this.scene.fog = new THREE.Fog(stage.haze, FOG_NEAR, FOG_FAR);
     this.scene.add(new THREE.HemisphereLight(0xfff2e2, 0x4a3a58, 1.6));
     const sun = new THREE.DirectionalLight(0xfff1de, 1.9);
     sun.position.set(2, 6, 4);
@@ -778,7 +781,7 @@ export class Highway implements StageTrack {
     this.sparkPoints = new THREE.Points(
       this.sparkGeo,
       new THREE.PointsMaterial({
-        size: 0.14,
+        size: SPARK_SIZE,
         map: haloTexture(),
         vertexColors: true,
         transparent: true,
@@ -1262,8 +1265,17 @@ export class Highway implements StageTrack {
   }
 
   /** Plays in a headset (see `Stage.enterVr`). */
-  enterVr(): Promise<void> {
-    return this.stage.enterVr();
+  enterVr(overlay: THREE.Scene, onEnd: () => void): Promise<void> {
+    return this.stage.enterVr(overlay, onEnd);
+  }
+
+  /** What is measured in the world, not on the track, for a track drawn at `scale`. */
+  setWorldScale(scale: number, haze: THREE.ColorRepresentation) {
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = FOG_NEAR * scale;
+    fog.far = FOG_FAR * scale;
+    fog.color.set(haze);
+    (this.sparkPoints.material as THREE.PointsMaterial).size = SPARK_SIZE * scale;
   }
 
   destroyStage() {

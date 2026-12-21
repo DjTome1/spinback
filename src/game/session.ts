@@ -270,12 +270,12 @@ export class GameSession {
     for (const p of this.players) p.hud.notice(text);
   }
 
-  /** Shows or hides the video of the map (pause menu). */
-  /** Plays in a headset (M24b, one track only). */
+  /** Plays in a headset (M24, one track only). */
   enterVr(): Promise<void> {
-    return this.highways[0]!.enterVr();
+    return this.players[0]!.enterVr();
   }
 
+  /** Shows or hides the video of the map (pause menu). */
   async setVideo(on: boolean) {
     const highway = this.highways[0]!;
     const source = this.charts[0]!.video;

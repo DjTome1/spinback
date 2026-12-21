@@ -7,6 +7,18 @@ import type { FaderPos, TimingEntry } from '../chart/types';
 import type { PlayFader } from './fader';
 import { SCORE_RULES } from './score';
 
+// --- geometry of the track (its own units; the hit line is at z = 0, the far end at −z)
+export const LANE_WIDTH = 1;
+/** How far a side lane moves out with the crossfader. */
+export const LANE_SHIFT = 0.52;
+/** Half width of the lanes and, on each side, of the groove a lane moves into. */
+export const TRACK_EDGE = 1.5 * LANE_WIDTH + LANE_SHIFT + 0.03;
+/** Half width of all there is at the hit line: rails, knob wave and ring too. */
+export const TRACK_HALF = TRACK_EDGE + 0.82;
+export const TRACK_LENGTH = 16;
+/** Curvature beyond the hit line: y and x drop by `c·z²` (z < 0). */
+export const TRACK_CURVE = { down: 0.0052, side: 0.003 };
+
 /**
  * Time a note is visible before reaching the line, from the scroll speed setting (which in
  * the 2D highway was pixels per second: 1000 ≈ 0.95 s, the same feel on any window size).

@@ -11,19 +11,8 @@ import { DEFAULT_LOOK, Show, type ShowHands } from '../scene/show';
 import { modelRevision } from '../scene/modelFiles';
 import type { SongVideo } from './songVideo';
 import { useLegacyWebXRLayer } from '../vr/probe';
-import { bendScale } from './bend';
-
-/** VR (M24b): the track in front of the player: distance, height of its hit line, scale (metres). */
-const VR_DISTANCE = 1.3;
-const VR_HEIGHT = 0.6;
-const VR_SCALE = 0.16;
-/** The far end leans up towards the player; the bend is off there (see `bend.ts`). */
-const VR_TILT = (5 * Math.PI) / 180;
-/**
- * Positive: the far end dips away into a downward arch (negative would lift it). It grows with the
- * square of the distance, so it is raised by 1/0.8² to keep the same height at the smaller scale.
- */
-const VR_BEND = 4.7;
+import { VR_TRACK } from '../core/vr/hudLayout';
+import { bendScale, setTrackFrame } from './bend';
 
 const BG = 0x07060f;
 
@@ -45,6 +34,8 @@ export interface StageTrack {
   resize(width: number, height: number): number;
   /** What its player is doing, for the booth and the DJ. */
   readonly hands: ShowHands;
+  /** Fits what is measured in the world (haze, sparks) to the size the track is drawn at. */
+  setWorldScale(scale: number, haze: THREE.ColorRepresentation): void;
 }
 
 /** Vertical field of view: wider in narrow windows, so the three lanes still fit. */
@@ -74,7 +65,11 @@ export class Stage {
   private fpsSince = performance.now();
   private width = 1;
   private height = 1;
+  private destroyed = false;
   private vrSession: XRSession | null = null;
+  /** Drawn after the track in the headset, in metres (the 3D interface). */
+  private vrOverlay: THREE.Scene | null = null;
+  private onVrEnd: (() => void) | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -231,51 +226,89 @@ export class Stage {
 
   /**
    * Plays in a headset (M24b): the track is put in front of the player and drawn with the
-   * headset's cameras. Only for one track; needs a click (the browser asks for the session).
+   * headset's cameras, then `overlay` (metres, the player at the origin). `onEnd` = the session
+   * is over. Only for one track; needs a click (the browser asks for the session).
    */
-  async enterVr(): Promise<void> {
-    if (this.vrSession) return;
+  async enterVr(overlay: THREE.Scene, onEnd: () => void): Promise<void> {
+    if (this.vrSession) throw new Error('VR is already on');
     if (this.tracks.length !== 1) throw new Error('VR works with one track only');
     // Three.js 0.187 uses a projection layer that freezes with these runtimes: see vr/probe.ts.
     useLegacyWebXRLayer();
-    const session = await navigator.xr!.requestSession('immersive-vr', {
+    const session = (await navigator.xr!.requestSession('immersive-vr', {
       optionalFeatures: ['local-floor'],
-    });
+    })) as unknown as XRSession;
     this.renderer.xr.enabled = true;
-    await this.renderer.xr.setSession(session as unknown as XRSession);
-    this.vrSession = session as unknown as XRSession;
-    const [track] = this.tracks;
-    track!.scene.position.set(0, VR_HEIGHT, -VR_DISTANCE);
-    track!.scene.scale.setScalar(VR_SCALE);
-    track!.scene.rotation.x = VR_TILT;
-    bendScale.value = VR_BEND;
+    try {
+      if (this.destroyed) throw new Error('the game is over');
+      await this.renderer.xr.setSession(session);
+    } catch (e) {
+      this.renderer.xr.enabled = false;
+      await session.end().catch(() => {});
+      throw e;
+    }
+    this.vrSession = session;
+    this.vrOverlay = overlay;
+    this.onVrEnd = onEnd;
+    const track = this.tracks[0]!;
+    track.scene.position.set(0, VR_TRACK.height, -VR_TRACK.distance);
+    track.scene.scale.setScalar(VR_TRACK.scale);
+    track.scene.rotation.x = VR_TRACK.tilt;
+    bendScale.value = VR_TRACK.bend;
+    setTrackFrame(track.scene);
+    track.setWorldScale(VR_TRACK.scale, BG);
     cancelAnimationFrame(this.raf);
     this.renderer.setAnimationLoop(this.loopVr);
     session.addEventListener('end', () => this.leaveVr());
+    // The game was left while the session was starting.
+    if (this.destroyed) this.closeVr();
   }
 
+  /** Back to the screen (the session is over, or is about to be). */
   private leaveVr() {
     if (!this.vrSession) return;
     this.vrSession = null;
+    this.vrOverlay = null;
     this.renderer.setAnimationLoop(null);
     const [track] = this.tracks;
     if (track) {
       track.scene.position.set(0, 0, 0);
       track.scene.scale.setScalar(1);
       track.scene.rotation.x = 0;
+      track.setWorldScale(1, this.haze);
     }
     bendScale.value = 1;
+    setTrackFrame(null);
     this.renderer.xr.enabled = false;
-    this.raf = requestAnimationFrame(this.loop);
+    if (!this.destroyed) this.raf = requestAnimationFrame(this.loop);
+    const end = this.onVrEnd;
+    this.onVrEnd = null;
+    end?.();
+  }
+
+  /** Ends the session: an open one would leave the headset frozen and refuse the next one. */
+  private closeVr() {
+    const session = this.vrSession;
+    if (!session) return this.renderer.dispose();
+    this.leaveVr();
+    // Three.js still puts the renderer back in order when the session ends.
+    void session
+      .end()
+      .catch(() => {})
+      .finally(() => this.renderer.dispose());
   }
 
   private readonly loopVr = () => {
     this.updateShow();
     for (const cb of this.ticks) cb();
+    // The game can end, and the stage go away, in a tick.
+    if (!this.vrSession) return;
     const r = this.renderer;
     r.setScissorTest(false);
     r.clear();
-    for (const t of this.tracks) r.render(t.scene, t.camera);
+    const track = this.tracks[0]!;
+    r.render(track.scene, track.camera);
+    if (this.vrOverlay) r.render(this.vrOverlay, track.camera);
+    this.countFrame();
   };
 
   private readonly loop = () => {
@@ -283,6 +316,10 @@ export class Stage {
     this.updateShow();
     for (const cb of this.ticks) cb();
     this.draw();
+    this.countFrame();
+  };
+
+  private countFrame() {
     this.fpsFrames++;
     const perf = performance.now();
     if (perf - this.fpsSince >= 500) {
@@ -290,14 +327,15 @@ export class Stage {
       this.fpsFrames = 0;
       this.fpsSince = perf;
     }
-  };
+  }
 
   destroy() {
+    this.destroyed = true;
     cancelAnimationFrame(this.raf);
     cancelAnimationFrame(this.resizeRaf);
     this.ro.disconnect();
     this.show?.dispose();
-    this.renderer.dispose();
+    this.closeVr();
     this.renderer.domElement.remove();
   }
 }
