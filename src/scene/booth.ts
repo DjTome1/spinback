@@ -6,8 +6,15 @@ import type { ShowFrame } from './set';
 import { ball, Batch, box, disposeTree, matte, puck } from './toy';
 
 const VU = 10;
+/**
+ * The mixer and the turntable face the DJ, who stands at -z (the crowd is at +z): both are turned
+ * by 180°, so their controls (fader, knobs, tonearm, pitch slider) are on the DJ's side.
+ */
+const MIXER_X = 1.7;
+/** Mirror of x around the mixer's centre: where a part of the mixer goes once turned. */
+const turnX = (x: number) => 2 * MIXER_X - x;
 /** The crossfader's slot on the mixer: centre and half travel. */
-const FADER_X = 1.55;
+const FADER_X = turnX(1.55);
 const FADER_TRAVEL = 0.54;
 const CONE_Z = 0.79;
 
@@ -35,8 +42,8 @@ export class Booth {
       desk.add(box(0.9, 0.5, 0.12, 0.06), tint, -2.55 + i * 1.02, 0.47, 1.29);
     }
     // Mixer.
-    desk.add(box(2.3, 0.3, 2.2, 0.12, 3), 0x43395c, 1.7, 1.39, 0);
-    desk.add(box(1.36, 0.03, 0.12, 0.015), 0x1d1828, 1.55, 1.55, 0.75);
+    desk.add(box(2.3, 0.3, 2.2, 0.12, 3), 0x43395c, MIXER_X, 1.39, 0);
+    desk.add(box(1.36, 0.03, 0.12, 0.015), 0x1d1828, FADER_X, 1.55, -0.75);
     g.add(desk.mesh());
     const knobGeo = new Batch()
       .add(puck(0.13, 0.15, 0.16, 18, 0.04), 0xf3e6d2)
@@ -45,13 +52,14 @@ export class Booth {
     const knobMat = matte({ vertexColors: true });
     for (let i = 0; i < 6; i++) {
       const knob = new THREE.Mesh(knobGeo, knobMat);
-      knob.position.set(1.05 + (i % 3) * 0.46, 1.62, -0.7 + Math.floor(i / 3) * 0.5);
+      const row = Math.floor(i / 3);
+      knob.position.set(turnX(1.05 + (i % 3) * 0.46), 1.62, 0.7 - row * 0.5);
       knob.castShadow = true;
       this.knobs.push(knob);
       g.add(knob);
     }
     this.fader = new Batch().add(box(0.2, 0.16, 0.3, 0.05, 3), 0xffc94a).mesh();
-    this.fader.position.set(FADER_X, 1.63, 0.75);
+    this.fader.position.set(FADER_X, 1.63, -0.75);
     g.add(this.fader);
     this.vu = new THREE.InstancedMesh(
       box(0.13, 0.05, 0.08, 0.02),
@@ -60,7 +68,7 @@ export class Booth {
     );
     const m = new THREE.Matrix4();
     for (let i = 0; i < VU; i++) {
-      this.vu.setMatrixAt(i, m.makeTranslation(2.55, 1.56, 0.6 - i * 0.13));
+      this.vu.setMatrixAt(i, m.makeTranslation(turnX(2.55), 1.56, -(0.6 - i * 0.13)));
       this.vu.setColorAt(i, this.color.set(0x222222));
     }
     g.add(this.vu);
@@ -108,6 +116,8 @@ export class Booth {
   private placeDeck(id: DeckId): DeckModel {
     const deck = buildDeck(id);
     deck.group.position.set(-1.85, 1.24, 0);
+    // Turned to the DJ: the tonearm and the pitch slider point at him, not at the crowd.
+    deck.group.rotation.y = Math.PI;
     this.group.add(deck.group);
     return deck;
   }

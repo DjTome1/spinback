@@ -121,6 +121,10 @@ disco, l'anello e i tre pulsanti li disegna il gioco sopra il corpo; il disco va
 `platter` (default `[-0.18, 0.36, 0]`). Se il tuo corpo è alto diversamente, imposta `platter`
 così che il disco stia sulla sua superficie. Esempio: [giradischi-cubo](esempi/giradischi-cubo/).
 
+**Orientamento.** Il DJ sta dal lato −z e il pubblico dal lato +z. La scena gira il giradischi di 180°
+verso il DJ, quindi modellalo come quello di serie: il braccio e il cursore del pitch dal lato +z (verso
+il pubblico). Così la testina punta al DJ.
+
 ### Palco (`venues`)
 
 Il `.glb` è tutto l'ambiente: porta il suo pavimento (la faccia alta a y = 0) e le sue pareti.

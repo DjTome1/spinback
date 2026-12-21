@@ -121,6 +121,10 @@ record, the ring and the three buttons are drawn by the game on top of the body;
 where `platter` says (default `[-0.18, 0.36, 0]`). If your body is at a different height, set
 `platter` so the record sits on its surface. Example: [deck-cube](esempi/giradischi-cubo/).
 
+**Orientation.** The DJ stands on the −z side and the crowd on the +z side. The scene turns the
+turntable 180° towards the DJ, so model it like the built-in one: the tonearm and the pitch slider
+on the +z side (towards the crowd). That way the tonearm head points at the DJ.
+
 ### Venue (`venues`)
 
 The `.glb` is the whole environment: it brings its own floor (top face at y = 0) and walls. The
