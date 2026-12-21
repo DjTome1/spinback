@@ -60,8 +60,8 @@ const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 let suspended = 0;
-/** Pages open in the headset: the window may have lost the focus to the headset's program. */
-let headset = 0;
+/** The app is in the headset, whose program may have taken the focus of Windows. */
+let headset = false;
 
 const visible = (el: Element) => el.getClientRects().length > 0;
 
@@ -231,7 +231,7 @@ export function press(key: string, repeat = false) {
 /** Starts turntable navigation; returns the stop function. */
 export function startMenuNav(onSelect: () => void): () => void {
   const controller = getController();
-  const idle = () => suspended > 0 || (headset === 0 && !document.hasFocus());
+  const idle = () => suspended > 0 || (!headset && !document.hasFocus());
   let repeat = 0;
   const hold = (button: ButtonId, key: string, after: number) => {
     window.clearTimeout(repeat);
@@ -295,14 +295,9 @@ export function useSuspendMenuNav(active: boolean): void {
   }, [active]);
 }
 
-/** While mounted, the turntable works also with another window in front (see `ui/vr/VrPage`). */
-export function useHeadsetNav(): void {
-  useLayoutEffect(() => {
-    headset++;
-    return () => {
-      headset--;
-    };
-  }, []);
+/** In the headset the turntable works also with another window in front. */
+export function setHeadsetNav(on: boolean): void {
+  headset = on;
 }
 
 /** Ref for the control that gets the focus when it appears (menus reachable by turntable). */

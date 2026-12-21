@@ -55,6 +55,7 @@ import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from
 import { Pad } from './pads';
 import type { SongVideo } from './songVideo';
 import { fovFor, Stage, type StageTrack } from './stage';
+import type { VrRoom } from '../vr/room';
 import { bendScale, trackToWorld, worldToTrack } from './bend';
 
 export interface HighwaySegment {
@@ -80,6 +81,8 @@ export interface HighwayOptions {
   music?: MusicTap;
   /** The video of the map, for the venue's screen. */
   video?: SongVideo | null;
+  /** In the headset from the start (`Stage`). */
+  room?: VrRoom | null;
 }
 
 // --- geometry of the track: see `highwayMath.ts` for its size
@@ -827,6 +830,7 @@ export class Highway implements StageTrack {
         look: first.look ?? {},
         music: first.music ?? null,
         video: first.video ?? null,
+        room: first.room ?? null,
       },
       all.length > 1 ? 2 : 1,
     );
@@ -1272,13 +1276,13 @@ export class Highway implements StageTrack {
     if (this.ownStage) this.stage.destroy();
   }
 
-  /** Plays in a headset (see `Stage.enterVr`). */
-  enterVr(overlay: THREE.Scene, onEnd: () => void): Promise<void> {
-    return this.stage.enterVr(overlay, onEnd);
+  /** Plays in a headset (see `Stage.joinVr`). */
+  joinVr(room: VrRoom, overlay: THREE.Scene) {
+    this.stage.joinVr(room, overlay);
   }
 
-  exitVr() {
-    this.stage.exitVr();
+  leaveVr() {
+    this.stage.leaveVr();
   }
 
   /** What is measured in the world, not on the track, for a track drawn at `scale`. */

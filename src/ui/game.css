@@ -506,53 +506,69 @@
   letter-spacing: 0.1em;
 }
 
-/* In the headset the menu is on a panel (`ui/vr/VrPage`); the window shows the same page. */
-.vr-page {
-  position: absolute;
+/* In the headset (`vr/headset.ts`): the app is inside a canvas, which also shows it here. */
+.vr-canvas {
+  position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: block;
+  width: 100vw;
+  height: 100vh;
 }
-.vr-page-body {
-  position: relative;
+[data-vr] .scene-layer {
+  display: none;
+}
+/* Without it Chromium (159) leaves out the canvases that are not in the corner of the page. */
+[data-vr] #app canvas {
+  transform: translateZ(0);
+}
+[data-vr='page'] #app {
   overflow: hidden;
   border-radius: 28px;
-  background: linear-gradient(160deg, #24163f, #0e091e);
-  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: linear-gradient(160deg, #22153c, #0d081c);
 }
-.vr-page .pause-overlay {
+/* The panel has its own background, and none while the game is all around. */
+[data-vr] .game-screen:not(.track-preview) {
+  background: none;
+}
+/* In a game there is only its pause menu. */
+[data-vr='card'] .game-host,
+[data-vr='hidden'] .game-host {
+  visibility: hidden;
+}
+[data-vr='card'] .pause-overlay {
   background: none;
   backdrop-filter: none;
 }
-.vr-page .pause-menu {
+[data-vr='card'] .pause-menu {
   gap: 0.7rem;
-  width: 100%;
+  width: 44rem;
   max-height: 100%;
   overflow: auto;
-  padding: 1.2rem 3rem;
-  background: none;
-  border: none;
+  padding: 1.6rem 3rem;
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 28px;
+  background: linear-gradient(160deg, #24163f, #0e091e);
   box-shadow: none;
 }
-.vr-page .pause-menu > * {
+[data-vr='card'] .pause-menu > * {
   flex-shrink: 0;
 }
-.vr-page .pause-menu .kicker {
+[data-vr='card'] .pause-menu .kicker {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
 }
-.vr-page .pause-menu h2 {
+[data-vr='card'] .pause-menu h2 {
   margin-bottom: 0.2rem;
 }
-.vr-page .pause-menu button {
-  padding-block: 0.6rem;
-  font-size: 1.45rem;
+[data-vr='card'] .pause-menu button {
+  padding-block: 0.7rem;
+  font-size: 1.6rem;
 }
-.vr-page .pause-volume {
+[data-vr='card'] .pause-volume {
   margin-top: 0;
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 /* Results */

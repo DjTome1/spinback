@@ -1,7 +1,7 @@
 /**
  * What all the materials of the tracks share, so a change reaches them at once: how much the
  * track bends, and where its own coordinates are in the world. On screen the two are the same
- * thing; in a headset the track is small, lifted and tilted (see `Stage.enterVr`).
+ * thing; in a headset the track is small, lifted and tilted (see `Stage.joinVr`).
  */
 import * as THREE from 'three';
 

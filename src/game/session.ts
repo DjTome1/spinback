@@ -13,6 +13,7 @@ import { SCROLL_SPEED_RANGE } from '../core/game/settings';
 import { getController } from '../input/controller';
 import { mergeInputs } from '../input/inputSource';
 import { KeyboardInput } from '../input/keyboard';
+import { getHeadset } from '../vr/headset';
 import { fullLayout } from '../input/keyLayouts';
 import { SongVideo } from './songVideo';
 import { TurntableInput } from '../input/turntable';
@@ -78,6 +79,8 @@ export class GameSession {
   paused = false;
   finished = false;
   private destroyed = false;
+  private started = false;
+  private offHeadset: (() => void) | null = null;
   /** The charts played, from where they start. */
   private readonly charts: readonly SessionChart[];
   private readonly lastTime: number;
@@ -134,6 +137,8 @@ export class GameSession {
     cb: SessionCallbacks,
     look?: GameLook,
     rival?: SessionRival,
+    /** Plays in the headset when it is on (otherwise the track is on the page). */
+    vr = false,
   ): Promise<GameSession> {
     let session: GameSession | null = null;
     // In the pause menu the keys go back to the buttons and the sliders.
@@ -143,7 +148,7 @@ export class GameSession {
       input: mergeInputs([keyboard, new TurntableInput()]),
       controller: getController(),
     };
-    session = await GameSession.open(host, [{ chart, device }], settings, cb, look, rival);
+    session = await GameSession.open(host, [{ chart, device }], settings, cb, look, rival, vr);
     return session;
   }
 
@@ -165,6 +170,7 @@ export class GameSession {
     cb: SessionCallbacks,
     look?: GameLook,
     rival?: SessionRival,
+    vr = false,
   ): Promise<GameSession> {
     // The video needs the venue behind the track (graphic effects on).
     const { video: wanted, effects } = settings.hud;
@@ -176,6 +182,7 @@ export class GameSession {
         hud: settings.hud,
         music: getAudioEngine(),
         video,
+        room: vr ? getHeadset().room : null,
         ...(look ? { look } : {}),
       })),
     );
@@ -184,6 +191,10 @@ export class GameSession {
       return startMs === undefined ? p : { ...p, chart: chartFrom(p.chart, startMs) };
     });
     const s = new GameSession(highways, host, entries, settings, cb, video, look, rival);
+    if (vr) {
+      s.followHeadset();
+      s.offHeadset = getHeadset().subscribe(s.followHeadset);
+    }
     await s.begin();
     return s;
   }
@@ -194,7 +205,10 @@ export class GameSession {
     engine.setVolume(this.settings.volume);
     await Promise.all(this.players.map((p) => p.prepare()));
     if (this.rival && !(await this.rival.gate())) return;
+    // Shaders of the track, before the song is scheduled (in the window: `Highway.createAll`).
+    if (this.players[0]!.inVr) await getHeadset().warmUp();
     if (this.destroyed) return;
+    this.started = true;
 
     const { buffer, startMs } = this.charts[0]!;
     const firstTime = Math.min(...this.players.map((p) => p.firstTime));
@@ -270,22 +284,21 @@ export class GameSession {
     for (const p of this.players) p.hud.notice(text);
   }
 
-  /** Plays in a headset (M24, one track only); `onEnd` = back to the screen. */
-  enterVr(onEnd: () => void): Promise<void> {
-    return this.players[0]!.enterVr(onEnd);
-  }
+  /** Follows the headset: in it, or back to the screen (paused: the player was in another place). */
+  private readonly followHeadset = () => {
+    const headset = getHeadset();
+    const [player] = this.players;
+    if (headset.room) player!.joinVr(headset.room);
+    else {
+      player!.leaveVr();
+      if (this.started) this.setPaused(true);
+    }
+    this.showPage();
+  };
 
-  get inVr(): boolean {
-    return this.players[0]!.inVr;
-  }
-
-  exitVr() {
-    this.players[0]!.exitVr();
-  }
-
-  /** The page to show on the panel in the headset; null = none. */
-  setVrPage(canvas: HTMLCanvasElement | null) {
-    this.players[0]!.setVrPage(canvas);
+  /** In the headset the app is only seen in the pause. */
+  private showPage() {
+    if (this.players[0]!.inVr) getHeadset().setView(this.paused ? 'card' : 'hidden');
   }
 
   /** Shows or hides the video of the map (pause menu). */
@@ -348,6 +361,7 @@ export class GameSession {
     this.paused = paused;
     if (paused) void this.engine.suspend();
     else void this.engine.resume();
+    this.showPage();
     this.cb.onPauseChange(paused);
   }
 
@@ -355,6 +369,8 @@ export class GameSession {
     if (this.destroyed) return;
     this.destroyed = true;
     this.escape?.stop();
+    this.offHeadset?.();
+    const inVr = this.players[0]!.inVr;
     window.removeEventListener('blur', this.onBlur);
     window.removeEventListener('keydown', this.onKeyExtra);
     window.removeEventListener('wheel', this.onWheel);
@@ -362,6 +378,8 @@ export class GameSession {
     this.engine.openFilters();
     this.engine.clearDucks();
     for (const p of this.players) p.destroy();
+    // The rest of the app takes the place of the track.
+    if (inVr) getHeadset().setView('page');
     if (this.players.length > 1) this.highways[0]!.destroyStage();
     void this.engine.resume();
     this.video?.destroy();

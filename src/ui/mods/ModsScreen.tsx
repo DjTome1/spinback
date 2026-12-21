@@ -13,6 +13,7 @@ import {
 } from '../../mods/modsStore';
 import { modelState } from '../../scene/modelFiles';
 import { useState } from 'preact/hooks';
+import { useHeadset } from '../../vr/headset';
 
 /** The label of each kind of model. */
 const KIND_KEY: Record<string, MessageKey> = {
@@ -45,6 +46,7 @@ function details(m: ModInfo): string {
 
 export function ModsScreen() {
   const { status, error } = useMods();
+  const vr = useHeadset();
   const [note, setNote] = useState<string | null>(null);
 
   const run = (action: () => Promise<void>) => {
@@ -85,7 +87,10 @@ export function ModsScreen() {
               .map((x) => (
                 <p class="mod-model" key={x.key}>
                   {tr('mods.kindPanel')}: {x.name}{' '}
-                  <button onClick={() => openPanel(x.key)}>{tr('mods.openPanel')}</button>
+                  {/* A page of its own, which the browser does not draw in the headset. */}
+                  <button disabled={vr} onClick={() => openPanel(x.key)}>
+                    {vr ? tr('mods.panelNotInVr') : tr('mods.openPanel')}
+                  </button>
                 </p>
               ))}
             <div class="mod-actions">

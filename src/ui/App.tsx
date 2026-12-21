@@ -28,7 +28,7 @@ import { ModPanelHost } from './mods/ModPanel';
 import { ModsScreen } from './mods/ModsScreen';
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
-import { startMenuNav } from './menuNav';
+import { setHeadsetNav, startMenuNav } from './menuNav';
 import { NavHints, type Hints } from './nav/NavHints';
 import { NavOverlay } from './nav/NavOverlay';
 import { SceneLayer } from './scene/SceneLayer';
@@ -39,6 +39,7 @@ import { TutorialPrompt } from './tutorial/TutorialPrompt';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { useController } from './useController';
 import { useGameSettings } from './useGameSettings';
+import { getHeadset, useHeadset } from '../vr/headset';
 
 type Screen =
   | 'menu'
@@ -173,6 +174,13 @@ export function App() {
     if (settingsLoaded && inTauri()) void checkAchievements();
   }, [settingsLoaded, settings.tutorialLessons.length]);
   const look = useCosmeticTheme();
+  const vr = useHeadset();
+  const [vrError, setVrError] = useState<string | null>(null);
+  useEffect(() => setHeadsetNav(vr), [vr]);
+  useEffect(
+    () => getHeadset().setLook(look.scene, settings.hud.effects === 'full'),
+    [look.scene, settings.hud.effects],
+  );
   // The metronomes of calibration and map creation, and the tutorial, need silence.
   useEffect(() => {
     if (screen === 'calibration' || screen === 'tutorial' || screen === 'create')
@@ -209,7 +217,14 @@ export function App() {
   const openFromMenu = (target: MenuTarget) => {
     setPicking(false);
     setSettingsTab(null);
-    if (target === 'quick') setQuick(true);
+    setVrError(null);
+    if (target === 'vr') {
+      if (vr) getHeadset().leave();
+      else
+        getHeadset()
+          .enter()
+          .catch((e: unknown) => setVrError(e instanceof Error ? e.message : String(e)));
+    } else if (target === 'quick') setQuick(true);
     else setScreen(target);
   };
   const openSong = (songId: string) => {
@@ -233,7 +248,7 @@ export function App() {
       data-transition={look.transition}
     >
       <SceneLayer
-        active={!fullScreen && view !== 'track'}
+        active={!vr && !fullScreen && view !== 'track'}
         preset={view && view !== 'track' ? view : quick ? 'quick' : PRESET[screen]}
         quality={settings.sceneQuality}
         look={look.scene}
@@ -246,6 +261,8 @@ export function App() {
               onOpenSong={openSong}
               settings={settings}
               controllerStatus={controller.status}
+              vr={vr}
+              vrError={vrError}
               active={!quick && !offerTutorial}
             />
           </div>

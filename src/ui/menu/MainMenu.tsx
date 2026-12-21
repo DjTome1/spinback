@@ -21,6 +21,8 @@ import { useLibrary } from '../select/libraryStore';
 import { usePreviewState } from '../select/SongDetails';
 import { Jukebox } from './Jukebox';
 import { useBeatPulse } from './useBeatPulse';
+import { getHeadset } from '../../vr/headset';
+import { canShowPages } from '../../vr/panel/htmlPanel';
 
 export type MenuTarget =
   | 'select'
@@ -33,7 +35,8 @@ export type MenuTarget =
   | 'calibration'
   | 'settings'
   | 'inspector'
-  | 'mods';
+  | 'mods'
+  | 'vr';
 
 interface Item {
   id: MenuTarget | 'exit';
@@ -99,6 +102,13 @@ const MENU: (Item | Group)[] = [
   { id: 'exit', label: tr('menu.quit'), hint: tr('menu.closeSpinback') },
 ];
 
+/** The headset, in «Play»: only where the app can be shown in it. */
+const vrItem = (on: boolean): Item => ({
+  id: 'vr',
+  label: on ? tr('game.leaveVr') : tr('menu.enterVr'),
+  hint: on ? tr('menu.leaveVrHint') : tr('menu.enterVrHint'),
+});
+
 /** Where the menu was left: the group open and the entry chosen in it. */
 const memory: { group: Group | null; entry: string } = { group: null, entry: 'play' };
 
@@ -115,6 +125,8 @@ export function MainMenu({
   onOpenSong,
   settings,
   controllerStatus,
+  vr,
+  vrError,
   active,
 }: {
   onOpen: (target: MenuTarget) => void;
@@ -122,6 +134,10 @@ export function MainMenu({
   onOpenSong: (songId: string) => void;
   settings: GameSettings;
   controllerStatus: string;
+  /** The app is in the headset. */
+  vr: boolean;
+  /** Why it could not go there. */
+  vrError: string | null;
   active: boolean;
 }) {
   const lib = useLibrary();
@@ -131,7 +147,9 @@ export function MainMenu({
   const preview = usePreviewState();
   const rootRef = useRef<HTMLDivElement>(null);
   const [group, setGroup] = useState(memory.group);
-  const entries = group ? group.items : MENU;
+  const canVr = vr || (getHeadset().possible && canShowPages());
+  const entries =
+    group?.id === 'play' && canVr ? [...group.items, vrItem(vr)] : (group?.items ?? MENU);
   useBeatPulse(rootRef, active);
 
   useEffect(() => {
@@ -277,6 +295,7 @@ export function MainMenu({
             <span class="slab-label">{tr('menu.back')}</span>
           </button>
         )}
+        {vrError && <p class="error menu-error">{tr('game.vrError', { error: vrError })}</p>}
       </nav>
 
       <Jukebox active={active} enabled={lib.diffs.length > 0} onPlay={playSong} />

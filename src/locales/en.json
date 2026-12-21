@@ -1064,12 +1064,15 @@
   "menu.downloadMaps": "Download maps",
   "menu.downloadOrCreate": "Download new ones or make your own",
   "menu.dPadEnterGreenSongSpace": "<kbd>↑↓</kbd> d-pad · <kbd>Enter</kbd> green · <kbd>←→</kbd> song · <kbd>Space</kbd> / euphoria pause · <kbd>P</kbd> play the song",
+  "menu.enterVr": "Enter VR",
+  "menu.enterVrHint": "The whole app in the headset: use the mouse or Enter",
   "menu.foldersGameAudioGraphicsKeys": "Game, graphics, audio, keys, folders",
   "menu.fromTheOsuMirrors": "From the osu! mirrors, without leaving the game",
   "menu.fromYourMusicWithTheEditor": "From your music, with the editor",
   "menu.goToThisPoint": "Go to this point",
   "menu.goToThisSong": "Go to this song (P, blue)",
   "menu.learnToPlayOneLessonAt": "Learn to play, one lesson at a time",
+  "menu.leaveVrHint": "Back to the screen",
   "menu.loading": "Loading…",
   "menu.lv": "Lv {level}",
   "menu.maps": "Maps",
@@ -1129,6 +1132,7 @@
   "mods.openPanel": "Open",
   "mods.panelClose": "Close",
   "mods.panelHint": "Red or Esc: close",
+  "mods.panelNotInVr": "Not available in VR",
   "mods.reload": "Reload",
   "mods.safeMode": "Safe mode: no mod is applied. To use them, start Spinback without --safe-mode.",
   "mods.versionOf": "version {version}",
@@ -1519,5 +1523,7 @@
   "tutorial.watchTheGamePlaysItself": "Watch: the game plays itself",
   "tutorial.welcomeToSpinback": "Welcome to Spinback",
   "tutorial.wellDone": "Well done!",
-  "tutorial.youCanAlwaysFindItIn": "You can always find it in the main menu, under “Play”."
+  "tutorial.youCanAlwaysFindItIn": "You can always find it in the main menu, under “Play”.",
+  "vr.needsClick": "the browser wants a mouse click or the Enter key to enter VR (the turntable is not enough)",
+  "vr.over": "the headset closed the session"
 }

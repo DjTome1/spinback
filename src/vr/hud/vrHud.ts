@@ -38,7 +38,6 @@ import { additive, canvasTexture, disposeTree, haloTexture, puck } from '../../s
 import { bentPlane, GlyphAtlas, GlyphRow, Word } from './glyphs';
 import { VR_PALETTES, type VrPalette } from './palette';
 import { Shards } from './shards';
-import { HtmlPanel } from '../panel/htmlPanel';
 
 const SEGMENTS = 10;
 /** The ring of the multiplier is open at the bottom. */
@@ -128,8 +127,6 @@ export class VrHud implements HudView {
   private readonly bannerWord: Word;
   private bannerAt = NEVER;
   private readonly pauseWord: Word;
-  /** A menu of the app, in front of everything. */
-  private page: HtmlPanel | null = null;
   private readonly call: Word;
   private faderCall: FaderPos | null = null;
   private message = { text: '', at: NEVER, ms: HINT_MS };
@@ -148,6 +145,8 @@ export class VrHud implements HudView {
     private readonly opts: HudSettings,
     info: HudInfo,
     skin: HudSkin = 'neon',
+    /** The pause menu can be seen: without it there is a word in its place. */
+    private readonly menuShown: () => boolean = () => false,
   ) {
     const p = (this.p = VR_PALETTES[skin]);
     const slots = (this.slots = hudSlots(opts.side, opts.scale));
@@ -385,13 +384,6 @@ export class VrHud implements HudView {
     mesh.position.z = pose.push;
   }
 
-  /** The page (inside `canvas`) to show; null = none. */
-  setPage(canvas: HTMLCanvasElement | null) {
-    this.page?.dispose();
-    this.page = canvas && new HtmlPanel(canvas);
-    if (this.page) this.scene.add(this.page.mesh);
-  }
-
   update(f: HudFrame) {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.lastPerf) / 1000);
@@ -419,7 +411,7 @@ export class VrHud implements HudView {
     this.bannerWord.setOpacity(f.paused ? 0 : banner.opacity);
     this.pose(this.bannerWord.mesh, banner);
     // Alone only where the menu cannot be shown.
-    this.pauseWord.setOpacity(f.paused && !this.page?.ready ? 1 : 0);
+    this.pauseWord.setOpacity(f.paused && !this.menuShown() ? 1 : 0);
     if (this.faderCall !== null) {
       this.call.set(faderCallText(this.faderCall), '#ffe08a');
       this.call.setOpacity(1);
@@ -548,7 +540,6 @@ export class VrHud implements HudView {
   }
 
   destroy() {
-    this.setPage(null);
     disposeTree(this.scene);
     this.halo.dispose();
     this.atlas.dispose();

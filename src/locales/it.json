@@ -1064,12 +1064,15 @@
   "menu.downloadMaps": "Scarica mappe",
   "menu.downloadOrCreate": "Scaricane di nuove o creale tu",
   "menu.dPadEnterGreenSongSpace": "<kbd>↑↓</kbd> croce · <kbd>Invio</kbd> verde · <kbd>←→</kbd> brano · <kbd>Spazio</kbd> / euphoria pausa · <kbd>P</kbd> gioca il brano",
+  "menu.enterVr": "Entra in VR",
+  "menu.enterVrHint": "Tutta l’app nel visore: premi con mouse o Invio",
   "menu.foldersGameAudioGraphicsKeys": "Gioco, grafica, audio, tasti, cartelle",
   "menu.fromTheOsuMirrors": "Dai mirror di osu!, senza uscire dal gioco",
   "menu.fromYourMusicWithTheEditor": "Dalla tua musica, con l’editor",
   "menu.goToThisPoint": "Vai a questo punto",
   "menu.goToThisSong": "Vai a questo brano (P, blu)",
   "menu.learnToPlayOneLessonAt": "Impara a giocare, lezione per lezione",
+  "menu.leaveVrHint": "Torna allo schermo",
   "menu.loading": "Carico…",
   "menu.lv": "Lv {level}",
   "menu.maps": "Mappe",
@@ -1129,6 +1132,7 @@
   "mods.openPanel": "Apri",
   "mods.panelClose": "Chiudi",
   "mods.panelHint": "Rosso o Esc: chiudi",
+  "mods.panelNotInVr": "Non disponibile in VR",
   "mods.reload": "Ricarica",
   "mods.safeMode": "Modalità sicura: nessuna mod è applicata. Per usarle, avvia Spinback senza --safe-mode.",
   "mods.versionOf": "versione {version}",
@@ -1519,5 +1523,7 @@
   "tutorial.watchTheGamePlaysItself": "Guarda: la partita si gioca da sola",
   "tutorial.welcomeToSpinback": "Benvenuto in Spinback",
   "tutorial.wellDone": "Ben fatto!",
-  "tutorial.youCanAlwaysFindItIn": "Lo trovi sempre nel menu principale, dentro «Gioca»."
+  "tutorial.youCanAlwaysFindItIn": "Lo trovi sempre nel menu principale, dentro «Gioca».",
+  "vr.needsClick": "il browser chiede un clic del mouse o il tasto Invio per entrare in VR (il giradischi non basta)",
+  "vr.over": "il visore ha chiuso la sessione"
 }

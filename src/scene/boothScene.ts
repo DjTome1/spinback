@@ -5,9 +5,7 @@
  * game clock, and it stops rendering in game and in the editor.
  */
 import * as THREE from 'three';
-import { getAudioEngine } from '../audio/engine';
-import { normalizeCalibration } from '../core/controller/calibration';
-import { getController } from '../input/controller';
+import { MenuLevels, menuHands } from './menuLevels';
 import { DEFAULT_LOOK, Show, type ShowLook } from './show';
 
 export type CameraPreset =
@@ -42,19 +40,6 @@ const PRESETS: Record<CameraPreset, Preset> = {
 };
 const MOVE_S = 1.4;
 
-/** The real crossfader, as the player sees it (mirrored for left-handed players). */
-function playerFader(): number | null {
-  const c = getController();
-  if (c.state.status !== 'connected' || c.fader === null) return null;
-  const { lefty } = normalizeCalibration(c.state.profile?.calibration);
-  return lefty ? 1 - c.fader : c.fader;
-}
-
-const playerButtons = () => {
-  const { pressed } = getController();
-  return [pressed.has('green'), pressed.has('red'), pressed.has('blue')];
-};
-
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export class BoothScene {
@@ -62,11 +47,10 @@ export class BoothScene {
   private readonly show: Show;
   private readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   private readonly timer = new THREE.Timer();
-  private readonly freq: Uint8Array<ArrayBuffer>;
   private raf = 0;
   private active = false;
   private quality: SceneQuality = 'high';
-  private readonly level = { bass: 0, mid: 0, high: 0 };
+  private readonly levels = new MenuLevels();
 
   // camera move
   private readonly from = { pos: new THREE.Vector3(), target: new THREE.Vector3(), shift: 0 };
@@ -87,7 +71,6 @@ export class BoothScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.freq = new Uint8Array(new ArrayBuffer(getAudioEngine().analyser.frequencyBinCount));
     this.show = new Show(false, true, look);
     this.renderer.toneMappingExposure = this.show.exposure;
     this.setPreset('menu', true);
@@ -156,26 +139,13 @@ export class BoothScene {
     this.camera.updateProjectionMatrix();
   }
 
-  private readLevels(dt: number) {
-    getAudioEngine().analyser.getByteFrequencyData(this.freq);
-    const band = (a: number, b: number) => {
-      let sum = 0;
-      for (let i = a; i < b; i++) sum += this.freq[i]!;
-      return sum / ((b - a) * 255);
-    };
-    const k = Math.min(1, dt * 12);
-    this.level.bass += (band(1, 6) - this.level.bass) * k;
-    this.level.mid += (band(8, 40) - this.level.mid) * k;
-    this.level.high += (band(60, 140) - this.level.high) * k;
-  }
-
   private readonly frame = () => {
     if (!this.active) return;
     this.raf = requestAnimationFrame(this.frame);
     this.timer.update();
     const dt = Math.min(0.05, this.timer.getDelta());
     const time = this.timer.getElapsed();
-    this.readLevels(dt);
+    const levels = this.levels.read(dt, time);
 
     if (this.moveT < 1) {
       this.moveT = Math.min(1, this.moveT + dt / MOVE_S);
@@ -194,21 +164,7 @@ export class BoothScene {
       this.target.y + Math.sin(time * 0.23) * 0.08,
       this.target.z,
     );
-    // A slow breath when nothing is playing, so the scene never freezes.
-    const idle = 0.12 * (0.5 + 0.5 * Math.sin(time * 2.1));
-    const { bass, mid, high } = this.level;
-    this.show.update(
-      dt,
-      time,
-      {
-        bass: Math.max(bass, idle),
-        mid,
-        high,
-        spectrum: bass + mid > 0.01 ? this.freq : null,
-        low: getAudioEngine().lowLevel(),
-      },
-      { fader: playerFader(), buttons: playerButtons() },
-    );
+    this.show.update(dt, time, levels, menuHands());
     this.renderer.render(this.show.scene, this.camera);
   };
 

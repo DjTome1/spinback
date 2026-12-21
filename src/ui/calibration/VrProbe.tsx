@@ -1,11 +1,13 @@
 /** Checks VR (M24a): is WebXR here, is a headset there, and a 20 s VR scene. See `vr/probe.ts`. */
 import { tr } from '../../core/i18n';
 import { runVrProbe, vrSupport, type VrSupport } from '../../vr/probe';
+import { useHeadset } from '../../vr/headset';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 export function VrProbe() {
   const [support, setSupport] = useState<VrSupport | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const vr = useHeadset();
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -40,7 +42,7 @@ export function VrProbe() {
     <section class="vr-probe">
       <h3>{tr('calibration.vrTitle')}</h3>
       <p class="muted">{text}</p>
-      <button disabled={busy || support?.kind !== 'ready'} onClick={() => void start()}>
+      <button disabled={busy || vr || support?.kind !== 'ready'} onClick={() => void start()}>
         {tr('calibration.vrStart')}
       </button>
       {status && <p class="muted">{status}</p>}

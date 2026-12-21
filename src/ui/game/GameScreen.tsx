@@ -26,8 +26,7 @@ import { getRoom } from '../../net';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
 import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
-import { canShowPages } from '../../vr/panel/htmlPanel';
-import { VrPage } from '../vr/VrPage';
+import { getHeadset, useHeadset } from '../../vr/headset';
 import { LevelUpScreen } from './LevelUpScreen';
 import { ResultsView } from './ResultsView';
 
@@ -58,7 +57,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
   const game = games[0] ?? null;
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [vr, setVr] = useState(false);
+  const vr = useHeadset();
   const [vrError, setVrError] = useState<string | null>(null);
   /** Record book update of the last finished play (not for editor tests). */
   const [record, setRecord] = useState<AddResult | null>(null);
@@ -160,6 +159,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
           callbacks,
           look,
           net && { name: net.rival, gate: () => getRoom().loaded(net.n) },
+          !net,
         );
       const slots = slotsOf(now.duel);
       const capture = () => !created?.paused;
@@ -224,21 +224,17 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
       }}
       onResume={() => session.current?.setPaused(false)}
       onVr={
-        vr || net || duel || typeof navigator === 'undefined' || !('xr' in navigator)
+        vr || net || duel || !getHeadset().possible
           ? null
           : () => {
               setVrError(null);
-              session.current
-                ?.enterVr(() => setVr(false))
-                .then(() => {
-                  // The headset may have been taken off meanwhile.
-                  setVr(session.current?.inVr ?? false);
-                  session.current?.setPaused(false);
-                })
-                .catch((e: unknown) => setVrError(String(e)));
+              getHeadset()
+                .enter()
+                .then(() => session.current?.setPaused(false))
+                .catch((e: unknown) => setVrError(e instanceof Error ? e.message : String(e)));
             }
       }
-      onLeaveVr={vr ? () => session.current?.exitVr() : null}
+      onLeaveVr={vr ? () => getHeadset().leave() : null}
       vrError={vrError}
       onRestart={net ? null : restart}
       onExit={onExit}
@@ -267,12 +263,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
             <div class="game-warning">⚠ {games.find((g) => g.warning)!.warning}</div>
           )}
           {net && <NetWait net={net} onExit={onExit} />}
-          {paused &&
-            (vr && canShowPages() ? (
-              <VrPage onCanvas={(c) => session.current?.setVrPage(c)}>{pauseMenu()}</VrPage>
-            ) : (
-              pauseMenu()
-            ))}
+          {paused && pauseMenu()}
         </>
       )}
       {phase.kind === 'results' && duel && (

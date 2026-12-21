@@ -38,7 +38,9 @@ import { laneOf, type InputEvent, type InputSource } from '../input/inputSource'
 import type { GameLook } from '../core/progress/cosmetics';
 import type { Highway, HighwaySegment } from './highway';
 import { GameHud, HudGroup, type HudInfo } from './hud';
+import { getHeadset } from '../vr/headset';
 import { VrHud } from '../vr/hud/vrHud';
+import type { VrRoom } from '../vr/room';
 import type { VideoSource } from './songVideo';
 
 /** The scratch sound is live this long around a segment. */
@@ -651,34 +653,23 @@ export class PlayerSide {
     return this.vr !== null;
   }
 
-  exitVr() {
-    this.highway.exitVr();
-  }
-
-  /** The page (inside `canvas`) to show in the headset; null = none. */
-  setVrPage(canvas: HTMLCanvasElement | null) {
-    this.vr?.setPage(canvas);
-  }
-
-  /** Plays in a headset: the track, and an interface of its own around it. */
-  async enterVr(onEnd?: () => void): Promise<void> {
+  /** Plays in the headset: the track, and an interface of its own around it. */
+  joinVr(room: VrRoom) {
     if (this.vr) return;
-    const view = new VrHud(this.settings.hud, this.info, this.opts.look?.hudSkin);
-    const leave = () => {
-      if (!this.vr) return;
-      this.vr = null;
-      this.hud.setExtra(null);
-      view.destroy();
-      onEnd?.();
-    };
-    this.vr = view;
-    this.hud.setExtra(view);
-    try {
-      await this.highway.enterVr(view.scene, leave);
-    } catch (e) {
-      leave();
-      throw e;
-    }
+    const menuShown = () => getHeadset().pageReady;
+    this.vr = new VrHud(this.settings.hud, this.info, this.opts.look?.hudSkin, menuShown);
+    this.hud.setExtra(this.vr);
+    this.highway.joinVr(room, this.vr.scene);
+  }
+
+  /** Back to the screen. */
+  leaveVr() {
+    this.highway.leaveVr();
+    const view = this.vr;
+    if (!view) return;
+    this.vr = null;
+    this.hud.setExtra(null);
+    view.destroy();
   }
 
   result(): GameResult {
@@ -707,6 +698,9 @@ export class PlayerSide {
     this.offController?.();
     window.clearTimeout(this.keyScratchTimer);
     this.voice?.destroy();
+    this.vr?.destroy();
+    this.vr = null;
+    this.hud.setExtra(null);
     this.highway.destroy();
     this.hud.destroy();
   }
