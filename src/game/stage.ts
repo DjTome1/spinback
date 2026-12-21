@@ -281,6 +281,11 @@ export class Stage {
     await new Promise<void>((resolve) => (this.onVrReady = resolve));
   }
 
+  /** The player leaves the headset: the game goes on (paused) on the screen. */
+  exitVr() {
+    void this.vrSession?.end().catch(() => {});
+  }
+
   /** Back to the screen (the session is over, or is about to be). */
   private leaveVr() {
     if (!this.vrSession) return;

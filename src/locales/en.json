@@ -736,6 +736,7 @@
   "game.inZone": "{fadersHit}/{totalFader} · +{faderBonus} in zone",
   "game.knob": "Knob",
   "game.late": "late",
+  "game.leaveVr": "Leave VR",
   "game.level": "Level {level}!",
   "game.levelUpContinue": "Continue",
   "game.levelUpJump": "{count} levels at once: you were at {from}",

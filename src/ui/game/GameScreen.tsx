@@ -26,6 +26,8 @@ import { getRoom } from '../../net';
 import { useAutoFocus, useSuspendMenuNav } from '../menuNav';
 import { PROFILE_LABEL } from '../select/labels';
 import { dirOf, joinPath, loadChartContext, type LoadedGame, type PlayRequest } from './loadGame';
+import { canShowPages } from '../../vr/panel/htmlPanel';
+import { VrPage } from '../vr/VrPage';
 import { LevelUpScreen } from './LevelUpScreen';
 import { ResultsView } from './ResultsView';
 
@@ -56,6 +58,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
   const game = games[0] ?? null;
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [vr, setVr] = useState(false);
   const [vrError, setVrError] = useState<string | null>(null);
   /** Record book update of the last finished play (not for editor tests). */
   const [record, setRecord] = useState<AddResult | null>(null);
@@ -201,6 +204,47 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const pauseMenu = () => (
+    <PauseMenu
+      title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
+      volume={settings.volume}
+      scratchVolume={settings.scratchVolume}
+      onVolume={(volume, scratchVolume) => {
+        session.current?.setVolume(volume, scratchVolume);
+        onSettings({ volume, scratchVolume });
+      }}
+      video={
+        game?.map.video && isPlayableVideo(game.map.video.file) && settings.hud.effects !== 'off'
+          ? settings.hud.video
+          : null
+      }
+      onVideo={(video) => {
+        void session.current?.setVideo(video);
+        onSettings({ hud: { ...settings.hud, video } });
+      }}
+      onResume={() => session.current?.setPaused(false)}
+      onVr={
+        vr || net || duel || typeof navigator === 'undefined' || !('xr' in navigator)
+          ? null
+          : () => {
+              setVrError(null);
+              session.current
+                ?.enterVr(() => setVr(false))
+                .then(() => {
+                  // The headset may have been taken off meanwhile.
+                  setVr(session.current?.inVr ?? false);
+                  session.current?.setPaused(false);
+                })
+                .catch((e: unknown) => setVrError(String(e)));
+            }
+      }
+      onLeaveVr={vr ? () => session.current?.exitVr() : null}
+      vrError={vrError}
+      onRestart={net ? null : restart}
+      onExit={onExit}
+    />
+  );
+
   const column = (g: LoadedGame, name: string, i: number): DuelColumn => ({
     name,
     profile: g.chart.meta.profile,
@@ -223,43 +267,12 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
             <div class="game-warning">⚠ {games.find((g) => g.warning)!.warning}</div>
           )}
           {net && <NetWait net={net} onExit={onExit} />}
-          {paused && (
-            <PauseMenu
-              title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
-              volume={settings.volume}
-              scratchVolume={settings.scratchVolume}
-              onVolume={(volume, scratchVolume) => {
-                session.current?.setVolume(volume, scratchVolume);
-                onSettings({ volume, scratchVolume });
-              }}
-              video={
-                game?.map.video &&
-                isPlayableVideo(game.map.video.file) &&
-                settings.hud.effects !== 'off'
-                  ? settings.hud.video
-                  : null
-              }
-              onVideo={(video) => {
-                void session.current?.setVideo(video);
-                onSettings({ hud: { ...settings.hud, video } });
-              }}
-              onResume={() => session.current?.setPaused(false)}
-              onVr={
-                net || duel || typeof navigator === 'undefined' || !('xr' in navigator)
-                  ? null
-                  : () => {
-                      setVrError(null);
-                      session.current
-                        ?.enterVr()
-                        .then(() => session.current?.setPaused(false))
-                        .catch((e: unknown) => setVrError(String(e)));
-                    }
-              }
-              vrError={vrError}
-              onRestart={net ? null : restart}
-              onExit={onExit}
-            />
-          )}
+          {paused &&
+            (vr && canShowPages() ? (
+              <VrPage onCanvas={(c) => session.current?.setVrPage(c)}>{pauseMenu()}</VrPage>
+            ) : (
+              pauseMenu()
+            ))}
         </>
       )}
       {phase.kind === 'results' && duel && (
@@ -395,6 +408,8 @@ function PauseMenu(props: {
   onResume: () => void;
   /** Plays in a headset; null = not possible (network, duel, no WebXR). */
   onVr: (() => void) | null;
+  /** In the headset: back to the screen. */
+  onLeaveVr: (() => void) | null;
   vrError: string | null;
   /** null = not possible (network). */
   onRestart: (() => void) | null;
@@ -410,6 +425,7 @@ function PauseMenu(props: {
           {rich('game.resumeEscStart')}
         </button>
         {props.onVr && <button onClick={props.onVr}>{tr('game.playVr')}</button>}
+        {props.onLeaveVr && <button onClick={props.onLeaveVr}>{tr('game.leaveVr')}</button>}
         {props.vrError && <p class="error">{tr('game.vrError', { error: props.vrError })}</p>}
         {props.onRestart && <button onClick={props.onRestart}>{rich('game.restartR')}</button>}
         <button onClick={props.onExit}>{rich('game.quitQ')}</button>

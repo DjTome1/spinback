@@ -270,9 +270,22 @@ export class GameSession {
     for (const p of this.players) p.hud.notice(text);
   }
 
-  /** Plays in a headset (M24, one track only). */
-  enterVr(): Promise<void> {
-    return this.players[0]!.enterVr();
+  /** Plays in a headset (M24, one track only); `onEnd` = back to the screen. */
+  enterVr(onEnd: () => void): Promise<void> {
+    return this.players[0]!.enterVr(onEnd);
+  }
+
+  get inVr(): boolean {
+    return this.players[0]!.inVr;
+  }
+
+  exitVr() {
+    this.players[0]!.exitVr();
+  }
+
+  /** The page to show on the panel in the headset; null = none. */
+  setVrPage(canvas: HTMLCanvasElement | null) {
+    this.players[0]!.setVrPage(canvas);
   }
 
   /** Shows or hides the video of the map (pause menu). */

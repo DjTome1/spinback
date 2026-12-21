@@ -1277,6 +1277,10 @@ export class Highway implements StageTrack {
     return this.stage.enterVr(overlay, onEnd);
   }
 
+  exitVr() {
+    this.stage.exitVr();
+  }
+
   /** What is measured in the world, not on the track, for a track drawn at `scale`. */
   setWorldScale(scale: number, haze: THREE.ColorRepresentation) {
     this.sparkShare = scale === 1 ? 1 : VR_SPARKS;

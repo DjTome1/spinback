@@ -506,6 +506,55 @@
   letter-spacing: 0.1em;
 }
 
+/* In the headset the menu is on a panel (`ui/vr/VrPage`); the window shows the same page. */
+.vr-page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.vr-page-body {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #24163f, #0e091e);
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.vr-page .pause-overlay {
+  background: none;
+  backdrop-filter: none;
+}
+.vr-page .pause-menu {
+  gap: 0.7rem;
+  width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  padding: 1.2rem 3rem;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.vr-page .pause-menu > * {
+  flex-shrink: 0;
+}
+.vr-page .pause-menu .kicker {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+}
+.vr-page .pause-menu h2 {
+  margin-bottom: 0.2rem;
+}
+.vr-page .pause-menu button {
+  padding-block: 0.6rem;
+  font-size: 1.45rem;
+}
+.vr-page .pause-volume {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
 /* Results */
 .results {
   max-width: 980px;

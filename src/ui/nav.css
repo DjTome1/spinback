@@ -59,7 +59,8 @@
 }
 
 /* The focus must be seen from the sofa. */
-.nav-active :focus {
+.nav-active :focus,
+.vr-page :focus {
   outline: 3px solid #fff;
   outline-offset: 2px;
   box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 55%, transparent);

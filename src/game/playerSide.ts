@@ -162,7 +162,7 @@ export class PlayerSide {
   readonly hud: HudGroup;
   private readonly info: HudInfo;
   /** The headset is on, or about to be. */
-  private vr = false;
+  private vr: VrHud | null = null;
   readonly highway: Highway;
   private readonly side: 0 | 1;
   private settings: GameSettings;
@@ -647,17 +647,31 @@ export class PlayerSide {
     });
   }
 
+  get inVr(): boolean {
+    return this.vr !== null;
+  }
+
+  exitVr() {
+    this.highway.exitVr();
+  }
+
+  /** The page (inside `canvas`) to show in the headset; null = none. */
+  setVrPage(canvas: HTMLCanvasElement | null) {
+    this.vr?.setPage(canvas);
+  }
+
   /** Plays in a headset: the track, and an interface of its own around it. */
-  async enterVr(): Promise<void> {
+  async enterVr(onEnd?: () => void): Promise<void> {
     if (this.vr) return;
-    this.vr = true;
     const view = new VrHud(this.settings.hud, this.info, this.opts.look?.hudSkin);
     const leave = () => {
       if (!this.vr) return;
-      this.vr = false;
+      this.vr = null;
       this.hud.setExtra(null);
       view.destroy();
+      onEnd?.();
     };
+    this.vr = view;
     this.hud.setExtra(view);
     try {
       await this.highway.enterVr(view.scene, leave);

@@ -736,6 +736,7 @@
   "game.inZone": "{fadersHit}/{totalFader} · +{faderBonus} in zona",
   "game.knob": "Manopola",
   "game.late": "in ritardo",
+  "game.leaveVr": "Esci dalla VR",
   "game.level": "Livello {level}!",
   "game.levelUpContinue": "Continua",
   "game.levelUpJump": "{count} livelli in un colpo: eri al {from}",
