@@ -19,8 +19,8 @@ const VR_HEIGHT = 0.6;
 const VR_SCALE = 0.2;
 /** The far end leans up towards the player; the bend is off there (see `bend.ts`). */
 const VR_TILT = (5 * Math.PI) / 180;
-/** Negative: the bend lifts the far end into an arch (positive drops it, as on screen). */
-const VR_BEND = -3;
+/** Positive: the far end dips away into a downward arch (negative would lift it). */
+const VR_BEND = 3;
 
 const BG = 0x07060f;
 
