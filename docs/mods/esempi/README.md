@@ -12,5 +12,6 @@ Un esempio per ogni tipo di mod. Copia una cartella in `%APPDATA%\Spinback\mods\
 | [pulsanti-diamante](pulsanti-diamante/) | Pulsanti con la parte `cap` che affonda | `pads` |
 | [note-stella](note-stella/) | Note a stella (prima mesh = testa) | `notes` |
 | [personaggio-pmx](personaggio-pmx/) | Un personaggio: serve un tuo `.pmx` | `characters` |
+| [pannello-ciao](pannello-ciao/) | Una pagina HTML a tutto schermo, con i tasti del giradischi | `panels` |
 
 I file `.glb` sono generati da [genera-glb.mjs](genera-glb.mjs): `node docs/mods/esempi/genera-glb.mjs`.

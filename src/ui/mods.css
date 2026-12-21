@@ -72,3 +72,30 @@
 .mod-actions button[aria-pressed='true'] {
   border-color: var(--accent, #4fc3b0);
 }
+
+/* Panel of a mod (M23): full screen over the app, the page is in a sandboxed frame. */
+.mod-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.mod-panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.mod-panel-bar .muted {
+  margin-left: auto;
+}
+.mod-panel-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--bg);
+}

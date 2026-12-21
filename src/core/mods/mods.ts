@@ -44,6 +44,15 @@ export interface ModModel {
   screen: { y: number; z: number; fill?: [number, number] } | null;
 }
 
+/** An HTML panel of an active mod (see `core/mods/panel.ts` for its messages). */
+export interface ModPanel {
+  key: string;
+  name: string;
+  modName: string;
+  /** Absolute path of the page. */
+  path: string;
+}
+
 export interface ModsStatus {
   safeMode: boolean;
   folder: string;
@@ -52,6 +61,8 @@ export interface ModsStatus {
   styles: ModStyle[];
   /** 3D models of the active mods, in folder order. */
   models: ModModel[];
+  /** HTML panels of the active mods, in folder order. */
+  panels: ModPanel[];
 }
 
 /** The `<style>` element that holds the mods' CSS. */

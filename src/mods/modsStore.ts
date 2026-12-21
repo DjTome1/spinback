@@ -11,6 +11,8 @@ import { useEffect, useState } from 'preact/hooks';
 
 let current: ModsStatus | null = null;
 let failure: string | null = null;
+/** The panel open now (its key), if any. */
+let opened: string | null = null;
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
@@ -30,8 +32,24 @@ function apply(status: ModsStatus): void {
   document.head.appendChild(el);
   setModCosmetics(status.models);
   setModModels(status.models);
+  // A panel whose mod was switched off closes with it.
+  if (opened && !status.panels.some((p) => p.key === opened)) opened = null;
   emit();
 }
+
+/** Opens a panel of an active mod, full screen. */
+export function openPanel(key: string): void {
+  opened = key;
+  emit();
+}
+
+export function closePanel(): void {
+  if (opened === null) return;
+  opened = null;
+  emit();
+}
+
+export const openedPanelKey = (): string | null => opened;
 
 /** Rereads the mods folder and applies it (also after a change made by hand in the folder). */
 export async function refreshMods(): Promise<void> {

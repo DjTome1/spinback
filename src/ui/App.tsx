@@ -24,6 +24,7 @@ import { getRoom } from '../net';
 import type { NetGame } from '../net/room';
 import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
 import { refreshMods } from '../mods/modsStore';
+import { ModPanelHost } from './mods/ModPanel';
 import { ModsScreen } from './mods/ModsScreen';
 import { MainMenu, type MenuTarget } from './menu/MainMenu';
 import { QuickPlay } from './menu/QuickPlay';
@@ -433,6 +434,7 @@ export function App() {
       </main>
       {!fullScreen && <UnlockToasts />}
       <NavOverlay />
+      <ModPanelHost />
     </div>
   );
 }

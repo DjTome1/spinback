@@ -192,10 +192,48 @@ Esempio: [personaggio-pmx](esempi/personaggio-pmx/) (la cartella non contiene il
 distribuire mod con personaggi di altri (per esempio VTuber, personaggi di giochi o di anime) senza
 permesso, e non metterli nei repository pubblici.
 
+## 4b. Pannelli HTML (`panels`)
+
+Un pannello è una pagina HTML che si apre a tutto schermo sopra l'app, da **Opzioni → Mod**,
+con il pulsante **Apri** accanto al pannello di un mod acceso. Il file è dichiarato così:
+
+```json
+"panels": [ { "id": "ciao", "name": "Ciao", "file": "panel.html" } ]
+```
+
+- La pagina gira in un **riquadro isolato** (sandbox): ha script e CSS suoi, ma non può toccare
+  l'app, i file di Spinback o le impostazioni. Può usare altri file della sua cartella (immagini,
+  CSS, script): i percorsi sono relativi alla pagina.
+- Il **giradischi funziona nel pannello**: frecce, piatto, verde (Invio), blu, euphoria, start e
+  select arrivano alla pagina come messaggi; **rosso** (o Esc) chiude il pannello.
+- Il pannello può solo **chiudersi**. Non c'è altra API: non legge il profilo né le partite.
+  Attenzione: il riquadro non blocca la rete, quindi una pagina può comunque caricare risorse da
+  internet. Non mettere script o link esterni in una mod che distribuisci.
+- Il file pesa al massimo 512 KB. Il pannello è `.html`: un altro tipo di file viene rifiutato.
+
+I messaggi (vedi `core/mods/panel.ts`):
+
+| Verso | Messaggio | Significato |
+| --- | --- | --- |
+| app → pannello | `{ type: 'spinback:key', key }` | un tasto: `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Enter`, `NavBlue`, `NavEuphoria`, `NavStart`, `NavSelect` |
+| pannello → app | `{ type: 'spinback:close' }` | chiude il pannello |
+
+Esempio minimo, da [pannello-ciao](esempi/pannello-ciao/):
+
+```js
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'spinback:key') console.log(e.data.key);
+});
+// per chiudere:
+window.parent.postMessage({ type: 'spinback:close' }, '*');
+```
+
+Con il pannello aperto i menu sotto non si muovono: tutti i tasti del giradischi vanno alla pagina.
+
 ## 5. Sicurezza e limiti
 
-- Una mod non esegue codice: CSS e modelli 3D sono dati. Restano dentro la cartella della mod.
-- Limiti di dimensione: 512 KB per il CSS, 30 MB per `.glb`, 80 MB per `.pmx`.
+- Una mod non esegue codice fuori dal suo pannello: CSS e modelli 3D sono dati; un pannello è una pagina isolata nel suo riquadro.
+- Limiti di dimensione: 512 KB per il CSS e per una pagina di pannello, 30 MB per `.glb`, 80 MB per `.pmx`.
 - I file di una mod vengono letti solo quando la mod è accesa.
 
 ## 6. Per chi crea le mod

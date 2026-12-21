@@ -192,10 +192,48 @@ Example: [pmx-character](esempi/personaggio-pmx/) (its folder has no PMX file: y
 with other people's characters (for example VTubers, game or anime characters) without permission,
 and do not put them in public repositories.
 
+## 4b. HTML panels (`panels`)
+
+A panel is an HTML page that opens full screen over the app, from **Options → Mods**, with the
+**Open** button next to the panel of a mod that is on. It is declared like this:
+
+```json
+"panels": [ { "id": "hello", "name": "Hello", "file": "panel.html" } ]
+```
+
+- The page runs in an **isolated frame** (sandbox): it has its own scripts and CSS, but it cannot
+  touch the app, Spinback's files or the settings. It can use other files of its folder (images,
+  CSS, scripts): paths are relative to the page.
+- The **turntable works in the panel**: arrows, platter, green (Enter), blue, euphoria, start and
+  select arrive at the page as messages; **red** (or Esc) closes the panel.
+- The panel can only **close itself**. There is no other API: it cannot read the profile or the
+  plays. Note that the frame does not block the network, so a page can still load resources from the
+  internet. Do not put external scripts or links in a mod you distribute.
+- The file is at most 512 KB. It must be `.html`: other file types are refused.
+
+The messages (see `core/mods/panel.ts`):
+
+| Direction | Message | Meaning |
+| --- | --- | --- |
+| app → panel | `{ type: 'spinback:key', key }` | a key: `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Enter`, `NavBlue`, `NavEuphoria`, `NavStart`, `NavSelect` |
+| panel → app | `{ type: 'spinback:close' }` | closes the panel |
+
+A minimal example, from [panel-hello](esempi/pannello-ciao/):
+
+```js
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'spinback:key') console.log(e.data.key);
+});
+// to close:
+window.parent.postMessage({ type: 'spinback:close' }, '*');
+```
+
+With a panel open the menus underneath do not move: every key of the turntable goes to the page.
+
 ## 5. Safety and limits
 
-- A mod runs no code: CSS and 3D models are data. They stay inside the mod folder.
-- Size limits: 512 KB for CSS, 30 MB for `.glb`, 80 MB for `.pmx`.
+- A mod runs no code outside its panel: CSS and 3D models are data; a panel is a page isolated in its frame.
+- Size limits: 512 KB for CSS and for a panel page, 30 MB for `.glb`, 80 MB for `.pmx`.
 - A mod's files are read only while the mod is on.
 
 ## 6. For people making mods

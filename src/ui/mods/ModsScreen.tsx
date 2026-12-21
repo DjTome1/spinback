@@ -4,7 +4,13 @@
  */
 import { localizeNative, tr, type MessageKey } from '../../core/i18n';
 import type { ModInfo } from '../../core/mods/mods';
-import { openModsFolder, refreshMods, setModEnabled, useMods } from '../../mods/modsStore';
+import {
+  openModsFolder,
+  openPanel,
+  refreshMods,
+  setModEnabled,
+  useMods,
+} from '../../mods/modsStore';
 import { modelState } from '../../scene/modelFiles';
 import { useState } from 'preact/hooks';
 
@@ -15,6 +21,7 @@ const KIND_KEY: Record<string, MessageKey> = {
   character: 'mods.kindCharacter',
   pad: 'mods.kindPad',
   note: 'mods.kindNote',
+  panel: 'mods.kindPanel',
 };
 
 /** How a model of a mod is doing: loading, ready, or not loaded (a wrong file). */
@@ -71,6 +78,14 @@ export function ModsScreen() {
                   {tr(KIND_KEY[x.kind] ?? 'mods.kindDeck')}: {x.name}
                   {' · '}
                   {modelText(x.path)}
+                </p>
+              ))}
+            {(status?.panels ?? [])
+              .filter((x) => x.key.startsWith(`mod:${m.id}:`))
+              .map((x) => (
+                <p class="mod-model" key={x.key}>
+                  {tr('mods.kindPanel')}: {x.name}{' '}
+                  <button onClick={() => openPanel(x.key)}>{tr('mods.openPanel')}</button>
                 </p>
               ))}
             <div class="mod-actions">

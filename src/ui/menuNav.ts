@@ -35,6 +35,7 @@ const NAV_KEYS: Partial<Record<ButtonId, string>> = {
 export const NAV_BLUE = 'NavBlue';
 export const NAV_EUPHORIA = 'NavEuphoria';
 export const NAV_START = 'NavStart';
+export const NAV_SELECT = 'NavSelect';
 /** Platter travel (sum of velocities, -1..1 per report) for one list step. */
 const PLATTER_STEP = 1.2;
 const PLATTER_DEADZONE = 0.05;
@@ -183,8 +184,16 @@ function markNavActive() {
   window.addEventListener('mousedown', () => html.classList.remove('nav-active'), { once: true });
 }
 
+/** Set while a mod panel is open: it takes the keys of the turntable (true = taken). */
+let panelKeys: ((key: string) => boolean) | null = null;
+
+export function capturePanelKeys(fn: ((key: string) => boolean) | null): void {
+  panelKeys = fn;
+}
+
 export function press(key: string, repeat = false) {
   markNavActive();
+  if (panelKeys?.(key)) return;
   if (toOverlay(key)) return;
   const root = navRoot();
   const focused = focusedIn(root);
@@ -249,6 +258,11 @@ export function startMenuNav(onSelect: () => void): () => void {
     }
     if (m.type !== 'buttonDown') return;
     if (m.button === 'select') {
+      // With a panel open, Select is the panel's key: the menu underneath stays where it is.
+      if (panelKeys) {
+        press(NAV_SELECT);
+        return;
+      }
       closeField();
       onSelect();
       settle();

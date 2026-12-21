@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ciao</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        background: radial-gradient(circle at 50% 40%, #2a1d4a, #0b0814);
+        color: #ece8f4;
+        text-align: center;
+      }
+      h1 {
+        font-size: 3rem;
+        margin: 0 0 0.5rem;
+        color: #ff3da6;
+      }
+      #key {
+        font-size: 2rem;
+        min-height: 2.4rem;
+        color: #3de1ff;
+      }
+      p {
+        color: #9a92b4;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ciao dal pannello</h1>
+      <p>Gira il piatto, usa le frecce o i tasti del giradischi: il tasto appare qui.</p>
+      <div id="key">—</div>
+      <p>Rosso o Esc chiudono il pannello.</p>
+    </main>
+    <script>
+      // The app sends the keys of the turntable as messages (spinback:key).
+      const show = (key) => (document.getElementById('key').textContent = key);
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'spinback:key') show(e.data.key);
+      });
+      // A real keyboard works too, while the page has the focus.
+      document.addEventListener('keydown', (e) => show(e.key));
+      // The panel closes itself by asking the app (this is the only thing it can ask).
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') window.parent.postMessage({ type: 'spinback:close' }, '*');
+      });
+    </script>
+  </body>
+</html>

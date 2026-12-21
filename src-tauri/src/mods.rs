@@ -32,6 +32,8 @@ pub const MAX_STYLE_BYTES: u64 = 512 * 1024;
 pub const MAX_MODEL_BYTES: u64 = 30 * 1024 * 1024;
 /// A PMX character (the model file alone; its textures are checked when it is loaded).
 pub const MAX_CHARACTER_BYTES: u64 = 80 * 1024 * 1024;
+/// An HTML panel above this size is refused (its images and scripts sit next to it, in the folder).
+pub const MAX_PANEL_BYTES: u64 = 512 * 1024;
 const MAX_ID_LEN: usize = 40;
 
 #[derive(Deserialize)]
@@ -57,6 +59,28 @@ struct Manifest {
     pads: Vec<ModelEntry>,
     #[serde(default)]
     notes: Vec<ModelEntry>,
+    #[serde(default)]
+    panels: Vec<PanelEntry>,
+}
+
+/// An HTML panel: a page of the mod, shown full screen in its own sandbox (see `ModPanel`).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct PanelEntry {
+    id: String,
+    name: String,
+    file: String,
+}
+
+/// A panel of an active mod. `key` is `mod:<mod id>:<entry id>`; `path` is the page's file.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModPanel {
+    pub key: String,
+    pub name: String,
+    /// Name of the mod that brings it.
+    pub mod_name: String,
+    pub path: String,
 }
 
 /// A model of one piece: a pad (its part that sinks is the node named `cap`) or a note (its
@@ -168,6 +192,8 @@ pub struct ModsStatus {
     pub styles: Vec<ModStyle>,
     /// 3D models of the active mods, in folder order.
     pub models: Vec<ModModel>,
+    /// HTML panels of the active mods, in folder order.
+    pub panels: Vec<ModPanel>,
 }
 
 /// Lowercase letters, digits and `-`, not at the ends, at most 40 characters.
@@ -200,6 +226,7 @@ pub fn mods_dir(base: &Path) -> Result<PathBuf, String> {
 pub struct Applied {
     pub styles: Vec<ModStyle>,
     pub models: Vec<ModModel>,
+    pub panels: Vec<ModPanel>,
 }
 
 /// A path given by a mod: relative, inside its folder, with the wanted extension, an existing
@@ -314,6 +341,16 @@ fn read_mod(folder: &Path) -> Result<(Manifest, Applied), String> {
             applied.models.push(model_of(&manifest, folder, draft));
         }
     }
+    for p in &manifest.panels {
+        check_entry(&p.id, &mut seen)?;
+        let path = inside(folder, &p.file, "html", MAX_PANEL_BYTES)?;
+        applied.panels.push(ModPanel {
+            key: format!("mod:{}:{}", manifest.id, p.id),
+            name: p.name.clone(),
+            mod_name: manifest.name.clone(),
+            path: path.display().to_string(),
+        });
+    }
     for c in &manifest.characters {
         check_entry(&c.id, &mut seen)?;
         if c.height.is_some_and(|h| h <= 0.0) {
@@ -407,6 +444,7 @@ pub fn scan(dir: &Path, enabled: &[String], safe_mode: bool) -> (Vec<ModInfo>, A
                 if info.active {
                     all.styles.extend(applied.styles);
                     all.models.extend(applied.models);
+                    all.panels.extend(applied.panels);
                 }
             }
         }
@@ -427,6 +465,7 @@ fn status(app: &AppHandle) -> Result<ModsStatus, String> {
         mods,
         styles: applied.styles,
         models: applied.models,
+        panels: applied.panels,
     })
 }
 
@@ -708,6 +747,7 @@ mod tests {
             "pulsanti-diamante",
             "note-stella",
             "personaggio-pmx",
+            "pannello-ciao",
         ];
         let enabled: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
         let (mods, applied) = scan(&dir, &enabled, false);
@@ -732,5 +772,38 @@ mod tests {
             assert!(keys.contains(&key), "{key} in {keys:?}");
         }
         assert_eq!(applied.styles.len(), 1);
+        assert_eq!(applied.panels.len(), 1);
+        assert_eq!(applied.panels[0].key, "mod:pannello-ciao:ciao");
+    }
+
+    #[test]
+    fn panels_are_html_files_inside_the_mod() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            &tmp.path().join("pan/mod.json"),
+            r#"{"id":"pan","name":"Pannelli",
+                "panels":[{"id":"ciao","name":"Ciao","file":"ciao.html"}]}"#,
+        );
+        write(&tmp.path().join("pan/ciao.html"), "<!doctype html>");
+        let (mods, applied) = scan(tmp.path(), &["pan".to_string()], false);
+        assert!(mods[0].error.is_none(), "{:?}", mods[0].error);
+        assert_eq!(applied.panels.len(), 1);
+        assert_eq!(applied.panels[0].key, "mod:pan:ciao");
+        assert_eq!(applied.panels[0].mod_name, "Pannelli");
+    }
+
+    #[test]
+    fn a_panel_must_be_html() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            &tmp.path().join("pan/mod.json"),
+            r#"{"id":"pan","name":"Pannelli",
+                "panels":[{"id":"ciao","name":"Ciao","file":"ciao.js"}]}"#,
+        );
+        write(&tmp.path().join("pan/ciao.js"), "x");
+        let (mods, applied) = scan(tmp.path(), &["pan".to_string()], false);
+        let err = mods[0].error.clone().unwrap_or_default();
+        assert!(err.contains("modFilePath"), "{err}");
+        assert!(applied.panels.is_empty());
     }
 }

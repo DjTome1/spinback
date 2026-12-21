@@ -1,0 +1,8 @@
+{
+  "id": "pannello-ciao",
+  "name": "Pannello ciao (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Un pannello HTML a tutto schermo. Mostra i tasti che riceve; rosso o Esc lo chiudono.",
+  "panels": [{ "id": "ciao", "name": "Ciao", "file": "panel.html" }]
+}
