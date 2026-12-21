@@ -11,11 +11,15 @@ import { DEFAULT_LOOK, Show, type ShowHands } from '../scene/show';
 import { modelRevision } from '../scene/modelFiles';
 import type { SongVideo } from './songVideo';
 import { useLegacyWebXRLayer } from '../vr/probe';
+import { bendScale } from './bend';
 
 /** VR (M24b): the track in front of the player: distance, height of its hit line, scale (metres). */
-const VR_DISTANCE = 1.6;
+const VR_DISTANCE = 1.1;
 const VR_HEIGHT = 0.6;
 const VR_SCALE = 0.2;
+/** The far end leans up towards the player; the bend is off there (see `bend.ts`). */
+const VR_TILT = (7 * Math.PI) / 180;
+const VR_BEND = 0;
 
 const BG = 0x07060f;
 
@@ -239,6 +243,8 @@ export class Stage {
     const [track] = this.tracks;
     track!.scene.position.set(0, VR_HEIGHT, -VR_DISTANCE);
     track!.scene.scale.setScalar(VR_SCALE);
+    track!.scene.rotation.x = VR_TILT;
+    bendScale.value = VR_BEND;
     cancelAnimationFrame(this.raf);
     this.renderer.setAnimationLoop(this.loopVr);
     session.addEventListener('end', () => this.leaveVr());
@@ -252,7 +258,9 @@ export class Stage {
     if (track) {
       track.scene.position.set(0, 0, 0);
       track.scene.scale.setScalar(1);
+      track.scene.rotation.x = 0;
     }
+    bendScale.value = 1;
     this.renderer.xr.enabled = false;
     this.raf = requestAnimationFrame(this.loop);
   }

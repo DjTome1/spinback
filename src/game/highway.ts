@@ -50,6 +50,7 @@ import { Batch, box, canvasTexture, disposeTree, haloTexture, matte, puck } from
 import { Pad } from './pads';
 import type { SongVideo } from './songVideo';
 import { fovFor, Stage, type StageTrack } from './stage';
+import { bendScale } from './bend';
 
 export interface HighwaySegment {
   start: number;
@@ -121,8 +122,8 @@ mvPosition = modelMatrix * mvPosition;
   }
 #endif
 float bendZ = min( mvPosition.z, 0.0 );
-mvPosition.y -= ${CURVE_DOWN.toFixed(6)} * bendZ * bendZ;
-mvPosition.x -= ${CURVE_SIDE.toFixed(6)} * bendZ * bendZ;
+mvPosition.y -= bendScale_ * ${CURVE_DOWN.toFixed(6)} * bendZ * bendZ;
+mvPosition.x -= bendScale_ * ${CURVE_SIDE.toFixed(6)} * bendZ * bendZ;
 mvPosition = viewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;
 `;
@@ -138,7 +139,8 @@ const FADE_CHUNK = /* glsl */ `
 function bend(material: THREE.Material, shift: THREE.Texture | null) {
   const light = material.blending === THREE.AdditiveBlending;
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', BEND_CHUNK);
+    shader.uniforms.bendScale_ = bendScale;
+    shader.vertexShader = `uniform float bendScale_;\n${shader.vertexShader.replace('#include <project_vertex>', BEND_CHUNK)}`;
     if (shift) {
       shader.uniforms.laneShift = { value: shift };
       shader.vertexShader = `#define LANE_SHIFT\nuniform sampler2D laneShift;\n${shader.vertexShader}`;
