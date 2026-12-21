@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bendArm, heldRecord, leanOf, outwards } from '../../src/core/vr/body';
+import { bendArm, heldRecord, knobAt, leanOf, outwards } from '../../src/core/vr/body';
 import { sightOf, trackPoint, type Vec3 } from '../../src/core/vr/hudLayout';
 import { venueToPlayer, VR_VENUE } from '../../src/core/vr/venue';
 import { TRACK_CURVE, TRACK_EDGE } from '../../src/core/game/highwayMath';
@@ -88,5 +88,11 @@ describe('body of the player', () => {
     expect(heldRecord(0.5, 9, 1)).toBeLessThanOrEqual(0.6);
     for (let i = 0; i < 120; i++) turn = heldRecord(turn, 0, 0.011);
     expect(Math.abs(turn)).toBeLessThan(0.01);
+  });
+
+  it('moves the crossfader the way of the hand, on the screen and in the headset', () => {
+    // The screen looks from the crowd, with +x on its right; the DJ has it on the left.
+    expect([0, 0.5, 1].map((v) => knobAt(v, false) + 0)).toEqual([-1, 0, 1]);
+    expect([0, 0.5, 1].map((v) => knobAt(v, true) + 0)).toEqual([1, 0, -1]);
   });
 });

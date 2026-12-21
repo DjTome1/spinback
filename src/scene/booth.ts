@@ -1,7 +1,7 @@
 /** The DJ booth (M13): desk, turntable, mixer and two speakers; everything moves with the music. */
 import * as THREE from 'three';
 import type { DeckId } from '../core/progress/cosmetics';
-import { heldRecord, type Side } from '../core/vr/body';
+import { heldRecord, knobAt, type Side } from '../core/vr/body';
 import { BUTTON_R, BUTTON_STEP, BUTTON_Y, buildDeck, type DeckModel } from './deck';
 import type { Tips } from './djBody';
 import type { ShowFrame } from './set';
@@ -206,7 +206,8 @@ export class Booth {
       b.scale.set(1 + k * 0.35, 1, 1 + k * 0.35);
     });
     // The player's crossfader; without a controller it plays by itself.
-    const to = f.fader === null ? Math.sin(f.t * 0.9) * 0.8 * (0.4 + f.mid) : f.fader * 2 - 1;
+    const to =
+      f.fader === null ? Math.sin(f.t * 0.9) * 0.8 * (0.4 + f.mid) : knobAt(f.fader, this.held);
     const at = this.fader.position;
     at.x += (FADER_X + to * FADER_TRAVEL - at.x) * Math.min(1, f.dt * 30);
     this.knobs.forEach((k, i) => (k.rotation.y = Math.sin(f.t * (0.4 + i * 0.13)) * 1.5));

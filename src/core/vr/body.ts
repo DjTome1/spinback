@@ -79,3 +79,10 @@ export function heldRecord(turn: number, rate: number, dt: number): number {
 }
 /** As the record under the track (`game/highway.ts`). */
 const RECORD_SPEED = 16;
+
+/**
+ * Where the crossfader's knob goes along the booth's x (-1..1) for a value 0..1 (0 = left). Its left
+ * is the left of who looks: from the crowd on the screen, from the DJ's place (`behind`) in the
+ * headset.
+ */
+export const knobAt = (fader: number, behind: boolean) => (fader * 2 - 1) * (behind ? -1 : 1);
