@@ -73,6 +73,8 @@ perso un segnaposto.
 - Il video della mappa (mp4) va sullo schermo del locale, dietro al DJ.
 - In due sullo stesso PC, fianco a fianco: due giradischi, un giradischi e una tastiera, due tastiere,
   oppure una tastiera divisa a metà. Ognuno sceglie il suo profilo.
+- Scalette: fino a 10 brani uno dopo l'altro, con 15 secondi tra uno e il successivo che mostrano titolo e
+  record da battere.
 - In due su due PC, nella stessa rete o via internet. Vedi [sotto](#in-due-in-rete).
 - Tutorial interattivo e calibrazione di giradischi, ritardo audio e ritardo video.
 - Carriera con livelli, achievement e cose da sbloccare: DJ, giradischi, location, pulsanti.

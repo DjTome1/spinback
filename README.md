@@ -72,6 +72,8 @@ placeholder got lost.
 - Crossfader that moves the lanes, euphoria (while it runs the crossfader plays by itself), combos,
   multiplier, results and records.
 - The video of the map (mp4) plays on the venue's big screen, behind the DJ.
+- Setlists: up to 10 songs one after another, with 15 seconds in between that show the next title and the score
+  to beat.
 - Two players on one PC, side by side: two turntables, a turntable and a keyboard, two keyboards, or
   one keyboard split in half. Each picks their own profile.
 - Two players on two PCs, on the same network or over the internet. See

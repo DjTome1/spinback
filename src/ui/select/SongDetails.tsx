@@ -15,6 +15,7 @@ import {
 import type { DiffItem, SongGroup } from '../../core/library/songs';
 import { recordKey } from '../../core/progress/records';
 import { currentRecords } from '../../progress/recordStore';
+import { hasSong, MAX_SONGS } from '../../core/setlist/setlist';
 import { deleteChart } from '../game/chartStore';
 import type { PlayRequest } from '../game/loadGame';
 import { useSavedChart } from '../game/useSavedChart';
@@ -22,6 +23,7 @@ import { formatDuration } from '../format';
 import { useCover } from './covers';
 import { CATEGORY_LABEL, PROFILE_LABEL } from './labels';
 import { refreshCharts } from './libraryStore';
+import type { Picking } from './SelectScreen';
 import { VideoIcon } from './VideoIcon';
 
 export function usePreviewState() {
@@ -50,8 +52,8 @@ export function SongDetails({
   onSettings: (patch: Partial<GameSettings>) => void;
   onPickDiff: (id: string) => void;
   onPlay: (req: PlayRequest) => void;
-  /** Choosing for a game for two, where each player has their own profile. */
-  picking: boolean;
+  /** For a game for two each player has their own profile, chosen later. */
+  picking: Picking | null;
   onEdit: (req: PlayRequest) => void;
   playRef: { current: () => void };
   active: boolean;
@@ -61,7 +63,7 @@ export function SongDetails({
   const preview = usePreviewState();
   const resolved =
     resolvePlayableProfile(settings.profile, diff.stats) ??
-    (picking ? resolvePlayableProfile('auto', diff.stats) : null);
+    (picking?.for === 'duel' ? resolvePlayableProfile('auto', diff.stats) : null);
   const editProfile =
     resolved ??
     (settings.profile !== 'auto'
@@ -81,8 +83,12 @@ export function SongDetails({
   const request: PlayRequest | null = resolved
     ? { id: diff.id, songId: diff.songId, profile: resolved }
     : null;
+  const list = picking?.for === 'setlist' ? picking.list : null;
+  const inList =
+    list !== null && resolved !== null && hasSong(list, { ...diff, profile: resolved });
+  const full = list !== null && !inList && list.songs.length >= MAX_SONGS;
   playRef.current = () => {
-    if (playable && request) onPlay(request);
+    if (playable && request && !full) onPlay(request);
   };
   const record = resolved ? currentRecords().charts[recordKey(diff.id, resolved)] : undefined;
   const anyRecord = diff.record;
@@ -160,7 +166,7 @@ export function SongDetails({
         </div>
       </dl>
 
-      <div class="profile-picker" hidden={picking}>
+      <div class="profile-picker" hidden={picking?.for === 'duel'}>
         <span class="label">{tr('select.profile')}</span>
         <div class="seg">
           <button
@@ -259,8 +265,14 @@ export function SongDetails({
       </div>
 
       <div class="details-actions">
-        <button class="primary play big" disabled={!playable} onClick={() => playRef.current()}>
-          {picking ? tr('duel.useThisSong') : tr('select.play')}
+        <button
+          class={`play big ${inList ? 'in-setlist' : 'primary'}`}
+          disabled={!playable || full}
+          onClick={() => playRef.current()}
+        >
+          {list
+            ? tr(inList ? 'setlist.inTheSetlist' : full ? 'setlist.full' : 'setlist.add')
+            : tr(picking ? 'duel.useThisSong' : 'select.play')}
         </button>
         <button
           class={previewing ? 'active' : ''}
@@ -274,7 +286,7 @@ export function SongDetails({
             : tr('select.startPreview')}
         </button>
         <button
-          hidden={picking}
+          hidden={picking !== null}
           onClick={() => onEdit({ id: diff.id, songId: diff.songId, profile: editProfile })}
           title={tr('select.editTheChartOfThisProfile')}
         >

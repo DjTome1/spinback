@@ -25,6 +25,7 @@ import {
   type SongGroup,
   type SongSort,
 } from '../../core/library/songs';
+import { MAX_SONGS, type Setlist } from '../../core/setlist/setlist';
 import type { PlayRequest } from '../game/loadGame';
 import { NAV_BLUE, NAV_EUPHORIA, NAV_START } from '../menuNav';
 import { NavHints } from '../nav/NavHints';
@@ -54,12 +55,15 @@ const ORIGIN_LABEL: Record<OriginFilter, string> = {
 };
 const PREVIEW_DELAY_MS = 380;
 
+/** A song for two players, or up to ten for a setlist, where the profile counts too. */
+export type Picking = { for: 'duel' } | { for: 'setlist'; list: Setlist };
+
 export interface SelectProps {
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   onPlay: (req: PlayRequest) => void;
-  /** The song is for a game for two: `onPlay` only chooses it. */
-  picking: boolean;
+  /** The songs are for something else (`onPlay` only chooses them); null = to be played. */
+  picking: Picking | null;
   onEdit: (req: PlayRequest) => void;
   onBack: () => void;
   onOpenSettings: () => void;
@@ -71,7 +75,8 @@ export interface SelectProps {
 }
 
 export function SelectScreen(props: SelectProps) {
-  const { settings, onSettings, active } = props;
+  const { settings, onSettings, active, picking } = props;
+  const setlist = picking?.for === 'setlist' ? picking.list : null;
   const lib = useLibrary();
   const [search, setSearch] = useState('');
   const [completion, setCompletion] = useState<CompletionFilter>('all');
@@ -270,10 +275,12 @@ export function SelectScreen(props: SelectProps) {
     >
       <header class="select-head">
         <button class="back" onClick={props.onBack} title={tr('select.backToTheMenuEscRed')}>
-          {props.picking ? tr('duel.back') : tr('select.menu')}
+          {setlist ? tr('setlist.back') : picking ? tr('duel.back') : tr('select.menu')}
         </button>
         <h1 class="screen-title">
-          {props.picking ? rich('duel.aSongForTwo') : rich('select.chooseASong')}
+          {setlist
+            ? rich('setlist.choosing', { count: setlist.songs.length, max: MAX_SONGS })
+            : rich(picking ? 'duel.aSongForTwo' : 'select.chooseASong')}
         </h1>
         <nav class="cat-tabs">
           {(['all', 'easy', 'medium', 'hard'] as const).map((c) => (
@@ -447,7 +454,7 @@ export function SelectScreen(props: SelectProps) {
                 onSettings={onSettings}
                 onPickDiff={(id) => setDiffBySong({ ...diffBySong, [song.songId]: id })}
                 onPlay={props.onPlay}
-                picking={props.picking}
+                picking={picking}
                 onEdit={props.onEdit}
                 playRef={playRef}
                 active={active}
@@ -468,9 +475,13 @@ export function SelectScreen(props: SelectProps) {
                   red: tr('nav.backToTheSongs'),
                 }
               : {
-                  green: props.picking ? tr('nav.choose') : tr('select.playHint'),
+                  green: setlist
+                    ? tr('setlist.addOrRemove')
+                    : picking
+                      ? tr('nav.choose')
+                      : tr('select.playHint'),
                   ...(grid ? { platter: tr('select.difficulty') } : {}),
-                  ...(props.picking ? {} : { blue: tr('select.profile') }),
+                  ...(picking?.for === 'duel' ? {} : { blue: tr('select.profile') }),
                   euphoria: tr('nav.preview'),
                   start: tr('nav.filtersAndOptions'),
                   red: tr('nav.back'),

@@ -27,6 +27,7 @@ import { canShowPages } from '../../vr/panel/htmlPanel';
 export type MenuTarget =
   | 'select'
   | 'quick'
+  | 'setlist'
   | 'duel'
   | 'create'
   | 'download'
@@ -62,6 +63,7 @@ const MENU: (Item | Group)[] = [
         hint: tr('menu.chooseASongFromYourLibrary'),
       },
       { id: 'quick', label: tr('menu.quickPlay'), hint: tr('menu.aRandomSongRightNow') },
+      { id: 'setlist', label: tr('menu.setlists'), hint: tr('menu.setlistsHint') },
       { id: 'duel', label: tr('menu.twoPlayers'), hint: tr('menu.sideBySideOrOverTheNetwork') },
       { id: 'tutorial', label: tr('menu.tutorial'), hint: tr('menu.learnToPlayOneLessonAt') },
     ],

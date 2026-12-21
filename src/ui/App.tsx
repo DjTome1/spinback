@@ -22,6 +22,8 @@ import { useCosmeticTheme } from './progress/useCosmeticTheme';
 import { getDownloads } from '../mirror/downloads';
 import { getRoom } from '../net';
 import type { NetGame } from '../net/room';
+import { toggleSong } from '../core/setlist/setlist';
+import { updateSetlist, useSetlists } from '../progress/setlistStore';
 import { checkAchievements, setTutorialLessons, startPlayer } from '../progress/playerStore';
 import { refreshMods } from '../mods/modsStore';
 import { ModPanelHost } from './mods/ModPanel';
@@ -33,7 +35,9 @@ import { NavHints, type Hints } from './nav/NavHints';
 import { NavOverlay } from './nav/NavOverlay';
 import { SceneLayer } from './scene/SceneLayer';
 import { libraryState, refreshCharts, rescanLibrary, startLibrary } from './select/libraryStore';
-import { SelectScreen } from './select/SelectScreen';
+import { SelectScreen, type Picking } from './select/SelectScreen';
+import { SetlistGame, type SetlistRequest } from './setlist/SetlistGame';
+import { SetlistScreen } from './setlist/SetlistScreen';
 import { SettingsScreen, type SettingsTab } from './settings/SettingsScreen';
 import { TutorialPrompt } from './tutorial/TutorialPrompt';
 import { TutorialScreen } from './tutorial/TutorialScreen';
@@ -44,6 +48,7 @@ import { getHeadset, useHeadset } from '../vr/headset';
 type Screen =
   | 'menu'
   | 'select'
+  | 'setlist'
   | 'duel'
   | 'create'
   | 'download'
@@ -59,6 +64,7 @@ type Screen =
 const PRESET: Record<Screen, CameraPreset> = {
   menu: 'menu',
   select: 'select',
+  setlist: 'select',
   duel: 'select',
   create: 'calibration',
   download: 'settings',
@@ -73,6 +79,7 @@ const PRESET: Record<Screen, CameraPreset> = {
 };
 
 const FRAME_TITLE: Partial<Record<Screen, MessageKey>> = {
+  setlist: 'app.titleSetlist',
   duel: 'app.titleDuel',
   create: 'app.titleCreate',
   download: 'app.titleDownload',
@@ -88,7 +95,9 @@ const frameHints = (screen: Screen): Hints => ({
   cross: tr('nav.move'),
   green: tr('nav.choose'),
   red: tr('nav.back'),
-  ...(screen === 'create' ? {} : { blue: tr('nav.nextTab') }),
+  ...(screen === 'create'
+    ? {}
+    : { blue: screen === 'setlist' ? tr('setlist.nextSetlist') : tr('nav.nextTab') }),
   ...(screen === 'download' ? { euphoria: tr('nav.preview') } : {}),
   platter: tr('nav.scroll'),
   select: tr('nav.mainMenu'),
@@ -111,9 +120,12 @@ export function App() {
   const [view, setView] = useState<CustomizeView | null>(null);
   /** The song the selection must show (from the downloads or the jukebox). */
   const [focusSong, setFocusSong] = useState<{ songId: string } | null>(null);
-  /** Game for two: the song of the lobby, the selection open to choose it, the game itself. */
+  /** Game for two: the song of the lobby, the game itself. */
   const [duelSong, setDuelSong] = useState<DuelSong | null>(null);
-  const [picking, setPicking] = useState(false);
+  /** What the selection is choosing for: a game for two, or this setlist. */
+  const [pickFor, setPickFor] = useState<'duel' | { setlist: string } | null>(null);
+  const setlists = useSetlists();
+  const [setlist, setSetlist] = useState<SetlistRequest | null>(null);
   const [duel, setDuel] = useState<DuelRequest | null>(null);
   /** The game over the network, with the number of the screen it is on. */
   const [net, setNet] = useState<(NetPlay & { request: PlayRequest; screen: number }) | null>(null);
@@ -132,7 +144,7 @@ export function App() {
     return startMenuNav(() => {
       if (screenRef.current !== 'game' && screenRef.current !== 'editor') {
         setQuick(false);
-        setPicking(false);
+        setPickFor(null);
         setScreen('menu');
       }
     });
@@ -152,6 +164,7 @@ export function App() {
       if (songId === undefined) return room.leaveGame(g.n);
       setTesting(null);
       setDuel(null);
+      setSetlist(null);
       setNet({
         n: g.n,
         rules: g.rules,
@@ -199,10 +212,30 @@ export function App() {
       </div>
     );
 
+  const list = typeof pickFor === 'object' && setlists.find((l) => l.id === pickFor?.setlist);
+  const picking: Picking | null = list
+    ? { for: 'setlist', list }
+    : pickFor === 'duel'
+      ? { for: 'duel' }
+      : null;
+  const pick = (req: PlayRequest) => {
+    if (!list) {
+      setDuelSong({ id: req.id, songId: req.songId });
+      setScreen('duel');
+      return;
+    }
+    const d = libraryState().diffs.find((x) => x.id === req.id);
+    const { id, songId, profile } = req;
+    if (!d || profile === 'auto') return;
+    const title = d.titleUnicode || d.title;
+    const artist = d.artistUnicode || d.artist;
+    void updateSetlist(list.id, (l) => toggleSong(l, { id, songId, profile, title, artist }));
+  };
   const play = (req: PlayRequest, from: Screen) => {
     setTesting(null);
     setDuel(null);
     setNet(null);
+    setSetlist(null);
     setQuick(false);
     setReturnTo(from);
     setPlaying(req);
@@ -215,7 +248,7 @@ export function App() {
     setScreen('editor');
   };
   const openFromMenu = (target: MenuTarget) => {
-    setPicking(false);
+    setPickFor(null);
     setSettingsTab(null);
     setVrError(null);
     if (target === 'vr') {
@@ -228,7 +261,7 @@ export function App() {
     else setScreen(target);
   };
   const openSong = (songId: string) => {
-    setPicking(false);
+    setPickFor(null);
     setFocusSong({ songId });
     setScreen('select');
   };
@@ -294,14 +327,10 @@ export function App() {
           <SelectScreen
             settings={settings}
             onSettings={updateSettings}
-            onPlay={(req) => {
-              if (!picking) return play(req, 'select');
-              setDuelSong({ id: req.id, songId: req.songId });
-              setScreen('duel');
-            }}
+            onPlay={(req) => (picking ? pick(req) : play(req, 'select'))}
             picking={picking}
             onEdit={(req) => edit(req, 'select')}
-            onBack={picking ? () => setScreen('duel') : back}
+            onBack={picking ? () => setScreen(picking.for) : back}
             onOpenSettings={() => {
               setSettingsTab('general');
               setScreen('settings');
@@ -336,13 +365,29 @@ export function App() {
                     song={duelSong}
                     onSong={setDuelSong}
                     onPickSong={() => {
-                      setPicking(true);
+                      setPickFor('duel');
                       setScreen('select');
                     }}
                     onPlay={(req) => {
                       setTesting(null);
                       setNet(null);
+                      setSetlist(null);
                       setDuel(req);
+                      setScreen('game');
+                    }}
+                  />
+                )}
+                {screen === 'setlist' && (
+                  <SetlistScreen
+                    onAddSongs={(id) => {
+                      setPickFor({ setlist: id });
+                      setScreen('select');
+                    }}
+                    onPlay={(req) => {
+                      setTesting(null);
+                      setDuel(null);
+                      setNet(null);
+                      setSetlist(req);
                       setScreen('game');
                     }}
                   />
@@ -440,7 +485,18 @@ export function App() {
             }}
           />
         )}
-        {screen === 'game' && !testing && !duel && !net && playing && (
+        {screen === 'game' && !testing && !duel && !net && setlist && (
+          <SetlistGame
+            setlist={setlist}
+            settings={settings}
+            onSettings={updateSettings}
+            onExit={() => {
+              setSetlist(null);
+              setScreen('setlist');
+            }}
+          />
+        )}
+        {screen === 'game' && !testing && !duel && !net && !setlist && playing && (
           <GameScreen
             request={playing}
             settings={settings}

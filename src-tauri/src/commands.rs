@@ -481,8 +481,8 @@ pub async fn library_read_file(
 
 // ------------------------------------------------------------------ player data
 
-/// Player data (records, progress) in `%APPDATA%/Spinback/player/<name>.json`.
-const STORE_NAMES: &[&str] = &["records", "progress", "profile"];
+/// Player data (records, progress, setlists) in `%APPDATA%/Spinback/player/<name>.json`.
+const STORE_NAMES: &[&str] = &["records", "progress", "profile", "setlists"];
 
 fn store_path(app: &AppHandle, name: &str) -> Result<std::path::PathBuf, String> {
     if !STORE_NAMES.contains(&name) {

@@ -30,6 +30,20 @@ import { getHeadset, useHeadset } from '../../vr/headset';
 import { LevelUpScreen } from './LevelUpScreen';
 import { ResultsView } from './ResultsView';
 
+/** A finished play, already in the records (null = they could not be updated). */
+export interface FinishedPlay {
+  attempt: Attempt;
+  record: AddResult | null;
+  outcome: PlayOutcome | null;
+}
+
+export interface SetlistPlace {
+  /** Which song it is, from 1. */
+  number: number;
+  count: number;
+  onFinished: (play: FinishedPlay) => void;
+}
+
 interface Props {
   /** A play from the library… */
   request?: PlayRequest;
@@ -39,6 +53,8 @@ interface Props {
   duel?: DuelRequest;
   /** With `request`: the other player is on another PC. */
   net?: NetPlay;
+  /** With `request`: a song of a setlist, which goes on by itself when it is over. */
+  setlist?: SetlistPlace;
   settings: GameSettings;
   onSettings: (patch: Partial<GameSettings>) => void;
   onExit: () => void;
@@ -50,7 +66,8 @@ type Phase =
   | { kind: 'playing' }
   | { kind: 'results'; result: GameResult; all: readonly GameResult[] };
 
-export function GameScreen({ request, preloaded, duel, net, settings, onSettings, onExit }: Props) {
+export function GameScreen(props: Props) {
+  const { request, preloaded, duel, net, setlist, settings, onSettings, onExit } = props;
   const [phase, setPhase] = useState<Phase>({ kind: 'loading', step: tr('game.starting') });
   /** One for each player. */
   const [games, setGames] = useState<readonly LoadedGame[]>([]);
@@ -72,6 +89,8 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
   // Settings are read when a play starts, not live (except speed and volume, changed in game).
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const setlistRef = useRef(setlist);
+  setlistRef.current = setlist;
   // While playing, the turntable buttons are lanes, not menu keys.
   useSuspendMenuNav(phase.kind === 'playing' && !paused);
   useDuelHardware(duel ? settings.duel.devices : null);
@@ -132,19 +151,26 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
           const play = playNo.current;
           const current = () => playNo.current === play;
           const attempt = attemptFromResult(result);
+          let added: AddResult | null = null;
           void recordPlay(request.id, game.chart.meta.profile, attempt)
             .then((r) => {
+              added = r;
               if (current()) setRecord(r);
               return recordFinishedPlay(playFacts(game, request.id, attempt, result, r));
             })
             .then((o) => {
               if (!current()) return;
+              const place = setlistRef.current;
+              if (place) return place.onFinished({ attempt, record: added, outcome: o });
               setOutcome(o);
               setAfter(o.after.level > o.before.level ? 'level' : 'results');
             })
             .catch((e: unknown) => {
               console.error('profile not updated', e);
-              if (current()) setAfter('results');
+              if (!current()) return;
+              const place = setlistRef.current;
+              if (place) place.onFinished({ attempt, record: added, outcome: null });
+              else setAfter('results');
             });
         }
       },
@@ -211,7 +237,10 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
 
   const pauseMenu = () => (
     <PauseMenu
-      title={game ? game.map.metadata.titleUnicode || game.map.metadata.title : ''}
+      title={
+        (setlist ? `${setlist.number}/${setlist.count} · ` : '') +
+        (game ? game.map.metadata.titleUnicode || game.map.metadata.title : '')
+      }
       volume={settings.volume}
       scratchVolume={settings.scratchVolume}
       onVolume={(volume, scratchVolume) => {
@@ -242,6 +271,7 @@ export function GameScreen({ request, preloaded, duel, net, settings, onSettings
       onLeaveVr={vr ? () => getHeadset().leave() : null}
       vrError={vrError}
       onRestart={net ? null : restart}
+      inSetlist={setlist !== undefined}
       onExit={onExit}
     />
   );
@@ -409,6 +439,8 @@ function PauseMenu(props: {
   vrError: string | null;
   /** null = not possible (network). */
   onRestart: (() => void) | null;
+  /** Leaving stops the whole setlist. */
+  inSetlist: boolean;
   onExit: () => void;
 }) {
   const first = useAutoFocus<HTMLButtonElement>();
@@ -424,7 +456,9 @@ function PauseMenu(props: {
         {props.onLeaveVr && <button onClick={props.onLeaveVr}>{tr('game.leaveVr')}</button>}
         {props.vrError && <p class="error">{tr('game.vrError', { error: props.vrError })}</p>}
         {props.onRestart && <button onClick={props.onRestart}>{rich('game.restartR')}</button>}
-        <button onClick={props.onExit}>{rich('game.quitQ')}</button>
+        <button onClick={props.onExit}>
+          {rich(props.inSetlist ? 'setlist.stopQ' : 'game.quitQ')}
+        </button>
         {props.video !== null && (
           <button onClick={() => props.onVideo(!props.video)}>
             {props.video ? tr('game.videoOn') : tr('game.videoOff')}

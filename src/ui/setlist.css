@@ -1,0 +1,317 @@
+/* --- M25: setlists (the lists, the passage between two songs, the results) --- */
+
+.setlist-screen {
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 1.2rem;
+  align-items: start;
+}
+.setlist-names,
+.setlist-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.setlist-tabs button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+}
+.setlist-tabs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.setlist-tabs .active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.setlist-one {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.setlist-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+.setlist-head input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.1rem 0;
+  font-family: inherit;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-style: italic;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+}
+.setlist-head span {
+  white-space: nowrap;
+}
+.setlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+/* Above the tools of the songs, so the cross does not go past this row. */
+.setlist-actions > :last-child {
+  margin-left: auto;
+}
+.setlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding-top: 12vh;
+  text-align: center;
+}
+.setlist-empty > * {
+  margin: 0;
+}
+
+.setlist-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setlist-songs li {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.setlist-songs .missing .setlist-title,
+.setlist-songs .missing .setlist-number {
+  opacity: 0.5;
+}
+.setlist-number {
+  width: 1.4rem;
+  text-align: right;
+  color: var(--accent-2);
+}
+.setlist-thumb {
+  flex: none;
+  width: 3.4rem;
+  height: 2.1rem;
+  border-radius: 5px;
+  background: linear-gradient(140deg, #3a2566, #170e2c) center / cover;
+}
+.setlist-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.setlist-title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.setlist-best {
+  min-width: 7.5rem;
+  text-align: right;
+}
+.setlist-tools {
+  display: flex;
+  gap: 0.3rem;
+}
+.setlist-tools button {
+  padding: 0.2rem 0.55rem;
+}
+.setlist-record {
+  font-weight: 800;
+  font-style: italic;
+  color: #ffe066;
+}
+/* The selection, on a song that is already in the setlist. */
+.details-actions .in-setlist {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 24%, transparent);
+  box-shadow: none;
+}
+
+/* between two songs */
+.passage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1100px;
+  height: 100%;
+  margin: 0 auto;
+  padding: clamp(0.8rem, 4vh, 3rem) 1.5rem;
+  overflow: auto;
+}
+.passage-back {
+  position: fixed;
+  inset: -3rem;
+  background-position: center;
+  background-size: cover;
+  filter: blur(28px) brightness(0.32);
+}
+/* In the headset the panel has a background of its own. */
+[data-vr] .passage-back {
+  display: none;
+}
+.passage-head,
+.passage-next,
+.passage-foot {
+  position: relative;
+}
+.passage-head,
+.passage-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.passage p {
+  margin: 0;
+}
+.passage-dots {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passage-dots li {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  font-weight: 800;
+}
+.passage-dots [class^='grade-'] {
+  border-color: currentColor;
+}
+.passage-dots .skipped {
+  opacity: 0.5;
+}
+.passage-dots .next {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.passage-next {
+  display: grid;
+  grid-template-columns: minmax(12rem, 5fr) 6fr;
+  gap: 2rem;
+  align-items: center;
+}
+.passage-cover {
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #3a2566, #170e2c) center / cover;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.passage-song {
+  min-width: 0;
+}
+.passage-label {
+  font-weight: 700;
+  color: var(--accent-2);
+}
+.passage-song h2 {
+  margin: 0.2rem 0;
+  font-size: clamp(1.8rem, 3.6vw, 3rem);
+  line-height: 1.1;
+  font-style: italic;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.passage-artist {
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+}
+.passage-best {
+  margin-top: 1.1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  border-left: 4px solid #ffe066;
+  background: rgba(12, 8, 26, 0.6);
+}
+.passage-score {
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffe066;
+}
+.passage-none {
+  font-size: 1.15rem;
+}
+.passage-count {
+  font-size: 1.4rem;
+}
+.passage-count b {
+  display: inline-block;
+  min-width: 1.4em;
+  font-size: 1.5em;
+  color: var(--accent);
+}
+.passage-bar {
+  width: min(28rem, 80%);
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.passage-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-3), var(--accent));
+}
+.passage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* at the end */
+.setlist-total {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+}
+.setlist-results.results {
+  gap: 0.8rem;
+  padding-block: 1.4rem 0;
+}
+.setlist-results > * {
+  flex-shrink: 0;
+  margin-block: 0;
+}
+.setlist-results .setlist-songs {
+  gap: 0.25rem;
+}
+.setlist-results .setlist-songs li {
+  padding-block: 0.1rem;
+}
+.setlist-results > .actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 0.6rem 0 1rem;
+  background: #07060f;
+}
