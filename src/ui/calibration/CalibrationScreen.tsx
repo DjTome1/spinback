@@ -12,6 +12,7 @@ import { useController } from '../useController';
 import { ControllerCalibration } from './ControllerCalibration';
 import { FreeScratchTest } from './FreeScratchTest';
 import { AudioOffsetTest, VisualOffsetTest } from './OffsetTests';
+import { VrProbe } from './VrProbe';
 import { TimingCheck } from './TimingCheck';
 
 type Tab = 'controller' | 'audio' | 'visual' | 'check' | 'scratch';
@@ -127,7 +128,12 @@ export function CalibrationScreen({ settings, onSettings, onOpenInspector }: Pro
         </p>
       )}
       {tab === 'audio' && <AudioOffsetTest settings={settings} onSettings={onSettings} />}
-      {tab === 'visual' && <VisualOffsetTest settings={settings} onSettings={onSettings} />}
+      {tab === 'visual' && (
+        <>
+          <VisualOffsetTest settings={settings} onSettings={onSettings} />
+          <VrProbe />
+        </>
+      )}
       {tab === 'check' && <TimingCheck settings={settings} onSettings={onSettings} />}
       {tab === 'scratch' && <FreeScratchTest settings={settings} onSettings={onSettings} />}
     </div>
