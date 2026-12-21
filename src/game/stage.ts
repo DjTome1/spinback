@@ -16,11 +16,14 @@ import { bendScale } from './bend';
 /** VR (M24b): the track in front of the player: distance, height of its hit line, scale (metres). */
 const VR_DISTANCE = 1.3;
 const VR_HEIGHT = 0.6;
-const VR_SCALE = 0.2;
+const VR_SCALE = 0.16;
 /** The far end leans up towards the player; the bend is off there (see `bend.ts`). */
 const VR_TILT = (5 * Math.PI) / 180;
-/** Positive: the far end dips away into a downward arch (negative would lift it). */
-const VR_BEND = 3;
+/**
+ * Positive: the far end dips away into a downward arch (negative would lift it). It grows with the
+ * square of the distance, so it is raised by 1/0.8² to keep the same height at the smaller scale.
+ */
+const VR_BEND = 4.7;
 
 const BG = 0x07060f;
 
