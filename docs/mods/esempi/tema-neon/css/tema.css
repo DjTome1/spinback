@@ -1,0 +1,7 @@
+/* Il foglio viene aggiunto in fondo alla pagina quando la mod è attiva.
+   Basta sovrascrivere le variabili di :root: sono usate in tutta l'interfaccia. */
+:root {
+  --accent: #00ffc8;
+  --accent-2: #ff2fd1;
+  --accent-3: #ffe14d;
+}

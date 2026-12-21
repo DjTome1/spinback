@@ -1,0 +1,5 @@
+Metti qui il modello PMX (per esempio modello.pmx) e le sue texture,
+con i percorsi che il PMX usa, relativi a questa cartella.
+
+Il file deve chiamarsi come nel mod.json (campo "file"): PMX/modello.pmx.
+Vedi docs/mods/manuale.md, sezione "Personaggi PMX".

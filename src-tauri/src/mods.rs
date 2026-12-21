@@ -695,4 +695,42 @@ mod tests {
             vec![("pad", "mod:pack:btn"), ("note", "mod:pack:nota")]
         );
     }
+
+    /// The examples in docs/mods/esempi are valid mods: they load, and their models come out.
+    /// The character has no PMX file in the repo: it must fail for that reason only.
+    #[test]
+    fn examples_load() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/mods/esempi");
+        let ids = [
+            "tema-neon",
+            "giradischi-cubo",
+            "palco-semplice",
+            "pulsanti-diamante",
+            "note-stella",
+            "personaggio-pmx",
+        ];
+        let enabled: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+        let (mods, applied) = scan(&dir, &enabled, false);
+        assert_eq!(mods.len(), ids.len(), "{mods:?}");
+        for m in &mods {
+            // A mod whose manifest fails has no id: it is told apart by its folder.
+            if m.folder == "personaggio-pmx" {
+                let err = m.error.as_deref().unwrap_or_default();
+                assert!(err.contains("modFileMissing"), "{err}");
+            } else {
+                assert!(m.error.is_none(), "{}: {:?}", m.folder, m.error);
+                assert!(m.active, "{}", m.folder);
+            }
+        }
+        let keys: Vec<&str> = applied.models.iter().map(|m| m.key.as_str()).collect();
+        for key in [
+            "mod:giradischi-cubo:cubo",
+            "mod:palco-semplice:palco",
+            "mod:pulsanti-diamante:diamante",
+            "mod:note-stella:stella",
+        ] {
+            assert!(keys.contains(&key), "{key} in {keys:?}");
+        }
+        assert_eq!(applied.styles.len(), 1);
+    }
 }

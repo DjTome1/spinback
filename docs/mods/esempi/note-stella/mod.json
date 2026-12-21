@@ -1,0 +1,8 @@
+{
+  "id": "note-stella",
+  "name": "Note stella (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Le note a stella. La prima mesh del file è la testa della nota.",
+  "notes": [{ "id": "stella", "name": "Stella", "file": "nota.glb" }]
+}

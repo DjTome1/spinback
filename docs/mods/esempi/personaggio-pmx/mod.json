@@ -1,0 +1,10 @@
+{
+  "id": "personaggio-pmx",
+  "name": "Personaggio PMX (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Esempio di personaggio. Metti in PMX/ un tuo modello .pmx con le sue texture: finché manca il file la mod segnala l'errore.",
+  "characters": [
+    { "id": "personaggio", "name": "Personaggio", "file": "PMX/modello.pmx", "height": 2.9 }
+  ]
+}

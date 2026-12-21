@@ -1,0 +1,15 @@
+{
+  "id": "palco-semplice",
+  "name": "Palco semplice (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Un palco con fondale: lo schermo del video sta sul fondale.",
+  "venues": [
+    {
+      "id": "palco",
+      "name": "Palco",
+      "file": "palco.glb",
+      "screen": { "y": 3.2, "z": -6.4, "fill": [6, 3.4] }
+    }
+  ]
+}

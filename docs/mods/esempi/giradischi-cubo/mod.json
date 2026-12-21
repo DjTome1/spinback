@@ -1,0 +1,8 @@
+{
+  "id": "giradischi-cubo",
+  "name": "Giradischi cubo (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Un giradischi viola con filo rosa. Compare tra le scelte del giradischi in Personalizza.",
+  "decks": [{ "id": "cubo", "name": "Cubo viola", "file": "deck.glb", "platter": [-0.18, 0.36, 0] }]
+}

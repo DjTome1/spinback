@@ -1,0 +1,8 @@
+{
+  "id": "tema-neon",
+  "name": "Tema neon (esempio)",
+  "version": "1.0",
+  "author": "Esempio Spinback",
+  "description": "Cambia i colori d'accento dell'interfaccia. Esempio base di mod con solo CSS.",
+  "styles": "css/tema.css"
+}
