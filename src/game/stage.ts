@@ -14,12 +14,13 @@ import { useLegacyWebXRLayer } from '../vr/probe';
 import { bendScale } from './bend';
 
 /** VR (M24b): the track in front of the player: distance, height of its hit line, scale (metres). */
-const VR_DISTANCE = 1.1;
+const VR_DISTANCE = 1.3;
 const VR_HEIGHT = 0.6;
 const VR_SCALE = 0.2;
 /** The far end leans up towards the player; the bend is off there (see `bend.ts`). */
-const VR_TILT = (7 * Math.PI) / 180;
-const VR_BEND = 0;
+const VR_TILT = (5 * Math.PI) / 180;
+/** Negative: the bend lifts the far end into an arch (positive drops it, as on screen). */
+const VR_BEND = -3;
 
 const BG = 0x07060f;
 
